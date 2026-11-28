@@ -86,6 +86,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/tests/coverage_components_with_stock.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/retire_unlisted_offers.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/qloud_inventory_claims.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/balanced_inventory_details.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/diamond_shared_store.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/catalog_product_prefilter.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/catalog_current_seed.sql
