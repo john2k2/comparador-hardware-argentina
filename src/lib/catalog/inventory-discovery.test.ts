@@ -3,7 +3,7 @@ import type { Product } from '@/lib/types';
 vi.mock('server-only', () => ({}));
 const mocks = vi.hoisted(() => ({ client: vi.fn(), fetch: vi.fn(), persist: vi.fn(), rpc: vi.fn() }));
 vi.mock('@/lib/server/supabase-server', () => ({ getServerSupabaseServiceClient: mocks.client }));
-vi.mock('@/lib/scrapers/source-inventory', () => ({ fetchSourceInventory: mocks.fetch, WOO_INVENTORY_STORES: new Set(['maxtecno', 'katech', 'goldentechstore']) }));
+vi.mock('@/lib/scrapers/source-inventory', () => ({ fetchSourceInventory: mocks.fetch, WOO_INVENTORY_STORES: new Set(['maxtecno', 'katech', 'goldentechstore']), QLOUD_INVENTORY_STORES: new Set() }));
 vi.mock('@/lib/persistence/product-catalog', () => ({ persistProductsSnapshot: mocks.persist }));
 import { inventoryDiscoveryStores, planInventoryDiscovery, runInventoryDiscovery } from './inventory-discovery';
 const product = (id: string, url = `https://maxtecno.com.ar/producto/${id}/`) => ({
@@ -47,6 +47,7 @@ it('no confirma inventario completo si falla el registro posterior a una observa
 it('no programa el inventario de Golden Tech y conserva el resto de las fuentes', () => {
   expect(inventoryDiscoveryStores(['maxtecno', 'dinobyte', 'goldentechstore', 'katech']))
     .toEqual(['compragamer', 'maxtecno', 'dinobyte', 'katech']);
+  expect(inventoryDiscoveryStores(['katech'], ['black', 'netgaming'])).toEqual(['compragamer', 'katech', 'black', 'netgaming']);
 });
 it('no reclama ni lee el inventario de Golden Tech durante la corrida', async () => {
   mocks.client.mockReturnValue({ rpc: mocks.rpc }); mocks.rpc.mockResolvedValue({ data: false, error: null });
