@@ -254,11 +254,13 @@ describe('woocommerce-shared', () => {
   const goldenDetail = (meta = goldenPill, stock = '<p class="stock in-stock"></p>', extra = '') => `<link rel="canonical" href="${goldenUrl}"><body class="single-product"><div class="gt-ficha"><div class="gt-ficha__buy"><div class="gt-ficha__meta">${meta}<span class="gt-ficha__sku">SKU: CPU083</span></div><h1 class="gt-ficha__title">PROCESADOR AMD RYZEN 7 8700G AM5 CON VIDEO CON COOLER</h1><span class="gt-ficha-cash__now">$ 454.585,76</span><span class="gt-ficha-cash__was">$ 509.136,05</span>${stock}<button name="add-to-cart" value="8121" class="single_add_to_cart_button">Agregar al carrito</button>${extra}</div></div></body>`;
   const parseGolden = (html: string) => parseWooProductDetail(html, goldenUrl, { id:'goldentechstore', name:'GoldenTech', baseUrl:'https://goldentechstore.com.ar' }, 'procesadores', '8700g');
 
-  it('GoldenTech conserva precio cash y registra stock desconocido ante disponibilidad primaria en 24–48 horas', () => {
+  it('GoldenTech conserva precio cash y toma "Disponible en 24-48 hs" como stock, según el FAQ de la tienda', () => {
     const product = parseGolden(goldenDetail());
-    expect(product?.prices[0]).toMatchObject({ price:454586, stock:'unknown', priceCondition:'special', url:goldenUrl });
+    expect(product?.prices[0]).toMatchObject({ price:454586, stock:'in-stock', priceCondition:'special', url:goldenUrl });
     expect(product?.specs).toMatchObject({ SKU:'CPU083', SourceListingId:'8121' });
-    expect(parseGolden(goldenDetail(goldenPill, '<p class="stock in-stock">Últimas unidades</p>'))?.prices[0].stock).toBe('unknown');
+    expect(parseGolden(goldenDetail(goldenPill, '<p class="stock in-stock">Últimas unidades</p>'))?.prices[0].stock).toBe('low-stock');
+    // Una reserva sigue siendo stock desconocido.
+    expect(parseGolden(goldenDetail(goldenPill, '<p class="stock in-stock">Disponible para reserva</p>'))?.prices[0].stock).toBe('unknown');
   });
   it.each(['hidden', 'aria-hidden="true"', 'style="display:none"', 'style="visibility:hidden"'])('GoldenTech ignora disponibilidad diferida oculta por %s', attribute => {
     expect(parseGolden(goldenDetail(goldenPill.replace('<span ', `<span ${attribute} `)))?.prices[0].stock).toBe('in-stock');

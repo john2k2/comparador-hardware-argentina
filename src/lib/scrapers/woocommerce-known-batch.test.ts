@@ -52,7 +52,7 @@ const goldenItem={...item,id:188718,name:'Memoria Ram UDIMM CORSAIR VENGEANCE 32
 const goldenHtml=`<html><head><link rel="canonical" href="${goldenUrl}"><meta property="product:price:currency" content="ARS"></head><body class="single-product"><main class="gt-ficha"><section class="gt-ficha__buy">
  <h1 class="gt-ficha__title">${goldenItem.name}</h1><div class="gt-ficha__meta"><span class="gt-ficha__pill gt-ficha__pill--blue">Disponible en 24-48 hs</span></div>
  <span class="gt-ficha__sku">SKU: EL_CORM5VR2X1660</span><span class="gt-ficha-cash__now">$ 1.202.121,97</span>
- <p class="stock in-stock"></p><button class="single_add_to_cart_button" name="add-to-cart" value="188718">Agregar al carrito</button>
+ <p class="stock in-stock">Disponible para reserva</p><button class="single_add_to_cart_button" name="add-to-cart" value="188718">Agregar al carrito</button>
  </section></main></body></html>`;
 const serveGolden=(html=goldenHtml,data=[goldenItem])=>mocks.fetch.mockResolvedValueOnce(new Response(JSON.stringify(data))).mockResolvedValueOnce(new Response(html));
 
