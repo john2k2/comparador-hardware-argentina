@@ -1,3 +1,4 @@
+import { QLOUD_STORES } from './qloud';
 import { describe, expect, it, vi } from 'vitest';
 
 // Mockear Supabase antes de importar registry (puede importar indirectamente)
@@ -78,8 +79,14 @@ describe('scraper-registry', () => {
       for (const scraper of STORE_SCRAPERS) {
         expect(new URL(scraper.baseUrl).hostname.replace(/^www\./, '')).toBe(sourceContract(scraper.id)?.host);
       }
-      expect(stores).toHaveLength(36);
-      expect(new Set(stores.map(store => store.id)).size).toBe(36);
+      expect(stores).toHaveLength(42);
+      expect(new Set(stores.map(store => store.id)).size).toBe(42);
+      // Cada tienda Qloud (incluidas las seis sumadas el 28/11/2026) está registrada con su mismo dominio.
+      for (const qloud of QLOUD_STORES) {
+        const store = stores.find(item => item.id === qloud.id);
+        expect(store, qloud.id).toBeDefined();
+        expect(new URL(store!.url).hostname).toBe(new URL(qloud.baseUrl).hostname);
+      }
       expect([...WOO_PUBLIC_STORE_IDS].sort()).toEqual(WOOCOMMERCE_STORES.map(store => store.id).sort());
       for (const store of WOOCOMMERCE_STORES) expect(new URL(store.baseUrl).hostname.replace(/^www\./, '')).toBe(sourceContract(store.id)?.host);
     });

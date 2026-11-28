@@ -5,10 +5,12 @@ type Lane = { tail: Promise<void>; nextAt: number };
 export type StoreLaneOptions = {
   concurrency: number;
   spacingMs: number;
+  /** Espera propia de una tienda (por ejemplo, Crawl-delay); por defecto spacingMs. */
+  spacingFor?: (storeId: string) => number;
   isExempt?: (storeId: string) => boolean;
 };
 
-export function createStoreLanes({ concurrency, spacingMs, isExempt = () => false }: StoreLaneOptions) {
+export function createStoreLanes({ concurrency, spacingMs, spacingFor, isExempt = () => false }: StoreLaneOptions) {
   if (!Number.isSafeInteger(concurrency) || concurrency < 1) throw new Error('REFRESH_INVALID_CONCURRENCY');
   const lanes = new Map<string, Lane>();
   const waiting: Array<() => void> = [];
@@ -44,7 +46,7 @@ export function createStoreLanes({ concurrency, spacingMs, isExempt = () => fals
         releaseSlot();
       }
     } finally {
-      if (requested && !isExempt(storeId)) lane.nextAt = Date.now() + spacingMs;
+      if (requested && !isExempt(storeId)) lane.nextAt = Date.now() + (spacingFor?.(storeId) ?? spacingMs);
       releaseLane();
     }
   }

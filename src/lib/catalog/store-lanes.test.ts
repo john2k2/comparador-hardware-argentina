@@ -17,6 +17,23 @@ describe('createStoreLanes', () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-08T00:00:00Z')); });
   afterEach(() => { vi.useRealTimers(); });
 
+  it('respeta el Crawl-delay propio de una tienda sin frenar a las demás', async () => {
+    const lanes = createStoreLanes({ concurrency: 8, spacingMs: 2000, spacingFor: store => store === 'black' ? 5000 : 2000 });
+    const spans: Span[] = [];
+    const all = Promise.all([
+      ...[10, 10, 10].map(ms => lanes.run('black', recordingTask(spans, 'black', ms))),
+      ...[10, 10, 10].map(ms => lanes.run('mexx', recordingTask(spans, 'mexx', ms))),
+    ]);
+    await vi.runAllTimersAsync();
+    await all;
+    for (const [store, gap] of [['black', 5000], ['mexx', 2000]] as const) {
+      const own = spans.filter(span => span.store === store);
+      for (let index = 1; index < own.length; index++) {
+        expect(own[index].start - own[index - 1].end).toBeGreaterThanOrEqual(gap);
+        if (store === 'mexx') expect(own[index].start - own[index - 1].end).toBeLessThan(5000);
+      }
+    }
+  });
   it('separa al menos 2000 ms las solicitudes de la misma tienda y nunca las superpone', async () => {
     const lanes = createStoreLanes({ concurrency: 8, spacingMs: 2000 });
     const spans: Span[] = [];
