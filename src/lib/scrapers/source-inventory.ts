@@ -7,6 +7,7 @@ import { buildCompraGamerProductUrl } from './compragamer-mapper';
 import { listingReference } from './listing-reference';
 import { resolveHardwareCategoryForProduct } from '@/lib/catalog/hardware-categories';
 import { stores as STATIC_STORES } from './static-data';
+import { fetchDiamondCatalogProducts } from './diamond';
 import { storeSpacingMs } from './store-crawl-delay';
 import type { Product } from '@/lib/types';
 
@@ -96,6 +97,13 @@ export function parseInventoryPage(data: unknown, storeId: string, observedAt: D
 /** La presencia se guarda sólo después de recorrer todas las páginas coherentes. */
 export async function fetchSourceInventory(storeId: string, signal: AbortSignal): Promise<SourceInventory> {
   if (QLOUD_INVENTORY_STORES.has(storeId)) return fetchQloudSitemapInventory(storeId, signal);
+  if (storeId === 'diamond') {
+    // El catálogo VTEX trae precio y stock contrastados: cada publicación nueva se da de alta directo.
+    const products = await fetchDiamondCatalogProducts(signal);
+    if (!products.length) throw new SourceHttpError('invalid-response');
+    const listings = products.map(product => ({ sourceId: product.specs.SourceListingId!, url: product.prices[0].url, title: product.name, product }));
+    return { listings, pages: Math.ceil(listings.length / 50), rejectedProducts: 0 };
+  }
   if (storeId === 'compragamer') {
     const [raw, products] = await Promise.all([getCompraGamerCatalog(signal), fetchCompraGamerCatalogProducts(signal)]);
     if (!raw.length || raw.length > 10000) throw new SourceHttpError('invalid-response');

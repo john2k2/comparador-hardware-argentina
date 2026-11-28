@@ -9,7 +9,8 @@ describe('descubrimiento público e identidad de publicación', () => {
   it('descubre Katech y SCP sin habilitar precios de sus APIs', () => {
     expect(sourceContract('katech')?.priceSource).toBe('visible-detail');
     expect(sourceContract('scphardstore')?.priceSource).toBe('visible-detail');
-    expect(SHARED_PRICE_STORE_IDS).toEqual(['compragamer', 'maxtecno', 'dinobyte', 'goldentechstore']);
+    // Diamond (28/11/2026): API VTEX contrastada con la ficha renderizada.
+    expect(SHARED_PRICE_STORE_IDS).toEqual(['compragamer', 'diamond', 'maxtecno', 'dinobyte', 'goldentechstore']);
     const [listing] = parseWooPublicListings('katech', [{ ...item, prices: { price: '1' }, is_in_stock: true }]);
     expect(listing).toEqual({ storeId: 'katech', sourceId: '14', title: item.name, url: item.permalink, storeSku: 'local-14' });
     expect(listing).not.toHaveProperty('price');

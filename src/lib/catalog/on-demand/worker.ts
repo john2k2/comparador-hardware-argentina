@@ -5,6 +5,7 @@ import { isUnresolvedSourceTitle } from '@/lib/scrapers/source-title';
 import { fetchKnownProductDetail } from '@/lib/scrapers/known-product-detail';
 import { stores as configuredStores } from '@/lib/scrapers/static-data';
 import { fetchCompraGamerCatalogProducts } from '@/lib/scrapers/compragamer';
+import { fetchDiamondCatalogProducts, fetchDiamondKnownOffer } from '@/lib/scrapers/diamond';
 import { sameListing, listingReference } from '@/lib/scrapers/listing-reference';
 import { fetchWooCommerceKnownOffer, WOOCOMMERCE_STORES } from '@/lib/scrapers/woocommerce-shared';
 import { getServerSupabaseServiceClient } from '@/lib/server/supabase-server';
@@ -71,12 +72,18 @@ export async function fetchKnownOffer(product: Product, target: RefreshTarget, s
   // El detalle exige precio principal, disponibilidad explícita y URL exacta.
   const woo = WOOCOMMERCE_STORES.some(store => store.id === target.storeId);
   const key = `${listingReference(target.storeId, target.url)}:${product.category}`;
-  const batchKey = target.storeId === 'compragamer' ? 'compragamer:catalog'
+  const batchKey = target.storeId === 'compragamer' ? 'compragamer:catalog' : target.storeId === 'diamond' ? 'diamond:catalog'
     : key;
   const existing = context.sources.get(key) ?? (context.batchCatalog ? context.sources.get(batchKey) : undefined);
   if (existing) context.sharedReads++;
   const request = existing ?? (async () => {
     if (context.batchCatalog && target.storeId === 'compragamer') return [await withAbortTimeout(signal => fetchCompraGamerCatalogProducts(signal), 25_000, 'known-cg')];
+    // Diamond: una lectura del catálogo VTEX por corrida (unas 28 páginas, ~90 s) sirve a todas sus ofertas.
+    if (target.storeId === 'diamond') {
+      if (context.batchCatalog) return [await withAbortTimeout(signal => fetchDiamondCatalogProducts(signal), 150_000, 'known-diamond')];
+      const item = await withAbortTimeout(signal => fetchDiamondKnownOffer(target.url, signal), 25_000, 'known-diamond');
+      return [item ? [item] : []];
+    }
     if (woo) {
       const item = await withAbortTimeout(
         signal => fetchWooCommerceKnownOffer(target.storeId, target.url, product.category, signal),

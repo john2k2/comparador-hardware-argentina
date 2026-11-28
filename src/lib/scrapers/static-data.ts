@@ -37,6 +37,7 @@ export const stores: Store[] = [
   { id: 'bracatech', name: 'BracaTech', logo: '/pixel-box.svg', url: 'https://bracatech.com.ar', color: '#ca8a04' },
   { id: 'mymcomputacion', name: 'MyM Computación', logo: '/pixel-box.svg', url: 'https://mymcomputacion.com', color: '#4f46e5' },
   { id: 'compel', name: 'Compel', logo: '/pixel-box.svg', url: 'https://compel.com.ar', color: '#059669' },
+  { id: 'diamond', name: 'Diamond', logo: '/pixel-box.svg', url: 'https://www.diamondcomputacion.com.ar', color: '#0ea5e9' },
   { id: 'scphardstore', name: 'SCP Hardstore', logo: '/pixel-box.svg', url: 'https://www.scphardstore.com', color: '#0f766e' },
   { id: 'shopgamer', name: 'ShopGamer', logo: '/pixel-box.svg', url: 'https://www.shopgamer.com.ar', color: '#7c3aed' },
   { id: 'slotone', name: 'Slot One', logo: '/pixel-box.svg', url: 'https://www.slot-one.com.ar', color: '#2563eb' },

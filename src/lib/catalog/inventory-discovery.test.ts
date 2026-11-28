@@ -46,14 +46,14 @@ it('no confirma inventario completo si falla el registro posterior a una observa
 
 it('no programa el inventario de Golden Tech y conserva el resto de las fuentes', () => {
   expect(inventoryDiscoveryStores(['maxtecno', 'dinobyte', 'goldentechstore', 'katech']))
-    .toEqual(['compragamer', 'maxtecno', 'dinobyte', 'katech']);
-  expect(inventoryDiscoveryStores(['katech'], ['black', 'netgaming'])).toEqual(['compragamer', 'katech', 'black', 'netgaming']);
+    .toEqual(['compragamer', 'diamond', 'maxtecno', 'dinobyte', 'katech']);
+  expect(inventoryDiscoveryStores(['katech'], ['black', 'netgaming'])).toEqual(['compragamer', 'diamond', 'katech', 'black', 'netgaming']);
 });
 it('no reclama ni lee el inventario de Golden Tech durante la corrida', async () => {
   mocks.client.mockReturnValue({ rpc: mocks.rpc }); mocks.rpc.mockResolvedValue({ data: false, error: null });
   const results = await runInventoryDiscovery();
   const claimed = mocks.rpc.mock.calls.filter(([name]) => name === 'claim_catalog_inventory').map(([, args]) => args.p_store_id);
-  expect(claimed).toEqual(['compragamer', 'maxtecno', 'katech']);
+  expect(claimed).toEqual(['compragamer', 'diamond', 'maxtecno', 'katech']);
   expect(results.map(item => item.storeId)).not.toContain('goldentechstore');
   expect(mocks.fetch).not.toHaveBeenCalled();
 });

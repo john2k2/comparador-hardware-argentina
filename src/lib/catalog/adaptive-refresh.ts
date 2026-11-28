@@ -33,7 +33,7 @@ export const ADAPTIVE_STORE_SPACING_MS = 2000;
 /** Lote por reclamo; las RPC de reclamo rechazan más de 60. */
 export const ADAPTIVE_CLAIM_BATCH = 48;
 // CompraGamer y los lotes WooCommerce comparten una lectura de catálogo; no se espacia por fila.
-const isSharedReadStore = (storeId: string) => storeId === 'compragamer' || WOO_BATCH_STORES.has(storeId);
+const isSharedReadStore = (storeId: string) => storeId === 'compragamer' || storeId === 'diamond' || WOO_BATCH_STORES.has(storeId);
 /** Detalle de inventario por ejecución; el resto del lote queda para la próxima. */
 export const ADAPTIVE_INVENTORY_DETAIL_MS = 90_000;
 /** Si el descubrimiento diario ya consumió esto, el detalle espera a otra ejecución. */
