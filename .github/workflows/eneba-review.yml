@@ -1,0 +1,42 @@
+name: Eneba activation review
+# La selección de juegos sólo se muestra con una revisión de activación de hasta 7 días
+# (src/lib/eneba/pilot.ts). Cada 3 días se revisa cada ficha en Eneba con Chrome real y, si todas
+# siguen activándose en Argentina, se renueva REVIEWED_AT en main. Si alguna falla, el workflow
+# falla (aviso por mail) y la fecha no se renueva: la selección se oculta sola al vencer.
+on:
+  schedule:
+    - cron: '23 7 */3 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: eneba-activation-review
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Review every game and renew the date
+        env:
+          ENEBA_REVIEW_CHANNEL: chromium
+        run: node scripts/eneba/review-activation.mjs --write
+      - name: Check the renewed selection
+        run: npx vitest run src/lib/eneba
+      - name: Commit the renewed review date
+        run: |
+          if git diff --quiet -- src/lib/eneba/pilot.ts; then echo "Sin cambios"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/lib/eneba/pilot.ts
+          git commit -m "Renovar la revisión de activación de Eneba (revisión automática)"
+          git push origin HEAD:main
