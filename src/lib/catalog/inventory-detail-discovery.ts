@@ -38,22 +38,28 @@ export function acceptInventoryDetail(target: DetailTarget, product: Product | n
 }
 
 export const INVENTORY_DETAIL_MAX_MS = 3 * 60000;
+/** Tandas de la cola de fichas: cada una se procesa con un carril por tienda, en paralelo. */
+const DETAIL_CLAIM_LIMIT = 48;
+const DETAIL_MAX_ROUNDS = 12;
+/** No pedir otra tanda si no queda tiempo para leer al menos unas fichas. */
+const DETAIL_MIN_ROUND_MS = 15_000;
+
 export async function runInventoryDetailDiscovery(options: { maxRunMs?: number } = {}) {
   if (process.env.CATALOG_REQUESTED_RUNNER !== '1') throw new Error('REFRESH_RUNNER_REQUIRED');
   const client = getServerSupabaseServiceClient();
   if (!client) throw new Error('REFRESH_DATABASE_UNAVAILABLE');
-  const token = randomUUID(), started = Date.now(), signal = AbortSignal.timeout(Math.max(1, Math.min(INVENTORY_DETAIL_MAX_MS, options.maxRunMs ?? INVENTORY_DETAIL_MAX_MS)));
-  const claimed = await client.rpc('claim_catalog_inventory_details', { p_token: token, p_limit: 48 });
-  if (claimed.error) return { status: 'failed', code: 'REFRESH_DETAIL_CLAIM_FAILED', attempted: 0, imported: 0 };
-  let attempted = 0, imported = 0, failures = 0;
+  const token = randomUUID(), started = Date.now(), budget = Math.max(1, Math.min(INVENTORY_DETAIL_MAX_MS, options.maxRunMs ?? INVENTORY_DETAIL_MAX_MS));
+  const signal = AbortSignal.timeout(budget);
+  let attempted = 0, imported = 0, failures = 0, rounds = 0;
   const lastRequest = new Map<string, number>();
-  try {
-    for (const target of claimed.data as DetailTarget[]) {
-      if (signal.aborted) return { status: 'deadline', attempted, imported, failures };
-      // Una ficha por tienda cada 2 s, o más si su robots.txt pide Crawl-delay.
+
+  // Una tienda es un carril serial con su espera (2 s o su Crawl-delay); tiendas distintas van en paralelo.
+  async function runStore(targets: DetailTarget[]) {
+    for (const target of targets) {
+      if (signal.aborted) return;
       const wait = (lastRequest.get(target.store_id) ?? 0) + storeSpacingMs(target.store_id, DETAIL_SPACING_MS) - Date.now();
       if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
-      if (signal.aborted) return { status: 'deadline', attempted, imported, failures };
+      if (signal.aborted) return;
       lastRequest.set(target.store_id, Date.now());
       let saved: Product | null = null;
       try {
@@ -61,7 +67,7 @@ export async function runInventoryDetailDiscovery(options: { maxRunMs?: number }
         const accepted = acceptInventoryDetail(target, detail, started);
         if (accepted) { await persistProductsSnapshot([accepted], { requirePersistence: true }); saved = accepted; }
       } catch { /* Una ficha fallida conserva presencia; no fabrica precio ni stock. */ }
-      const complete = () => client.rpc('finish_catalog_inventory_detail', { p_store_id: target.store_id, p_source_id: target.source_id, p_token: token, p_product_id: saved?.id ?? null });
+      const complete = () => client!.rpc('finish_catalog_inventory_detail', { p_store_id: target.store_id, p_source_id: target.source_id, p_token: token, p_product_id: saved?.id ?? null });
       let finished = await complete();
       for (let retry = 0; finished.error && retry < 2; retry++) {
         await new Promise(resolve => setTimeout(resolve, 300 * (retry + 1))); finished = await complete();
@@ -69,10 +75,25 @@ export async function runInventoryDetailDiscovery(options: { maxRunMs?: number }
       if (finished.error || finished.data !== true) throw new Error('REFRESH_DETAIL_FINISH_FAILED');
       attempted++; if (saved) imported++; else failures++;
     }
-    return { status: 'completed', attempted, imported, failures };
+  }
+
+  try {
+    while (rounds < DETAIL_MAX_ROUNDS && !signal.aborted && budget - (Date.now() - started) >= DETAIL_MIN_ROUND_MS) {
+      const claimed = await client.rpc('claim_catalog_inventory_details', { p_token: token, p_limit: DETAIL_CLAIM_LIMIT });
+      if (claimed.error) return rounds ? { status: 'failed', code: 'REFRESH_DETAIL_CLAIM_FAILED', attempted, imported, failures, rounds }
+        : { status: 'failed', code: 'REFRESH_DETAIL_CLAIM_FAILED', attempted: 0, imported: 0 };
+      const targets = (claimed.data ?? []) as DetailTarget[];
+      if (!targets.length) break;
+      rounds++;
+      const byStore = new Map<string, DetailTarget[]>();
+      for (const target of targets) byStore.set(target.store_id, [...(byStore.get(target.store_id) ?? []), target]);
+      await Promise.all([...byStore.values()].map(runStore));
+    }
+    return { status: signal.aborted ? 'deadline' : 'completed', attempted, imported, failures, rounds };
   } catch {
-    return { status: 'failed', code: 'REFRESH_DETAIL_INTERRUPTED', attempted, imported, failures };
+    return { status: 'failed', code: 'REFRESH_DETAIL_INTERRUPTED', attempted, imported, failures, rounds };
   } finally {
+    // Las fichas reclamadas y no leídas vuelven a la cola sin contar como intento.
     const released = await client.from('catalog_inventory_listings').update({ detail_lease_token: null, detail_leased_until: null }).eq('detail_lease_token', token);
     if (released.error) throw new Error('REFRESH_DETAIL_RELEASE_FAILED');
   }
