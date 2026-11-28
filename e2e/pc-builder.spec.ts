@@ -292,7 +292,7 @@ test.describe('armador de PC', () => {
     expect(sharedDraft.selections.cpu).toEqual({ ...refreshTarget, quantity: 1 });
     expect(JSON.stringify(sharedDraft)).not.toMatch(/price|lastUpdated|100000/);
 
-    await expect(page.getByRole('link', { name: 'Ir a la tienda ↗', exact: true })).toHaveAttribute('href', refreshTarget.url);
+    await expect(page.getByRole('link', { name: 'Ir a la tienda ↗', exact: true })).toHaveAttribute('href', `${refreshTarget.url}?utm_source=comparador-hardware&utm_medium=referral`);
     await expect(page.getByRole('link', { name: 'Ir a la tienda ↗', exact: true })).toHaveAttribute('target', '_blank');
     await expect(page.getByRole('link', { name: 'Ir a la tienda ↗', exact: true })).toHaveAttribute('rel', /noopener/);
     await expect(page.getByRole('link', { name: 'Ir a la tienda ↗', exact: true })).toHaveAttribute('rel', /noreferrer/);
