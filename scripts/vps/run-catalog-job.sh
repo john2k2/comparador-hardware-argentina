@@ -8,7 +8,8 @@ root=/opt/comparador-catalog
 test -f "$root/updater-enabled"
 exec 9>/run/lock/comparador-refresh.lock
 flock -n -E 75 9
-stamp=$(date -u +%Y%m%dT%H%M%SZ)
+# En minúsculas: catalog-runner.mjs sólo acepta /receipts/[a-z0-9_-]+.json.
+stamp=$(date -u +%Y%m%dt%H%M%Sz)
 name="${mode}-${stamp}"
 docker run --rm --name comparador-refresh-job --memory=1536m --cpus=1.5 --pids-limit=256 \
   --cap-drop=ALL --security-opt=no-new-privileges:true \
