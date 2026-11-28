@@ -5,7 +5,7 @@ import { PriceDisplay } from '@/components/functional';
 import { cn } from '@/lib/utils';
 import { normalizeDisplayText } from '@/lib/text-utils';
 import { trackStoreClick } from '@/lib/analytics';
-import { getOutboundStoreLinkType, getOutboundStoreRel } from '@/lib/commercial';
+import { getOutboundStoreLinkType, getOutboundStoreRel, withStoreReferral } from '@/lib/commercial';
 import type { ProductPrice, Product } from '@/lib/types';
 import { needsIdentityReview } from '@/lib/quality/offer-identity';
 import { buildOfferPresentation } from '@/lib/product/offer-presentation';
@@ -107,7 +107,7 @@ export function StoresList({ product, merchantPrices, now }: StoresListProps) {
                 className="tabular-nums sm:items-end"
               /> : <p className="font-body text-sm text-accent">Precio por corroborar</p>}
               {hasDestination ? <a
-                href={price.url}
+                href={withStoreReferral(price.url)}
                 aria-label={`Ver en ${normalizeDisplayText(price.storeName || price.storeId)} (abre una pestaña nueva)`}
                 target="_blank"
                 rel={getOutboundStoreRel(linkType)}

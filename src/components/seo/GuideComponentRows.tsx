@@ -6,6 +6,7 @@ import { formatPriceARS } from '@/lib/price-utils';
 import type { GuideReferenceOffer, ResolvedGuideComponent } from '@/lib/seo/budget-guide-pricing';
 import { GUIDE_SLOT_KEYS, GUIDE_SLOT_LABELS, type GuideSlotKey } from '@/lib/seo/budget-builder';
 import { OfferReportLink } from '@/components/commercial/OfferReportLink';
+import { withStoreReferral } from '@/lib/commercial';
 
 function observationDate(value?: string | null): string {
   if (!value || !Number.isFinite(Date.parse(value))) return 'fecha no disponible';
@@ -137,7 +138,7 @@ function ComponentRow({
           )}
           {!isCatalog && reference && (
             <a
-              href={reference.url}
+              href={withStoreReferral(reference.url)}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => trackStoreClick({

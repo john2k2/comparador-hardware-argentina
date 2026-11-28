@@ -125,7 +125,7 @@ describe('offer identity display', () => {
     expect(markup).toContain('Una tienda con oferta comparable');
     expect(markup).not.toContain('Ahorro');
     expect(markup).not.toContain('0%');
-    expect(markup).toContain('href="https://store.example/amd-ryzen-7-7800x3d"');
+    expect(markup).toContain('href="https://store.example/amd-ryzen-7-7800x3d?utm_source=comparador-hardware&amp;utm_medium=referral"');
     expect(markup).toContain('Precio relevado:');
   });
   it('identifica el total financiado sin presentarlo como precio de contado', () => {
