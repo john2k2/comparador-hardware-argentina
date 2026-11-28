@@ -28,20 +28,26 @@ type ClaimedJob = RefreshJob & { lease_token: string };
 export type KnownOfferContext = { sources: Map<string, Promise<Product[][]>>; failures: Map<string, SourceFailure | 'no-observation'>; sharedReads: number; batchCatalog?: boolean; verifiedBatchStores: Set<string> };
 export function createKnownOfferContext(batchCatalog = false): KnownOfferContext { return { batchCatalog, verifiedBatchStores:new Set(), sources: new Map(), failures: new Map(), sharedReads: 0 }; }
 /** Agrupa destinos ya conocidos; no descubre productos ni cambia sus URLs. */
+const WOO_KNOWN_BATCH_LIMIT = 24;
 export async function prepareKnownOfferBatch(products: Map<string, Product>, targets: RefreshTarget[], context: KnownOfferContext): Promise<void> {
   for (const storeId of WOO_BATCH_STORES) {
     const selected=targets.filter(target=>target.storeId===storeId && products.has(target.productId));
-    if (!selected.length) continue;
-    const request=withAbortTimeout(signal=>fetchWooStoreKnownBatch(storeId,selected.map(target=>({url:target.url,category:products.get(target.productId)!.category})),signal,context.verifiedBatchStores),25000,'known-woo-batch');
-    for (const target of selected) {
-      const key=`${listingReference(storeId,target.url)}:${products.get(target.productId)!.category}`;
-      context.sources.set(key,request.then(found=>[found]).catch((error: unknown)=>{
-        context.failures.set(target.url,error instanceof SourceHttpError ? error.reason : 'invalid-response');
-        return [];
-      }));
+    // fetchWooStoreKnownBatch acepta hasta 24 publicaciones y devuelve [] si recibe más: con barridos
+    // cada 30 min la tanda compartida llegó a traer 1.157 ofertas de MaxTecno y ninguna se observó
+    // (barrido del VPS de las 21:20 del 28/11/2026). Se parte la tienda en grupos de 24.
+    for (let offset = 0; offset < selected.length; offset += WOO_KNOWN_BATCH_LIMIT) {
+      const group=selected.slice(offset, offset + WOO_KNOWN_BATCH_LIMIT);
+      const request=withAbortTimeout(signal=>fetchWooStoreKnownBatch(storeId,group.map(target=>({url:target.url,category:products.get(target.productId)!.category})),signal,context.verifiedBatchStores),25000,'known-woo-batch');
+      for (const target of group) {
+        const key=`${listingReference(storeId,target.url)}:${products.get(target.productId)!.category}`;
+        context.sources.set(key,request.then(found=>[found]).catch((error: unknown)=>{
+          context.failures.set(target.url,error instanceof SourceHttpError ? error.reason : 'invalid-response');
+          return [];
+        }));
+      }
+      // Cada fila consume la misma promesa; observar el rechazo evita uno sin dueño.
+      await request.catch(()=>undefined);
     }
-    // Cada fila consume la misma promesa; observar el rechazo evita uno sin dueño.
-    await request.catch(()=>undefined);
   }
 }
 export async function fetchKnownOffer(product: Product, target: RefreshTarget, startedAt: number, context = createKnownOfferContext()): Promise<{ product: Product; price: ProductPrice; sourceTitle: string } | null> {
