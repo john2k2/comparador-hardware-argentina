@@ -2,6 +2,7 @@
 
 import { ExternalLink } from 'lucide-react';
 import { PriceDisplay, InstallmentPicker } from '@/components/functional';
+import { ObservedAgo } from '@/components/functional/ObservedAgo';
 import { formatPriceARS } from '@/lib/price-utils';
 import { buildOfferPresentation } from '@/lib/product/offer-presentation';
 import { describeUnavailableOffers } from '@/lib/product/unavailable-offer-summary';
@@ -56,6 +57,7 @@ export function PriceSummary({ product, merchantPrices, selectedInstallment, onS
         <p className="font-body text-base mt-2">En <strong>{normalizeDisplayText(bestPrice.storeName)}</strong>{linkType === 'sponsored' && <span className="ml-2 text-primary text-sm">Patrocinado</span>}</p>
         <p className="font-body text-sm text-muted-foreground mt-1">
           Precio relevado: {new Date(bestPrice.lastUpdated).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', dateStyle: 'short', timeStyle: 'short' })}
+          <ObservedAgo observedAt={bestPrice.lastUpdated} />
         </p>
         {referencePrices.some((price) => Number.isFinite(price.price) && price.price > 0 && price.price < bestPrice.price)
           && <p className="font-body text-sm text-muted-foreground mt-2">Hay valores más bajos por confirmar. Se muestran debajo como referencia y no participan del menor precio reciente.</p>}
