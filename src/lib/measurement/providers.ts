@@ -220,8 +220,11 @@ async function readCatalog(now: Date): Promise<MeasurementReading> {
   // Sin la migración 20261128060000 la base no informa estos campos y la lectura lo dice.
   const withStock = components.every((row) => typeof row.stock_total === 'number' && typeof row.stock_observed_24h === 'number');
   const metrics: Record<string, number | null> = withStock
-    ? { stockTotal: sum('stock_total'), stockObserved24h: sum('stock_observed_24h'), stockObserved3h: sum('stock_observed_3h') }
-    : { stockTotal: null, stockObserved24h: null, stockObserved3h: null };
+    ? { stockTotal: sum('stock_total'), stockObserved24h: sum('stock_observed_24h'), stockObserved3h: sum('stock_observed_3h'),
+      outOfStockTotal: sum('out_of_stock_total'), stockUnknown: sum('stock_unknown') }
+    : { stockTotal: null, stockObserved24h: null, stockObserved3h: null, outOfStockTotal: null, stockUnknown: null };
+  // Publicaciones que la tienda ya no muestra (migración 20261128170000): fuera de la meta, pero a la vista.
+  metrics.unlistedTotal = data.reduce((total: number, row: unknown) => total + (isRecord(row) && row.reason === 'unlisted' ? number(row.total) : 0), 0);
   Object.assign(metrics, { total: sum('total'), observed24h: sum('observed_24h'), observed3h: sum('observed_3h'), neverAttempted: sum('never_attempted'), stores: new Set(components.map((row) => row.store_id)).size });
   const result = reading('catalog', metrics, now, [
     withStock ? 'Componentes con stock observados en las últimas 24 horas, según el último stock visto. No acredita identidad ni elegibilidad de una guía.'
