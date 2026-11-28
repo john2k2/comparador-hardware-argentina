@@ -11,8 +11,13 @@ export interface MeasurementReading {
   metrics: Record<string, number | null>;
   daily?: { date: string; value: number }[];
   breakdown?: { label: string; value: number }[];
+  /** Search Console: páginas y búsquedas con más clics del período (hasta 25 de cada una). */
+  searchPages?: SearchRow[];
+  searchQueries?: SearchRow[];
   notes: string[];
 }
+
+export interface SearchRow { label: string; clicks: number; impressions: number; ctr: number; position: number }
 
 export interface ProviderConnection {
   id: ProviderId;

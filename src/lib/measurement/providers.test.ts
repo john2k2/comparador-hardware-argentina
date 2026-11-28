@@ -60,6 +60,20 @@ describe('consultas privadas de las fuentes', () => {
     vi.mocked(fetch).mockResolvedValueOnce(Response.json({ access_token: 'only-on-server' })).mockResolvedValue(Response.json({}));
     await expect(createProviderReader(now)('ga4')).rejects.toMatchObject({ kind: 'error' });
   });
+  it('Search Console: lee las páginas y búsquedas con más clics, sin la URL base', async () => {
+    authorizeGoogle();
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (String(url).includes('/token')) return Response.json({ access_token: 'only-on-server' });
+      const body = JSON.parse(String(init?.body));
+      if (!body.dimensions) return Response.json({ responseAggregationType: 'byProperty', rows: [{ clicks: 278, impressions: 10265, ctr: 0.0271, position: 7.7 }] });
+      const key = body.dimensions[0] === 'page' ? 'https://www.comparador-hardware.com.ar/product/rtx-5060' : 'rtx 5060 precio';
+      return Response.json({ rows: [{ keys: [key], clicks: 12, impressions: 800, ctr: 0.015, position: 6.2 }] });
+    });
+    const reading = await createProviderReader(now)('search-console');
+    expect(reading.metrics).toMatchObject({ clicks: 278, impressions: 10265 });
+    expect(reading.searchPages).toEqual([{ label: '/product/rtx-5060', clicks: 12, impressions: 800, ctr: 1.5, position: 6.2 }]);
+    expect(reading.searchQueries?.[0]).toMatchObject({ label: 'rtx 5060 precio', clicks: 12 });
+  });
   it('comparte la renovación de Google y acepta ceros de informes válidos sin filtrar secretos', async () => {
     authorizeGoogle();
     vi.mocked(fetch).mockImplementation(async (url, init) => {
