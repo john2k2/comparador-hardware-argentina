@@ -33,3 +33,11 @@ it('una capacidad contradictoria no crea un producto a partir del inventario ant
   const wrong = detail(); wrong.name = 'Memoria RAM Kingston DDR4 32GB';
   expect(acceptInventoryDetail(target, wrong, at - 1)).toBeNull();
 });
+
+it('Qloud: acepta la ficha visible de una tienda con inventario por sitemap, por su ID estable', () => {
+  const qloud = { store_id: 'black', source_id: '204675', url: 'https://black.com.ar/placas-de-video/geforce/placa-de-video-asus-prime-rtx-5060-ti-16gb-204675.html', title: 'placa de video asus prime rtx 5060 ti 16gb' };
+  const product = { id: 'black-search-id', name: 'Placa De Video ASUS Prime Geforce Rtx 5060 Ti 16GB', category: 'tarjetas-graficas', specs: {},
+    prices: [{ storeId: 'black', url: qloud.url, price: 2115694, stock: 'in-stock', lastUpdated: new Date(at) }] } as unknown as Product;
+  expect(acceptInventoryDetail(qloud, product, at - 1)).toMatchObject({ id: 'black-api-204675', prices: [{ price: 2115694, stock: 'in-stock' }] });
+  expect(acceptInventoryDetail({ ...qloud, store_id: 'mexx' }, product, at - 1)).toBeNull();
+});

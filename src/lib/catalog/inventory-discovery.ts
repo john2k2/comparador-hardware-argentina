@@ -1,7 +1,7 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { getServerSupabaseServiceClient } from '@/lib/server/supabase-server';
-import { fetchSourceInventory, WOO_INVENTORY_STORES } from '@/lib/scrapers/source-inventory';
+import { fetchSourceInventory, QLOUD_INVENTORY_STORES, WOO_INVENTORY_STORES } from '@/lib/scrapers/source-inventory';
 import { listingReference } from '@/lib/scrapers/listing-reference';
 import { SourceHttpError } from '@/lib/scrapers/source-http';
 import { persistProductsSnapshot } from '@/lib/persistence/product-catalog';
@@ -18,8 +18,8 @@ type SavedListing = { url: string; product_id: string };
  */
 export const INVENTORY_PAUSED_STORES: ReadonlySet<string> = new Set(['goldentechstore']);
 
-export function inventoryDiscoveryStores(wooStores: Iterable<string>): string[] {
-  return ['compragamer', ...wooStores].filter(storeId => !INVENTORY_PAUSED_STORES.has(storeId));
+export function inventoryDiscoveryStores(wooStores: Iterable<string>, qloudStores: Iterable<string> = []): string[] {
+  return ['compragamer', ...wooStores, ...qloudStores].filter(storeId => !INVENTORY_PAUSED_STORES.has(storeId));
 }
 type RegistryListing = { source_id: string; url: string; product_id: string | null };
 
@@ -51,7 +51,7 @@ export async function runInventoryDiscovery() {
   const client = getServerSupabaseServiceClient();
   if (!client) throw new Error('REFRESH_DATABASE_UNAVAILABLE');
   const signal = AbortSignal.timeout(7 * 60_000);
-  return Promise.all(inventoryDiscoveryStores(WOO_INVENTORY_STORES).map(async storeId => {
+  return Promise.all(inventoryDiscoveryStores(WOO_INVENTORY_STORES, QLOUD_INVENTORY_STORES).map(async storeId => {
     const token = randomUUID(), startedAt = new Date().toISOString();
     const claimed = await client.rpc('claim_catalog_inventory', { p_store_id: storeId, p_token: token });
     if (claimed.error) return { storeId, status: 'failed', code: 'REFRESH_INVENTORY_CLAIM_FAILED' };

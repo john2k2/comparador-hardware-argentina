@@ -6,11 +6,73 @@ import { getCompraGamerCatalog } from './compragamer-catalog';
 import { buildCompraGamerProductUrl } from './compragamer-mapper';
 import { listingReference } from './listing-reference';
 import { resolveHardwareCategoryForProduct } from '@/lib/catalog/hardware-categories';
+import { stores as STATIC_STORES } from './static-data';
+import { storeSpacingMs } from './store-crawl-delay';
 import type { Product } from '@/lib/types';
 
 export type InventoryListing = { sourceId: string; url: string; title: string; product?: Product };
 export type SourceInventory = { listings: InventoryListing[]; pages: number; rejectedProducts: number };
 export const WOO_INVENTORY_STORES = new Set([...WOO_BATCH_STORES, 'katech']);
+/**
+ * Tiendas Qloud cuyo inventario se lee del sitemap (28/11/2026). El sitemap sólo acredita
+ * presencia: precio y stock salen después de la ficha visible (inventory-detail-discovery).
+ * Click Gaming está pausada (404 en todas sus URLs).
+ */
+export const QLOUD_INVENTORY_STORES: ReadonlySet<string> = new Set([
+  'hypergaming', 'megasoft', 'noxie', 'rockethard', 'black', 'crosshair', 'netgaming', 'bracatech', 'mymcomputacion', 'compel',
+]);
+const QLOUD_PRODUCT_PATH = /^\/(?:[^/]+\/)*([^/]+?)-(\d{1,12})\.html$/i;
+const MAX_QLOUD_LISTINGS = 20000;
+
+/** Publicaciones de un sitemap Qloud: URL propia, HTTPS, sin consulta y con ID numérico final. */
+export function parseQloudSitemap(xml: string, storeId: string): { listings: InventoryListing[]; children: string[] } {
+  const store = STATIC_STORES.find(item => item.id === storeId);
+  if (!store || !QLOUD_INVENTORY_STORES.has(storeId) || typeof xml !== 'string') throw new SourceHttpError('invalid-response');
+  const host = new URL(store.url).hostname.replace(/^www\./, '');
+  const isIndex = /<sitemapindex[\s>]/i.test(xml);
+  if (!isIndex && !/<urlset[\s>]/i.test(xml)) throw new SourceHttpError('invalid-response');
+  const listings: InventoryListing[] = [], children: string[] = [];
+  for (const match of xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)) {
+    let url: URL;
+    try { url = new URL(match[1].replace(/&amp;/g, '&')); } catch { continue; }
+    if (url.protocol !== 'https:' || url.username || url.password || url.port || url.hostname.replace(/^www\./, '') !== host) continue;
+    if (isIndex) { if (/\.xml(?:\.gz)?$/i.test(url.pathname) && !url.search) children.push(url.href); continue; }
+    const found = url.search || url.hash ? null : url.pathname.match(QLOUD_PRODUCT_PATH);
+    if (!found) continue;
+    let slug = found[1];
+    try { slug = decodeURIComponent(slug); } catch { /* Un escape inválido conserva el texto crudo. */ }
+    const title = slug.replace(/-+/g, ' ').trim().slice(0, 400);
+    if (title) listings.push({ sourceId: found[2], url: url.href, title });
+  }
+  return { listings, children };
+}
+
+async function fetchQloudSitemapInventory(storeId: string, signal: AbortSignal): Promise<SourceInventory> {
+  const store = STATIC_STORES.find(item => item.id === storeId);
+  if (!store || !QLOUD_INVENTORY_STORES.has(storeId)) throw new SourceHttpError('inconsistent-source');
+  const host = new URL(store.url).hostname.replace(/^www\./, '');
+  const pending = [new URL('/sitemap.xml', store.url).href], seen = new Set<string>();
+  const bySource = new Map<string, InventoryListing>();
+  let pages = 0;
+  while (pending.length) {
+    const next = pending.shift()!;
+    if (seen.has(next)) continue;
+    seen.add(next);
+    if (++pages > 20) throw new SourceHttpError('invalid-response');
+    // Crawl-delay del robots.txt entre lecturas del sitemap.
+    if (pages > 1) await new Promise(resolve => setTimeout(resolve, storeSpacingMs(storeId, 2000)));
+    signal.throwIfAborted();
+    const response = await sourceFetch(storeId, next, { signal, headers: { Accept: 'application/xml,text/xml', 'User-Agent': 'Mozilla/5.0' } }, 8_000_000, [host]);
+    const parsed = parseQloudSitemap(await response.text(), storeId);
+    pending.push(...parsed.children);
+    // Un ID repetido con otra URL no se adivina: queda la primera.
+    for (const listing of parsed.listings) if (!bySource.has(listing.sourceId)) bySource.set(listing.sourceId, listing);
+  }
+  const listings = [...bySource.values()];
+  if (!listings.length || listings.length > MAX_QLOUD_LISTINGS
+    || new Set(listings.map(item => listingReference(storeId, item.url))).size !== listings.length) throw new SourceHttpError('invalid-response');
+  return { listings, pages, rejectedProducts: listings.length };
+}
 
 export function parseInventoryPage(data: unknown, storeId: string, observedAt: Date): InventoryListing[] {
   const store = WOOCOMMERCE_STORES.find(item => item.id === storeId);
@@ -33,6 +95,7 @@ export function parseInventoryPage(data: unknown, storeId: string, observedAt: D
 
 /** La presencia se guarda sólo después de recorrer todas las páginas coherentes. */
 export async function fetchSourceInventory(storeId: string, signal: AbortSignal): Promise<SourceInventory> {
+  if (QLOUD_INVENTORY_STORES.has(storeId)) return fetchQloudSitemapInventory(storeId, signal);
   if (storeId === 'compragamer') {
     const [raw, products] = await Promise.all([getCompraGamerCatalog(signal), fetchCompraGamerCatalogProducts(signal)]);
     if (!raw.length || raw.length > 10000) throw new SourceHttpError('invalid-response');

@@ -71,3 +71,29 @@ it('CompraGamer conserva también los registros que no producen una oferta clasi
   expect(result.listings).toHaveLength(2); expect(result.rejectedProducts).toBe(1);
   expect(result.listings[1]).toMatchObject({ sourceId: '2', title: 'Servicio sin precio comprable', product: undefined });
 });
+
+const sitemap = (body: string) => `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</urlset>`;
+it('Qloud: el sitemap acredita sólo fichas propias con ID numérico, sin precio', async () => {
+  mocks.fetch.mockResolvedValueOnce(new Response(sitemap([
+    '<url><loc>https://black.com.ar/</loc></url>',
+    '<url><loc>https://black.com.ar/placas-de-video/</loc></url>',
+    '<url><loc>https://black.com.ar/placas-de-video/geforce/placa-de-video-asus-prime-rtx-5060-ti-16gb-204675.html</loc></url>',
+    '<url><loc>https://black.com.ar/notebook/notebook-msi-max-15.6a-rtx-5060-192938.html</loc></url>',
+    '<url><loc>https://otra.example/placa-1.html</loc></url>',
+    '<url><loc>http://black.com.ar/inseguro-5.html</loc></url>',
+    '<url><loc>https://black.com.ar/con-consulta-7.html?x=1</loc></url>',
+    '<url><loc>https://black.com.ar/repetida-otra-url-204675.html</loc></url>',
+  ].join(''))));
+  const inventory = await fetchSourceInventory('black', new AbortController().signal);
+  expect(inventory.listings.map(item => [item.sourceId, item.title])).toEqual([
+    ['204675', 'placa de video asus prime rtx 5060 ti 16gb'], ['192938', 'notebook msi max 15.6a rtx 5060'],
+  ]);
+  expect(inventory.listings.every(item => item.product === undefined)).toBe(true);
+  expect(mocks.fetch).toHaveBeenCalledWith('black', 'https://black.com.ar/sitemap.xml', expect.anything(), 8_000_000, ['black.com.ar']);
+});
+it('Qloud: un sitemap sin fichas o con otro formato no registra presencia', async () => {
+  mocks.fetch.mockResolvedValueOnce(new Response(sitemap('<url><loc>https://black.com.ar/contacto/</loc></url>')));
+  await expect(fetchSourceInventory('black', new AbortController().signal)).rejects.toThrow('invalid-response');
+  mocks.fetch.mockResolvedValueOnce(new Response('<html>no es un sitemap</html>'));
+  await expect(fetchSourceInventory('black', new AbortController().signal)).rejects.toThrow('invalid-response');
+});
