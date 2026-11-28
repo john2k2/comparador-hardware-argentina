@@ -53,10 +53,13 @@ export const IMAGE_DOMAINS = [
   'vrx.com.ar',
   'wiztech.com.ar',
   'www.xt-pc.com.ar',
-  'cdn.qloud.ar',
-  'statics.qloud.ar',
-  'statics.qloud.com.ar',
-  'statics2.qloud.com.ar',
+  // Qloud sirve imágenes desde varios subdominios (cdn, statics, secure). Next.js admite
+  // como máximo 50 remotePatterns: los comodines dejan lugar para los CDN propios.
+  '*.qloud.ar',
+  '*.qloud.com.ar',
+  'cdn.black.com.ar',
+  'cdn.netgaming.ar',
+  'cdn.bracatech.com.ar',
   'app.contabilium.com',
 ] as const;
 

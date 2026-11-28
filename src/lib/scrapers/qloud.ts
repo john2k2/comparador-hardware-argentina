@@ -4,6 +4,7 @@ import type { AnyNode } from 'domhandler';
 import { Product, HardwareCategory, StockStatus } from '../types';
 import { MonitoredEndpoint, runObservedStoreScrape } from '../telemetry/operational-metrics';
 import { findNextPageUrl, normalizeAbsoluteUrl as normalizeAbsolutePaginationUrl } from './common-pagination';
+import { storeSpacingMs } from './store-crawl-delay';
 
 export interface QloudStore {
   id: string;
@@ -17,6 +18,13 @@ export const QLOUD_STORES: QloudStore[] = [
   { id: 'megasoft', name: 'Megasoft', baseUrl: 'https://megasoftargentina.com.ar' },
   { id: 'noxie', name: 'Noxie Store', baseUrl: 'https://noxiestore.com' },
   { id: 'rockethard', name: 'Rocket Hard', baseUrl: 'https://rockethard.com.ar' },
+  // Sumadas el 28/11/2026: misma plantilla Qloud (búsqueda /buscar/?q= permitida por robots.txt).
+  { id: 'black', name: 'BLACK', baseUrl: 'https://black.com.ar' },
+  { id: 'crosshair', name: 'Crosshair Gaming', baseUrl: 'https://crosshairgaming.com.ar' },
+  { id: 'netgaming', name: 'Net Gaming', baseUrl: 'https://netgaming.ar' },
+  { id: 'bracatech', name: 'BracaTech', baseUrl: 'https://bracatech.com.ar' },
+  { id: 'mymcomputacion', name: 'MyM Computación', baseUrl: 'https://mymcomputacion.com' },
+  { id: 'compel', name: 'Compel', baseUrl: 'https://compel.com.ar' },
 ];
 
 const SCRAPE_HEADERS = {
@@ -214,6 +222,9 @@ async function scrapeQloudPages(
   while (nextPageUrl && pageIndex <= maxPages) {
     if (seenPageUrls.has(nextPageUrl)) break;
     seenPageUrls.add(nextPageUrl);
+    // Crawl-delay del robots.txt entre páginas de una misma búsqueda.
+    const crawlDelay = storeSpacingMs(store.id, 0);
+    if (pageIndex > 1 && crawlDelay > 0) await new Promise(resolve => setTimeout(resolve, crawlDelay));
 
     const pageResult = await scrapeQloudPage(nextPageUrl, store, category, options);
     let newProducts = 0;

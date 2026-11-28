@@ -167,7 +167,8 @@ function validRemoteReadCount(value) { return Number.isSafeInteger(value) && val
 const UPSTREAM_DIAGNOSTIC_STORES = `37bytes acuarioinsumos armytech beings clickgaming gamerspoint hypergaming
  hftecnologia integradosargentinos liontech megasoft mexx noxie portaltech venex fullh4rd compragamer maximus
  gamingcity gezatek compugarden logg katech dinobyte maxtecno rockethard scphardstore shopgamer slotone
- spacevideojuegos thegamershop hardcore goldentechstore vertexretail wiztech xtpc other`.split(/\s+/);
+ spacevideojuegos thegamershop hardcore goldentechstore vertexretail wiztech xtpc
+ black crosshair netgaming bracatech mymcomputacion compel other`.split(/\s+/);
 const UPSTREAM_DIAGNOSTIC_REASONS = ['accepted', 'offer-outside-snapshot', 'destination-conflict', 'observation-invalid',
   'local-date-invalid', 'not-newer', 'product-missing', 'product-variant-unproven', 'source-identity-unproven',
   'source-variant-unproven', 'source-sku-conflict'];

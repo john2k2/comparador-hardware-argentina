@@ -1,3 +1,4 @@
+import { storeSpacingMs } from '@/lib/scrapers/store-crawl-delay';
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { getServerSupabaseServiceClient } from '@/lib/server/supabase-server';
@@ -83,7 +84,8 @@ export async function runAdaptiveRefresh(options: { maxOffers?: number; maxRunMs
   const counts = emptyCounts(), groups: Record<string, Counts> = {}, context = createKnownOfferContext(true);
   // Se serializa cada tienda incluso para adaptadores antiguos que aún no usan sourceFetch.
   const persistenceDiagnostic = createPersistenceDiagnostic();
-  const lanes = createStoreLanes({ concurrency, spacingMs: ADAPTIVE_STORE_SPACING_MS, isExempt: isSharedReadStore });
+  const lanes = createStoreLanes({ concurrency, spacingMs: ADAPTIVE_STORE_SPACING_MS,
+    spacingFor: storeId => storeSpacingMs(storeId, ADAPTIVE_STORE_SPACING_MS), isExempt: isSharedReadStore });
   const previousSourceConcurrency = setSourceFetchConcurrency(concurrency);
   // Una tienda pausada por 403/429/5xx no recibe más solicitudes en esta ejecución.
   // Sus ofertas quedan sin cerrar: liberar el lease no suma fallos ni backoff.

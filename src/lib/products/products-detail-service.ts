@@ -122,7 +122,7 @@ export async function resolveLiveProductDetail(
     searchPromises.push(observeSource('compugarden', 'Compugarden', (signal) => fetchCompugardenProducts(searchQuery, fallbackCategory, signal)));
   } else if (storePrefix === 'logg') {
     searchPromises.push(observeSource('logg', 'Logg', (signal) => fetchLoggProducts(cleanQuery || searchQuery, fallbackCategory, signal)));
-  } else if (['clickgaming', 'hypergaming', 'megasoft', 'noxie', 'rockethard'].includes(storePrefix)) {
+  } else if (['clickgaming', 'hypergaming', 'megasoft', 'noxie', 'rockethard', 'black', 'crosshair', 'netgaming', 'bracatech', 'mymcomputacion', 'compel'].includes(storePrefix)) {
     searchPromises.push(
       withAbortTimeout(
         (signal) => fetchAllQloudSearch(searchQuery, fallbackCategory, '/api/products', [storePrefix], { signal }),

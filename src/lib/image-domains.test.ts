@@ -10,6 +10,15 @@ describe('image-domains', () => {
     expect(isImageHostWhitelisted(`https://${hostname}.example.org/photo.jpg`)).toBe(false);
   });
 
+  it('no supera el máximo de 50 remotePatterns que acepta Next.js (el build falla)', () => {
+    expect(buildRemotePatterns().length).toBeLessThanOrEqual(50);
+  });
+
+  it.each(['cdn.qloud.ar', 'statics.qloud.ar', 'secure.qloud.ar', 'statics2.qloud.com.ar', 'cdn.black.com.ar'])
+  ('cubre las imágenes Qloud de %s', (hostname) => {
+    expect(isImageHostWhitelisted(`https://${hostname}/photo.jpg`)).toBe(true);
+  });
+
   it('permite la variante www de MaxTecno observada en producción', () => {
     expect(buildRemotePatterns()).toContainEqual(expect.objectContaining({
       hostname: 'www.maxtecno.com.ar',
