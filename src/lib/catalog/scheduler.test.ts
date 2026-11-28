@@ -149,6 +149,68 @@ describe('catalog scheduler recovery', () => {
   });
 });
 
+describe('VPS como productor adaptativo', () => {
+  const vpsEnv = { ...env, CATALOG_SCHEDULER_VPS_PRODUCER: '1' };
+  const producer = (body: unknown, status = 200) => vi.fn(async (url: string | URL, init?: RequestInit) => {
+    const value = String(url);
+    if (value.includes('/rest/v1/catalog_refresh_runs')) {
+      expect(value).toContain('select=started_at&order=started_at.desc&limit=1');
+      expect(init?.redirect).toBe('manual');
+      expect(new Headers(init?.headers).get('apikey')).toBe('database-test');
+      return status === 200 ? Response.json(body) : new Response(null, { status });
+    }
+    if (value.includes('/runs?')) return value.includes(file('adaptive')) ? list(run(500)) : list(run(60));
+    if (value.includes('/rpc/')) return gate(true);
+    return new Response(null, { status: 204 });
+  });
+  const started = (age: number) => [{ started_at: new Date(now - age * minute).toISOString().replace('Z', '+00:00') }];
+  const sentTo = (fetcher: ReturnType<typeof producer>) => fetcher.mock.calls.filter(([url]) => String(url).includes('/dispatches'));
+
+  it('un barrido del VPS de hace 20 min evita despachar adaptive en GitHub', async () => {
+    const fetcher = producer(started(20));
+    expect(await runCatalogScheduler(vpsEnv, now, fetcher)).toBe('recent');
+    expect(sentTo(fetcher)).toHaveLength(0);
+  });
+  it('con el VPS detenido más de 75 min, GitHub vuelve a cubrir adaptive', async () => {
+    const fetcher = producer(started(80));
+    expect(await runCatalogScheduler(vpsEnv, now, fetcher)).toBe('sent');
+    expect(String(sentTo(fetcher)[0][0])).toContain(file('adaptive'));
+  });
+  it('sin registro de barridos, sigue la regla de GitHub', async () => {
+    const fetcher = producer([]);
+    expect(await runCatalogScheduler(vpsEnv, now, fetcher)).toBe('sent');
+  });
+  it('las guías vencidas se despachan aunque el VPS barra', async () => {
+    const fetcher = vi.fn(async (url: string | URL) => {
+      const value = String(url);
+      if (value.includes('/rest/v1/catalog_refresh_runs')) return Response.json(started(5));
+      if (value.includes('/runs?')) return value.includes(file('adaptive')) ? list(run(500)) : list(run(130));
+      if (value.includes('/rpc/')) return gate(true);
+      return new Response(null, { status: 204 });
+    });
+    expect(await runCatalogScheduler(vpsEnv, now, fetcher)).toBe('sent');
+    expect(String(fetcher.mock.calls.find(([url]) => String(url).includes('/dispatches'))![0])).toContain(file('guides'));
+  });
+  it.each([
+    [{ started_at: 'x' }], [{}], [null], 'texto', [{ started_at: new Date(now + 10 * minute).toISOString() }],
+    [{ started_at: new Date(now).toISOString() }, { started_at: new Date(now).toISOString() }],
+  ])('falla cerrado ante un registro dudoso sin adquirir permiso', async body => {
+    const fetcher = producer(body);
+    await expect(runCatalogScheduler(vpsEnv, now, fetcher)).rejects.toThrow('CATALOG_SCHEDULER_INVALID_RUNS');
+    expect(fetcher.mock.calls.some(([url]) => String(url).includes('/rpc/'))).toBe(false);
+  });
+  it('un error HTTP del registro no despacha', async () => {
+    const fetcher = producer(null, 503);
+    await expect(runCatalogScheduler(vpsEnv, now, fetcher)).rejects.toThrow('CATALOG_SCHEDULER_RUNS_FAILED');
+    expect(sentTo(fetcher)).toHaveLength(0);
+  });
+  it('sin la variable no lee la base', async () => {
+    const fetcher = producer(started(5));
+    expect(await runCatalogScheduler(env, now, fetcher)).toBe('sent');
+    expect(fetcher.mock.calls.some(([url]) => String(url).includes('catalog_refresh_runs'))).toBe(false);
+  });
+});
+
 describe('bounded shared scheduler gate', () => {
   it.each([6, 10])('espera una vez %ss, relee ambos y mantiene bucket/cupo', async seconds => {
     const recovery = recoveryClock(); let gates = 0;

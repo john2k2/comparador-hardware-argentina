@@ -1,8 +1,8 @@
 # Espaciado de ofertas agotadas en la cola adaptativa
 
-Estado: propuesta, revisión 3 (28/11/2026).
-- **Decidido:** la meta de cobertura se redefine como componentes con stock (opción 2), decisión de Jonathan del 28/11/2026. El cambio de métrica ya está implementado (migración `20261128060000_coverage_components_with_stock.sql` y tablero).
-- **Pendiente:** el espaciado de la cola sigue sin implementar hasta tener la medición previa en el VPS y `EXPLAIN` de los reclamos.
+Estado: archivada sin implementar, revisión 4 (28/11/2026).
+- **Decidido:** la meta de cobertura se redefine como componentes con stock (opción 2), decisión de Jonathan del 28/11/2026. El cambio de métrica está implementado (migración `20261128060000_coverage_components_with_stock.sql`, aplicada en el VPS el 28/11/2026 a las 14:28 UTC, y tablero).
+- **Espaciado:** no se implementa. La medición previa dio 12 % del tope, debajo del umbral de 15 % (ver «Resultado de la medición previa»).
 
 ## Problema
 
@@ -116,6 +116,21 @@ from p;
 - **Umbral:** se avanza sólo si `attempted_24h_spaced / attempted_24h_all` supera el 15 %.
 - **Techo de cobertura:** `u = components_spaced / components_total` da el techo nuevo de la opción 1.
 - **Por tienda:** repetir la consulta agrupando por `s` muestra dónde se concentra el efecto.
+
+## Resultado de la medición previa (28/11/2026, 14:28 UTC)
+
+Corrida en el VPS después del barrido 46153384993 y sin barrido activo, con la consulta de arriba agrupada por tienda.
+
+| Medida | Valor |
+|---|---|
+| `attempted_24h_all` | 13.979 |
+| `attempted_24h_spaced` | 1.673 (12,0 %) |
+| `components_total` | 29.137 |
+| `components_spaced` | 6.394 (u = 21,9 %) |
+
+- **Decisión:** 12,0 % no supera el umbral de 15 %, así que la propuesta se archiva.
+- **Dónde se concentra:** Dinobyte aporta 765 de los 1.673 intentos (46 %), seguido de ShopGamer (195), LionTech (189), MaxTecno (184) y Noxie (148). Si más adelante hace falta liberar tope, una medida por tienda sobre Dinobyte rinde más que una regla general.
+- **Techo que habría tenido la opción 1:** con u = 21,9 %, cerca del 85 %. No aplica, porque se eligió la opción 2.
 
 ## Pruebas
 

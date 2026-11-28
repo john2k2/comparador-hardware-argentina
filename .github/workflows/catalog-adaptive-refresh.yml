@@ -1,8 +1,7 @@
 name: Adaptive catalog refresh
 on:
-  schedule:
-    # Progreso persistente en Supabase; GitHub puede retrasar este horario.
-    - cron: '41 * * * *'
+  # Desde el 28/11/2026 el productor principal es el timer del VPS (scripts/vps/comparador-adaptive.timer).
+  # Este workflow queda como respaldo: lo despacha el Worker si el VPS no barre en 75 minutos.
   workflow_dispatch:
     inputs:
       max_offers:

@@ -320,7 +320,7 @@ export async function runAdaptiveRefresh(options: { maxOffers?: number; maxRunMs
   const sourceFailureReasons: Record<string,number> = {};
   for (const reason of context.failures.values()) sourceFailureReasons[reason]=(sourceFailureReasons[reason] ?? 0)+1;
   const seedDiagnostic = sanitizeRefreshSeedDiagnostic({ attempts: seedAttempts });
-  const summary = { source: 'adaptive-catalog', trigger: ['github-schedule','cloudflare-fallback'].includes(process.env.CATALOG_RUN_TRIGGER ?? '') ? process.env.CATALOG_RUN_TRIGGER : 'manual', runId: run.data.id, startedAt, finishedAt: new Date().toISOString(),
+  const summary = { source: 'adaptive-catalog', trigger: ['github-schedule','cloudflare-fallback','vps-schedule'].includes(process.env.CATALOG_RUN_TRIGGER ?? '') ? process.env.CATALOG_RUN_TRIGGER : 'manual', runId: run.data.id, startedAt, finishedAt: new Date().toISOString(),
     status, health, completion: status === 'failed' ? 'failed' : health === 'degraded' ? 'partial' : status, failureCode, ...(claimDiagnostic ? { claimDiagnostic } : {}), ...(seedDiagnostic ? { seedDiagnostic } : {}),
     ...(hasFailureDiagnostic() ? { closure: { failureCodes: closureFailureCodes } } : {}), inventory, inventoryDetails, feedClaimed, sourceFailureReasons, limitReached: counts.attempted + deferred >= maxOffers, ...counts, groups, persistenceDiagnostic: snapshotPersistenceDiagnostic(persistenceDiagnostic), deferred, deferredStores, seeded, seed: seedSummary, phaseMs, sourceHttp: sourceHttpMetrics(), sharedReads: context.sharedReads, coverage: coverageData };
   let summaryPersistence: 'confirmed' | 'unconfirmed' = 'unconfirmed';
