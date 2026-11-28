@@ -2,6 +2,7 @@
 
 import { ExternalLink } from 'lucide-react';
 import { PriceDisplay } from '@/components/functional';
+import { ObservedAgo } from '@/components/functional/ObservedAgo';
 import { cn } from '@/lib/utils';
 import { normalizeDisplayText } from '@/lib/text-utils';
 import { trackStoreClick } from '@/lib/analytics';
@@ -77,6 +78,7 @@ export function StoresList({ product, merchantPrices, now }: StoresListProps) {
                 {hasObservedAt && (
                   <p>
                     Precio relevado: <time dateTime={observedAt.toISOString()}>{observedAt.toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', dateStyle: 'short', timeStyle: 'short' })}</time>
+                    <ObservedAgo observedAt={observedAt} />
                   </p>
                 )}
               </div>
