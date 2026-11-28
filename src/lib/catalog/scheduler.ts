@@ -10,6 +10,8 @@ const GUIDES_URGENT_MS = 120 * 60_000;
 const RUN_STATUSES = new Set(['completed', 'queued', 'in_progress', 'waiting', 'pending', 'requested']);
 export type CatalogSchedulerEnv = {
   CATALOG_SCHEDULER_ENABLED?: string;
+  /** '1': el VPS es el productor adaptativo principal; antes de despachar se lee su registro. */
+  CATALOG_SCHEDULER_VPS_PRODUCER?: string;
   GITHUB_ACTIONS_DISPATCH_TOKEN?: string;
   SUPABASE_URL?: string;
   SUPABASE_SECRET_KEY?: string;
@@ -19,7 +21,7 @@ type SchedulerRecovery = { clock?: () => number; sleep?: (ms: number) => Promise
 const RECOVERY_BUDGET_MS = 60_000;
 const MAX_RECOVERY_WAIT_MS = 10_000;
 
-async function request(stage: 'READ' | 'GATE' | 'DISPATCH', fetcher: typeof fetch, url: string | URL, init: RequestInit, remainingMs = 8000): Promise<Response> {
+async function request(stage: 'READ' | 'RUNS' | 'GATE' | 'DISPATCH', fetcher: typeof fetch, url: string | URL, init: RequestInit, remainingMs = 8000): Promise<Response> {
   try { return await fetcher(url, { ...init, signal: AbortSignal.timeout(Math.min(8000, Math.ceil(remainingMs))) }); }
   catch (error) {
     const message = error instanceof Error ? error.message : '';
@@ -33,9 +35,21 @@ async function request(stage: 'READ' | 'GATE' | 'DISPATCH', fetcher: typeof fetc
   }
 }
 
-async function readJson(stage: 'READ' | 'GATE', response: Response): Promise<unknown> {
+async function readJson(stage: 'READ' | 'RUNS' | 'GATE', response: Response): Promise<unknown> {
   try { return await response.json(); }
   catch { throw new Error(`CATALOG_SCHEDULER_${stage}_JSON_FAILED`); }
+}
+
+/** Último inicio registrado por cualquier productor adaptativo (VPS o GitHub); -Infinity sin filas. */
+function parseProducerRuns(data: unknown, now: number): number {
+  if (!Array.isArray(data) || data.length > 1) throw new Error('CATALOG_SCHEDULER_INVALID_RUNS');
+  if (!data.length) return -Infinity;
+  const row = data[0];
+  const started = row && typeof row === 'object' && 'started_at' in row && typeof row.started_at === 'string'
+    ? Date.parse(row.started_at) : NaN;
+  // Un reloj algo adelantado en la base no debe confundirse con una fila inválida.
+  if (!Number.isFinite(started) || started > now + 5 * 60_000) throw new Error('CATALOG_SCHEDULER_INVALID_RUNS');
+  return Math.min(started, now);
 }
 
 function parseRuns(data: unknown, now: number): { busy: boolean; latestStart: number } {
@@ -90,6 +104,20 @@ export async function runCatalogScheduler(env: CatalogSchedulerEnv, now = Date.n
     }
     // Validar ambos listados completos antes de decidir, incluso si uno está ocupado.
     if (snapshots.some(snapshot => snapshot.busy)) return 'busy';
+    if (env.CATALOG_SCHEDULER_VPS_PRODUCER === '1') {
+      // Con el VPS como productor, un barrido suyo reciente (o en curso) vuelve
+      // innecesario despachar otro en GitHub. Las guías no dependen de esta lectura.
+      if (remaining() <= 0) return 'deferred';
+      const runs = await request('RUNS', fetcher,
+        new URL('/rest/v1/catalog_refresh_runs?select=started_at&order=started_at.desc&limit=1', database), {
+          headers: { apikey: secret, Authorization: `Bearer ${secret}` }, redirect: 'manual',
+        }, remaining());
+      if (!runs.ok) throw new Error('CATALOG_SCHEDULER_RUNS_FAILED');
+      const producerStart = parseProducerRuns(await readJson('RUNS', runs), now + elapsed());
+      for (const snapshot of snapshots) {
+        if (snapshot.workflow.target === 'adaptive') snapshot.latestStart = Math.max(snapshot.latestStart, producerStart);
+      }
+    }
     const current = now + elapsed();
     const eligible = snapshots.filter(snapshot => current - snapshot.latestStart >= COOLDOWN_MS);
     if (!eligible.length) return 'recent';

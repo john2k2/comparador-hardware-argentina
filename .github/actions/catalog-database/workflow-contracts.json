@@ -79,11 +79,6 @@
   },
   "catalog-adaptive-refresh": {
     "on": {
-      "schedule": [
-        {
-          "cron": "41 * * * *"
-        }
-      ],
       "workflow_dispatch": {
         "inputs": {
           "max_offers": {

@@ -1,7 +1,8 @@
 [Unit]
-Description=Barrido adaptativo horario del catálogo
+Description=Barrido adaptativo del catálogo cada 30 minutos
 [Timer]
-OnCalendar=*-*-* *:41:00 UTC
+# :20 y :50 evitan el respaldo de Cloudflare (:11). Un barrido dura unos 15 minutos.
+OnCalendar=*-*-* *:20,50:00 UTC
 AccuracySec=30s
 Persistent=false
 Unit=comparador-refresh@adaptive.service
