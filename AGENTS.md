@@ -180,6 +180,13 @@ Tablas de usuario (`user_profiles`, `user_favorites`, `price_alerts`) tienen Row
 - Comandos locales: `npm run preview`, `npm run upload` y `npm run deploy`.
 - Bundle analyzer: `ANALYZE=true npm run build`.
 
+### Búsqueda, fichas y guías (VPS + Worker del catálogo)
+- `/search`, `/product/*`, `/comparar/*`, algunas guías, sus APIs y **`/_next/static/*`** los sirve el Worker `comparador-catalogo-mac` (`wrangler.vps-catalog.jsonc`) contra el contenedor `comparador-catalog-web` del VPS. El Worker sirve los estáticos desde su copia `tmp/vps-cloudflare-assets` (sólo en esta PC, fuera de Git).
+- **Desplegar sólo con `scripts/vps/deploy-catalog-web.sh`**: build en el VPS, suma de estáticos sin borrar los viejos, Worker, candidata validada, cambio del contenedor y Chrome real (`scripts/vps/check-public-pages.mjs`), con vuelta atrás. Cambiar sólo el contenedor dejó el 28/11/2026 los chunks en 404 y las páginas sin parte interactiva ~1,5 h.
+
+### Juegos de Eneba
+- La selección (`src/lib/eneba/pilot.ts`) se muestra sólo con una revisión de activación de hasta 7 días. `.github/workflows/eneba-review.yml` la renueva cada 3 días con `scripts/eneba/review-activation.mjs --write` (Chrome real: título y Argentina en «List of allowed countries»). Si un juego falla, el workflow falla y la fecha no se renueva.
+
 ### GitHub Actions
 - Workflow: `.github/workflows/catalog-refresh.yml`.
 - **Catálogo adaptativo**: desde el 28/11/2026 lo ejecuta el VPS con `comparador-adaptive.timer` (minutos :20 y :50, imagen `comparador-web:20261128-runner`, recibos en `/opt/comparador-catalog/receipts/`). El workflow `.github/workflows/catalog-adaptive-refresh.yml` perdió su cron y queda como respaldo por `workflow_dispatch`: GitHub lo disparaba 3–4 veces por día y entre el 21 y el 27/11 fallaron todas sus corridas. Máximo 17 min y 2500 ofertas por ejecución, cola privada persistente con reservas de mantenimiento.
