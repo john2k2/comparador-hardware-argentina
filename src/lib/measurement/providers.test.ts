@@ -212,13 +212,15 @@ describe('consultas privadas de las fuentes', () => {
   });
   it('mide componentes con stock y no saca a los agotados espaciados del total', async () => {
     mocked.rpc.mockReturnValue({ abortSignal: async () => ({ data: [
-      { reason: 'components', store_id: 'a', total: 100, observed_24h: 60, observed_3h: 5, never_attempted: 0, stock_total: 40, stock_observed_24h: 30, stock_observed_3h: 4 },
-      { reason: 'unavailable', store_id: 'a', total: 50, observed_24h: 10, observed_3h: 1, never_attempted: 0, stock_total: 0, stock_observed_24h: 0, stock_observed_3h: 0 },
-      { reason: 'components', store_id: 'b', total: 10, observed_24h: 2, observed_3h: 0, never_attempted: 1, stock_total: 10, stock_observed_24h: 2, stock_observed_3h: 0 },
+      { reason: 'components', store_id: 'a', total: 100, observed_24h: 60, observed_3h: 5, never_attempted: 0, stock_total: 40, stock_observed_24h: 30, stock_observed_3h: 4, out_of_stock_total: 45, stock_unknown: 15 },
+      { reason: 'unavailable', store_id: 'a', total: 50, observed_24h: 10, observed_3h: 1, never_attempted: 0, stock_total: 0, stock_observed_24h: 0, stock_observed_3h: 0, out_of_stock_total: 50, stock_unknown: 0 },
+      { reason: 'components', store_id: 'b', total: 10, observed_24h: 2, observed_3h: 0, never_attempted: 1, stock_total: 10, stock_observed_24h: 2, stock_observed_3h: 0, out_of_stock_total: 0, stock_unknown: 0 },
       { reason: 'maintenance', store_id: 'a', total: 900, observed_24h: 800, stock_total: 900, stock_observed_24h: 800 },
+      // Las no publicadas no entran al denominador, pero se cuentan aparte.
+      { reason: 'unlisted', store_id: 'a', total: 70, observed_24h: 0, stock_total: 70, stock_observed_24h: 0 },
     ], error: null }) });
     const result = await createProviderReader(now)('catalog');
-    expect(result.metrics).toEqual({ stockTotal: 50, stockObserved24h: 32, stockObserved3h: 4, total: 160, observed24h: 72, observed3h: 6, neverAttempted: 1, stores: 2 });
+    expect(result.metrics).toEqual({ stockTotal: 50, stockObserved24h: 32, stockObserved3h: 4, outOfStockTotal: 95, stockUnknown: 15, unlistedTotal: 70, total: 160, observed24h: 72, observed3h: 6, neverAttempted: 1, stores: 2 });
     expect(result.breakdown).toEqual([{ label: 'b', value: 20 }, { label: 'a', value: 75 }]);
   });
   it('sin la migración de stock no inventa la meta nueva y lo avisa', async () => {
