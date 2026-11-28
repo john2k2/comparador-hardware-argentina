@@ -33,7 +33,7 @@ export const BUDGET_GUIDES: BudgetGuideDefinition[] = [
     slug: 'pc-gamer-1-millon',
     title: 'PC Gamer de $1 millón: componentes y precios',
     metadataTitle: `PC gamer de 1 millón: componentes y precios | ${SITE_NAME}`,
-    description: 'Componentes para una PC gamer de entrada con un presupuesto de referencia de $1 millón en Argentina: Ryzen 5 5500, Arc A380 y 16 GB DDR4. Compará ofertas recientes, stock y costos adicionales.',
+    description: 'Componentes para una PC gamer de $1 millón en Argentina: Ryzen 5 5500, Arc A380 y 16 GB DDR4. Ofertas recientes, stock y costo total del armado.',
     keywords: ['pc gamer 1 millon', 'pc gamer barata argentina', 'armar pc 1 millon pesos', 'pc gaming economica'],
     budget: 1000000,
     components: {
@@ -130,7 +130,7 @@ export const BUDGET_GUIDES: BudgetGuideDefinition[] = [
     slug: 'pc-gamer-2-millones',
     title: 'PC Gamer de $2 millones: componentes y precios',
     metadataTitle: `PC gamer de 2 millones: componentes y precios | ${SITE_NAME}`,
-    description: 'Componentes para una PC con una referencia de $2 millones en Argentina: Ryzen 7 5700 con cooler, RX 9060 XT de 16 GB, 16 GB DDR4 y SSD NVMe de 1 TB. Revisá ofertas recientes, BIOS y costos adicionales.',
+    description: 'Componentes para una PC gamer de $2 millones en Argentina: Ryzen 7 5700, RX 9060 XT 16 GB, 16 GB DDR4 y SSD 1 TB. Ofertas recientes y stock.',
     keywords: ['pc gamer 2 millones', 'pc gaming argentina 2m', 'pc gamer ryzen 7 5700', 'pc gamer rx 9060 xt 16gb'],
     budget: 2000000,
     components: {
@@ -231,7 +231,7 @@ export const BUDGET_GUIDES: BudgetGuideDefinition[] = [
     slug: 'pc-gamer-3-millones',
     title: 'PC Gamer de $3 millones: componentes y precios',
     metadataTitle: `PC gamer de 3 millones: componentes y precios | ${SITE_NAME}`,
-    description: 'Compará componentes y ofertas recientes para una PC gamer con una referencia de $3 millones en Argentina: Ryzen 5 7600 con cooler, RX 9060 XT de 16 GB y 32 GB DDR5.',
+    description: 'Componentes para una PC gamer de $3 millones en Argentina: Ryzen 5 7600, RX 9060 XT de 16 GB y 32 GB DDR5. Ofertas recientes y stock por tienda.',
     keywords: ['pc gamer 3 millones', 'pc gamer rx 9060 xt 16gb', 'pc gaming argentina', 'pc gamer 32gb ddr5'],
     budget: 3000000,
     components: {

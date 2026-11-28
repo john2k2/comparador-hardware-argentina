@@ -59,6 +59,8 @@ export const IMAGE_DOMAINS = [
   'cdn.black.com.ar',
   'cdn.netgaming.ar',
   'cdn.bracatech.com.ar',
+  // Noxie sirve sus fotos desde cdn.noxiestore.com: la CSP las bloqueaba en la búsqueda (28/11/2026).
+  'cdn.noxiestore.com',
   // Diamond (VTEX): diamondsystemar.vteximg.com.br.
   '*.vteximg.com.br',
   'app.contabilium.com',
