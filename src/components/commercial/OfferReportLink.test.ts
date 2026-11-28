@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { load } from 'cheerio';
+import { withStoreReferral } from '@/lib/commercial';
 import { OfferReportLink } from './OfferReportLink';
 import { ProductCard } from '@/components/functional/ProductCard';
 import { StoresList } from '@/components/product/StoresList';
@@ -39,7 +40,7 @@ describe('acción independiente de reporte', () => {
 
   it('cada fila de tienda conserva su enlace externo y reporta esa oferta', () => {
     const $ = load(renderToStaticMarkup(createElement(StoresList, { product, merchantPrices: product.prices })));
-    expect($('a[target="_blank"]').attr('href')).toBe(product.prices[0].url);
+    expect($('a[target="_blank"]').attr('href')).toBe(withStoreReferral(product.prices[0].url));
     expect($('a[href^="/contacto"]').attr('href')).toContain('storeName=Mexx');
     expect($('a a')).toHaveLength(0);
   });

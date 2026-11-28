@@ -6,7 +6,7 @@ import { formatPriceARS } from '@/lib/price-utils';
 import { buildOfferPresentation } from '@/lib/product/offer-presentation';
 import { describeUnavailableOffers } from '@/lib/product/unavailable-offer-summary';
 import { trackStoreClick } from '@/lib/analytics';
-import { getOutboundStoreLinkType, getOutboundStoreRel } from '@/lib/commercial';
+import { getOutboundStoreLinkType, getOutboundStoreRel, withStoreReferral } from '@/lib/commercial';
 import { normalizeDisplayText } from '@/lib/text-utils';
 import type { InstallmentInfo, Product, ProductPrice } from '@/lib/types';
 import { FinalCostComparison } from './FinalCostComparison';
@@ -64,7 +64,7 @@ export function PriceSummary({ product, merchantPrices, selectedInstallment, onS
         {bestPrice.priceCondition === 'special' ? 'Precio especial sujeto al medio de pago que indique la tienda. ' : ''}
         Confirmá precio final, stock, envío y forma de pago en el comercio.
       </p>
-      <a href={bestPrice.url} target="_blank" rel={getOutboundStoreRel(linkType)}
+      <a href={withStoreReferral(bestPrice.url)} target="_blank" rel={getOutboundStoreRel(linkType)}
         onClick={() => trackStoreClick({ productId: product.id, productName: product.name, category: product.category,
           storeId: bestPrice.storeId, storeName: bestPrice.storeName, price: bestPrice.price,
           position: 1, ctaId: 'product_best_offer', destinationUrl: bestPrice.url, surface: 'product_detail', linkType })}

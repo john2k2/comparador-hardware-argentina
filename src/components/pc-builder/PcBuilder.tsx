@@ -17,6 +17,7 @@ import { AdvisoryCta } from '@/components/commercial/AdvisoryCta';
 import { MotherboardMemorySupport } from '@/components/product/MotherboardMemorySupport';
 import { RefreshOffersButton } from './RefreshOffersButton';
 import { OfferReportLink } from '@/components/commercial/OfferReportLink';
+import { withStoreReferral } from '@/lib/commercial';
 
 const control = 'min-h-11 w-full min-w-0 border-2 border-border bg-background px-3 py-2 font-body text-sm focus:outline-2 focus:outline-secondary';
 const button = 'min-h-11 border-2 border-border bg-card px-3 py-2 font-body text-sm font-bold hover:border-secondary disabled:opacity-50';
@@ -264,7 +265,7 @@ export function PcBuilder({ initialBudget, invalidBudget = false }: { initialBud
               {recordedOffer && !isOfferFresh(recordedOffer.lastUpdated, quoteNow) && <p className="font-body text-sm mt-3 leading-relaxed"><strong>Precio anterior: </strong> no se suma al presupuesto hasta volver a comprobar esta oferta.</p>}
               <div className="flex flex-wrap items-center gap-4 mt-3 font-body text-xs">
                 {(slot === 'ram' || slot === 'ssd') && <label>Cantidad {slot === 'ram' ? 'de kits / unidades' : 'de unidades'}<select aria-label={`Cantidad de ${SLOT_LABELS[slot]}`} className="border-2 border-border bg-background min-h-11 ml-2 px-2" value={selection.quantity} onChange={(event) => setDraft((current) => ({ ...current, selections: { ...current.selections, [slot]: { ...selection, quantity: Number(event.target.value) } } }))}>{[1, 2, 3, 4].map((quantity) => <option key={quantity}>{quantity}</option>)}</select></label>}
-                {selectedOffer && selected && <a className="underline min-h-11 inline-flex items-center" href={selectedOffer.url} target="_blank" rel="noopener noreferrer" onClick={() => trackStoreClick({
+                {selectedOffer && selected && <a className="underline min-h-11 inline-flex items-center" href={withStoreReferral(selectedOffer.url)} target="_blank" rel="noopener noreferrer" onClick={() => trackStoreClick({
                   productId: selected.id, productName: selected.name, category: selected.category,
                   storeId: selectedOffer.storeId, storeName: selectedOffer.storeName, price: selectedOffer.price,
                   position: offers.indexOf(selectedOffer) + 1, ctaId: 'builder_store_offer', destinationUrl: selectedOffer.url,

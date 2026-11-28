@@ -27,6 +27,23 @@ export function getOutboundStoreLinkType(storeId: string, sponsoredStoreIds = ge
   return isSponsoredStore(storeId, sponsoredStoreIds) ? 'sponsored' : 'organic';
 }
 
+/**
+ * Enlace a la ficha de una tienda con UTM propio, para que la tienda vea en su Analytics
+ * las visitas que le mandamos (sin esto llegan como tráfico directo). No pisa UTM existentes
+ * ni toca URLs que no sean https.
+ */
+export function withStoreReferral(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' || parsed.searchParams.has('utm_source')) return url;
+    parsed.searchParams.set('utm_source', 'comparador-hardware');
+    parsed.searchParams.set('utm_medium', 'referral');
+    return parsed.href;
+  } catch {
+    return url;
+  }
+}
+
 export function getOutboundStoreRel(linkType: OutboundLinkType): string {
   return linkType === 'sponsored' ? 'sponsored noopener noreferrer' : 'noopener noreferrer';
 }
