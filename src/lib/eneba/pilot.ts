@@ -24,7 +24,7 @@ export type ReviewedGame = {
 // Revisión del 28/11/2026 (la anterior, del 08/10/2026, venció el 15/10 y la página quedó sin juegos):
 // las 11 fichas cargan en Eneba con el mismo título, y en «Check region restrictions» Argentina figura
 // en «List of allowed countries for this product version». Vence a los 7 días: renovarla cada semana.
-const REVIEWED_AT = '2026-11-28T23:36:00.000Z';
+const REVIEWED_AT = '2026-11-28T22:30:00.000Z';
 
 // Fichas revisadas en Eneba: Argentina figura en la lista de países permitidos.
 // El título exacto y el SKU fijan la edición; no se deducen de la moneda ni del publisher.

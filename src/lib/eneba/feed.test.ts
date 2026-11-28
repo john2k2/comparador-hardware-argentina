@@ -96,7 +96,7 @@ describe('Eneba XML v3 feed', () => {
       expect(offer.url).toContain(`af_id=${ENEBA_AFFILIATE_ID}`);
       expect(new URL(offer.url).searchParams.getAll('af_id')).toEqual([ENEBA_AFFILIATE_ID]);
       expect(offer.observedAt).toBe(OBSERVED_AT);
-      expect(offer.reviewedAt).toBe('2026-11-28T23:36:00.000Z');
+      expect(offer.reviewedAt).toBe('2026-11-28T22:30:00.000Z');
     }
   });
 
