@@ -35,13 +35,6 @@ export const IMAGE_DOMAINS = [
   'www.armytech.com.ar',
   'beings.com.ar',
   'rockethard.com.ar',
-  'black.com.ar',
-  'crosshairgaming.com.ar',
-  'netgaming.ar',
-  'bracatech.com.ar',
-  'mymcomputacion.com',
-  'compel.com.ar',
-  'statics.globaldrop.com.ar',
   'hypergaming.com.ar',
   'hftecnologia.com.ar',
   'clickgaming.com.ar',
@@ -60,10 +53,13 @@ export const IMAGE_DOMAINS = [
   'vrx.com.ar',
   'wiztech.com.ar',
   'www.xt-pc.com.ar',
-  'cdn.qloud.ar',
-  'statics.qloud.ar',
-  'statics.qloud.com.ar',
-  'statics2.qloud.com.ar',
+  // Qloud sirve imágenes desde varios subdominios (cdn, statics, secure). Next.js admite
+  // como máximo 50 remotePatterns: los comodines dejan lugar para los CDN propios.
+  '*.qloud.ar',
+  '*.qloud.com.ar',
+  'cdn.black.com.ar',
+  'cdn.netgaming.ar',
+  'cdn.bracatech.com.ar',
   'app.contabilium.com',
 ] as const;
 
