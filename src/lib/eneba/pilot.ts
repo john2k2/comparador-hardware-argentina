@@ -3,7 +3,7 @@ export const ENEBA_AFFILIATE_ID = 'Comparador_Hardware_Argentina';
 export const ENEBA_SAMPLE_SIZE = 120;
 export const ENEBA_PRICE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 export const ENEBA_REVIEW_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-export const ENEBA_REVIEW_VERSION = '2026-10-08-v2';
+export const ENEBA_REVIEW_VERSION = '2026-11-28-v3';
 export const ENEBA_PILOT_CAMPAIGN = 'eneba_pc_ar_20261002';
 
 export type ReviewedGame = {
@@ -21,7 +21,10 @@ export type ReviewedGame = {
   activationCountry: 'AR';
 };
 
-const REVIEWED_AT = '2026-10-08T23:36:00.000Z';
+// Revisión del 28/11/2026 (la anterior, del 08/10/2026, venció el 15/10 y la página quedó sin juegos):
+// las 11 fichas cargan en Eneba con el mismo título, y en «Check region restrictions» Argentina figura
+// en «List of allowed countries for this product version». Vence a los 7 días: renovarla cada semana.
+const REVIEWED_AT = '2026-11-28T23:36:00.000Z';
 
 // Fichas revisadas en Eneba: Argentina figura en la lista de países permitidos.
 // El título exacto y el SKU fijan la edición; no se deducen de la moneda ni del publisher.
