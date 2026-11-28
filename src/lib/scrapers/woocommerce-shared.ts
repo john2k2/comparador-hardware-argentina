@@ -439,7 +439,9 @@ export function parseWooProductDetail(
   const image = imageRaw ? normalizeAbsoluteUrl(store.baseUrl, imageRaw) : undefined;
 
   const primaryStock = primary('.stock');
-  const stockText = (goldenDetail ? goldenVisibleText($, primaryStock.first()) : primaryStock.first().text()).toLowerCase();
+  // Sin tildes: "Últimas unidades" también es poco stock.
+  const stockText = (goldenDetail ? goldenVisibleText($, primaryStock.first()) : primaryStock.first().text())
+    .toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const primaryProduct = primary('[id^=product-].product, main.product');
   const hasOutOfStockClass = primary('.stock.out-of-stock, .out-of-stock').length > 0 || primaryProduct.hasClass('outofstock');
   const hasLowStockText = stockText.includes('ultim') || stockText.includes('pocas');
@@ -450,16 +452,13 @@ export function parseWooProductDetail(
     || primaryStock.toArray().some(element => /\b(?:reservas?|back[\s-]?orders?|bajo\s+pedido)\b/i.test(
       goldenDetail ? goldenVisibleText($, $(element)) : $(element).text(),
     ));
-  // La ficha propia de GoldenTech mantiene carrito habilitado para disponibilidad
-  // diferida. Sólo la pastilla visible del principal acredita esta condición;
-  // un plazo de envío o cotización general no describe el stock del producto.
-  const hasGoldenLeadTime = goldenDetail && primary('.gt-ficha__meta > .gt-ficha__pill.gt-ficha__pill--blue')
-    .toArray().some(element => /^disponible\s+en\s+24\s*[-–—]\s*48\s*(?:hs|horas)\.?$/i.test(
-      goldenVisibleText($, $(element)).replace(/\s+/g, ' ').trim(),
-    ));
+  // GoldenTech: la pastilla "Disponible en 24-48 hs" no es stock diferido. Su FAQ en la misma
+  // ficha (28/11/2026): "Si figura publicado y permite añadir al carrito, tenemos en stock. [...]
+  // Si dice disponible en 24-48 hs, está disponible para enviar y para retirar en el local demora
+  // entre 24 y 48 horas después de acreditado el pago". Se lee como cualquier otra ficha.
   const stock = hasOutOfStockClass || hasOutOfStockText
     ? 'out-of-stock'
-    : hasBackorder || hasGoldenLeadTime
+    : hasBackorder
       ? 'unknown'
       : hasLowStockText
         ? 'low-stock'
