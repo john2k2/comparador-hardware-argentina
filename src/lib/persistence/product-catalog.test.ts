@@ -149,6 +149,22 @@ describe('persistencia de revisión de ofertas', () => {
     expect(mocks.historyInsert).not.toHaveBeenCalled();
   });
 
+  it('lee el estado guardado en tandas cortas: la lista de IDs viaja en la URL', async () => {
+    const readSizes: number[] = [];
+    const base = createServiceClient();
+    mocks.getServerClient.mockReturnValue({ ...base, from: (table: string) => {
+      const client = base.from(table);
+      return { ...client, select: (columns: string) => {
+        const query = client.select(columns);
+        return { in: (_column: string, ids: string[]) => { readSizes.push(ids.length); return query.in(); } };
+      } };
+    } });
+    const snapshot = Array.from({ length: 101 }, (_, index) => ({ ...product(), id: `black-placa-de-video-asus-prime-rtx-5060-ti-16gb-gddr7-oc-${index}` }));
+    await persistProductsSnapshot(snapshot);
+    expect(readSizes.length).toBeGreaterThan(0);
+    expect(Math.max(...readSizes)).toBeLessThanOrEqual(40);
+  });
+
   it.each([250, 251, 501])('limits RPC batches to 250 offers for %i offers without omissions or duplicates', async (count) => {
     const snapshot = Array.from({ length: count }, (_, index) => ({
       ...product(index % 2 === 0), id: `cpu-5600-${index}`,

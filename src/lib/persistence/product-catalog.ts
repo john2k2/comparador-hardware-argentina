@@ -13,6 +13,10 @@ import { deleteProductPriceIdentities } from '@/lib/persistence/stale-product-pr
 import { pickProductImage, PRODUCT_IMAGE_FALLBACK } from '@/lib/product-images';
 
 const UPSERT_CHUNK_SIZE = 250;
+// Las lecturas con .in() viajan en la URL. Con 250 IDs largos (p. ej. de tiendas Qloud) la URL
+// supera los ~16 KB que admiten Cloudflare y la puerta del VPS y la conexión se corta
+// ("TypeError: terminated"): no se guardaba nada. 40 IDs de hasta ~200 caracteres caben con margen.
+const READ_CHUNK_SIZE = 40;
 // El consumidor espera la escritura completa antes de confirmar una actualización.
 export const REFRESH_PERSISTENCE_TIMEOUT_MS = 45_000;
 
@@ -115,7 +119,7 @@ async function readTrackedProductIds(
   if (productIds.length === 0) return new Set<string>();
 
   const trackedIds = new Set<string>();
-  const chunks = chunk(productIds, UPSERT_CHUNK_SIZE);
+  const chunks = chunk(productIds, READ_CHUNK_SIZE);
 
   for (const batch of chunks) {
     const [{ data: favoritesData, error: favoritesError }, { data: alertsData, error: alertsError }] = await Promise.all([
@@ -165,7 +169,7 @@ async function readPersistedCatalogState(
     return { productsById, pricesByKey };
   }
 
-  const chunks = chunk(productIds, UPSERT_CHUNK_SIZE);
+  const chunks = chunk(productIds, READ_CHUNK_SIZE);
   for (const batch of chunks) {
     const [{ data: productsData, error: productsError }, { data: pricesData, error: pricesError }] = await Promise.all([
       supabase
