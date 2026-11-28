@@ -6,7 +6,7 @@ export const WOO_PUBLIC_STORE_IDS = [
   'maxtecno', 'scphardstore', 'thegamershop', 'hardcore', 'goldentechstore',
 ] as const;
 export const WOO_SHARED_PRICE_STORE_IDS = ['maxtecno', 'dinobyte', 'goldentechstore'] as const;
-export const SHARED_PRICE_STORE_IDS = ['compragamer', ...WOO_SHARED_PRICE_STORE_IDS] as const;
+export const SHARED_PRICE_STORE_IDS = ['compragamer', 'diamond', ...WOO_SHARED_PRICE_STORE_IDS] as const;
 
 const byId = new Map(stores.map(store => [store.id, store]));
 const wooIds = new Set<string>(WOO_PUBLIC_STORE_IDS);

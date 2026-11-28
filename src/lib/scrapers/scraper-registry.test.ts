@@ -79,8 +79,8 @@ describe('scraper-registry', () => {
       for (const scraper of STORE_SCRAPERS) {
         expect(new URL(scraper.baseUrl).hostname.replace(/^www\./, '')).toBe(sourceContract(scraper.id)?.host);
       }
-      expect(stores).toHaveLength(42);
-      expect(new Set(stores.map(store => store.id)).size).toBe(42);
+      expect(stores).toHaveLength(43);
+      expect(new Set(stores.map(store => store.id)).size).toBe(43);
       // Cada tienda Qloud (incluidas las seis sumadas el 28/11/2026) está registrada con su mismo dominio.
       for (const qloud of QLOUD_STORES) {
         const store = stores.find(item => item.id === qloud.id);

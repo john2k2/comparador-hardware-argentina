@@ -19,7 +19,7 @@ type SavedListing = { url: string; product_id: string };
 export const INVENTORY_PAUSED_STORES: ReadonlySet<string> = new Set(['goldentechstore']);
 
 export function inventoryDiscoveryStores(wooStores: Iterable<string>, qloudStores: Iterable<string> = []): string[] {
-  return ['compragamer', ...wooStores, ...qloudStores].filter(storeId => !INVENTORY_PAUSED_STORES.has(storeId));
+  return ['compragamer', 'diamond', ...wooStores, ...qloudStores].filter(storeId => !INVENTORY_PAUSED_STORES.has(storeId));
 }
 type RegistryListing = { source_id: string; url: string; product_id: string | null };
 

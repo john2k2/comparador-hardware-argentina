@@ -9,7 +9,6 @@
 export const IMAGE_DOMAINS = [
   '*.mlstatic.com',
   'i.imgur.com',
-  'images.unsplash.com',
   '*.vteximg.com.br',
   'mexx-img-2019.s3.amazonaws.com',
   // Las fotos de productos se cargan directamente, sin el optimizador de Next.
@@ -40,8 +39,8 @@ export const IMAGE_DOMAINS = [
   'clickgaming.com.ar',
   'megasoftargentina.com.ar',
   'noxiestore.com',
-  'nb.com.ar',
-  'invidcomputers.com',
+  // static.nb.com.ar sirve 426 imágenes del catálogo (28/11/2026) y la entrada sin comodín no las cubría.
+  '*.nb.com.ar',
   'portalstore.com.ar',
   '*.acdn-us.mitiendanube.com',
   'acdn-us.mitiendanube.com',
@@ -60,6 +59,8 @@ export const IMAGE_DOMAINS = [
   'cdn.black.com.ar',
   'cdn.netgaming.ar',
   'cdn.bracatech.com.ar',
+  // Diamond (VTEX): diamondsystemar.vteximg.com.br.
+  '*.vteximg.com.br',
   'app.contabilium.com',
 ] as const;
 
