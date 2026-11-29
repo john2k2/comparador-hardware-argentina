@@ -177,8 +177,22 @@ async function readSearchConsole(now: Date, token: () => Promise<string>): Promi
   const data = await readJson(endpoint, { method: 'POST', headers: { Authorization: authorization, 'Content-Type': 'application/json' }, body: JSON.stringify({ startDate: period.start, endDate: period.end, type: 'web', dataState: 'final', aggregationType: 'byProperty', rowLimit: 1 }) });
   if (!Array.isArray(data.rows) && data.responseAggregationType !== 'byProperty') throw new Error('Invalid Search Console report');
   const total = rows(data)[0];
-  return reading('search-console', { clicks: total ? number(total.clicks) : 0, impressions: total ? number(total.impressions) : 0, ctr: total ? number(total.ctr) * 100 : 0, position: total ? number(total.position) : null }, now, ['Clics desde los resultados de búsqueda de Google. No equivalen a usuarios únicos de Analytics.', 'Ventana de 28 días que termina tres días atrás para solicitar datos finales. Google puede tener retrasos adicionales.']);
+  const result = reading('search-console', { clicks: total ? number(total.clicks) : 0, impressions: total ? number(total.impressions) : 0, ctr: total ? number(total.ctr) * 100 : 0, position: total ? number(total.position) : null }, now, ['Clics desde los resultados de búsqueda de Google. No equivalen a usuarios únicos de Analytics.', 'Ventana de 28 días que termina tres días atrás para solicitar datos finales. Google puede tener retrasos adicionales.']);
+  // Detalle por página y por búsqueda para decidir qué títulos mejorar. Si Google lo rechaza,
+  // se conserva el total: el detalle es complementario.
+  for (const [dimension, key] of [['page', 'searchPages'], ['query', 'searchQueries']] as const) {
+    try {
+      const detail = await readJson(endpoint, { method: 'POST', headers: { Authorization: authorization, 'Content-Type': 'application/json' }, body: JSON.stringify({ startDate: period.start, endDate: period.end, type: 'web', dataState: 'final', dimensions: [dimension], rowLimit: SEARCH_DETAIL_ROWS }) });
+      result[key] = rows(detail).slice(0, SEARCH_DETAIL_ROWS).map((row) => {
+        const raw = Array.isArray(row.keys) && typeof row.keys[0] === 'string' ? row.keys[0] : '';
+        const label = dimension === 'page' ? raw.replace(/^https:\/\/www\.comparador-hardware\.com\.ar/, '') || '/' : raw;
+        return { label: label.slice(0, 200), clicks: number(row.clicks), impressions: number(row.impressions), ctr: number(row.ctr) * 100, position: number(row.position) };
+      }).filter((row) => row.label);
+    } catch { /* El total ya quedó leído. */ }
+  }
+  return result;
 }
+const SEARCH_DETAIL_ROWS = 25;
 
 async function readCloudflare(now: Date, settings: ConnectionSecrets): Promise<MeasurementReading> {
   const account = settings.cloudflare?.accountId;
