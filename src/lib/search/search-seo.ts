@@ -19,10 +19,14 @@ type CategorySeoCopy = {
   faqs?: CategoryFaq[];
 };
 
+// Procesadores y placas de video (29/11/2026): Search Console mostró que llegan por "comparar
+// procesadores" (666 impresiones en 28 días), "comparador de procesadores", "comparar cpu" y
+// "comparar placas de video" (236), con CTR casi nulo en posición 7. Buscan poner dos modelos
+// lado a lado, no un listado de precios: el snippet promete eso y la landing enlaza el comparador.
 const CATEGORY_SEO_COPY: Record<HardwareCategory, CategorySeoCopy> = {
   'procesadores': {
-    title: 'Comparar procesadores: precios AMD e Intel',
-    description: 'Compará procesadores AMD Ryzen e Intel Core entre tiendas de Argentina. Precio, stock y costo de plataforma antes de comprar.',
+    title: 'Comparar procesadores lado a lado: AMD vs Intel',
+    description: 'Comparador de procesadores: elegí dos CPU AMD Ryzen o Intel Core y compará especificaciones, socket y precio en tiendas de Argentina.',
     heading: 'Comparar procesadores AMD e Intel',
     intro: 'Encontrá y compará precios de procesadores AMD Ryzen e Intel Core publicados por tiendas argentinas. Revisá modelos para gaming, trabajo y PCs con gráficos integrados, junto con su stock y mejor precio disponible. Antes de decidir, confirmá el socket, la compatibilidad con motherboard y memoria, el cooler incluido y el costo total de la plataforma: un micro más barato no siempre produce el upgrade más conveniente.',
     relatedLinks: [
@@ -59,8 +63,8 @@ const CATEGORY_SEO_COPY: Record<HardwareCategory, CategorySeoCopy> = {
     ],
   },
   'tarjetas-graficas': {
-    title: 'Comparar placas de video: precios RTX y Radeon',
-    description: 'Compará placas de video NVIDIA RTX y AMD Radeon entre tiendas de Argentina. Precio, stock y VRAM del mismo chip.',
+    title: 'Comparar placas de video lado a lado: RTX vs Radeon',
+    description: 'Comparador de placas de video: elegí dos modelos RTX o Radeon y compará especificaciones, VRAM y precio en tiendas de Argentina.',
     heading: 'Comparar placas de video RTX y Radeon',
     intro: 'Compará precios de placas de video NVIDIA GeForce RTX y AMD Radeon publicadas por tiendas argentinas. Encontrá modelos para gaming, streaming y trabajo, con stock y mejor precio disponible. Además del importe final, revisá VRAM, consumo, tamaño físico, garantía, fuente recomendada y rendimiento para la resolución de tu monitor. Así podés distinguir variantes parecidas y evitar pagar de más por una publicación con menos memoria o refrigeración inferior.',
     relatedLinks: [

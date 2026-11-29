@@ -12,9 +12,9 @@ describe('search page metadata', () => {
     });
 
     expect(metadata.alternates?.canonical).toBe('https://www.comparador-hardware.com.ar/comparar/procesadores');
-    expect(metadata.title).toEqual({ absolute: 'Comparar procesadores: precios AMD e Intel | Comparador Hardware Argentina' });
+    expect(metadata.title).toEqual({ absolute: 'Comparar procesadores lado a lado: AMD vs Intel | Comparador Hardware Argentina' });
     expect(metadata.description).toBe(
-      'Compará procesadores AMD Ryzen e Intel Core entre tiendas de Argentina. Precio, stock y costo de plataforma antes de comprar.',
+      'Comparador de procesadores: elegí dos CPU AMD Ryzen o Intel Core y compará especificaciones, socket y precio en tiendas de Argentina.',
     );
     expect(metadata.robots).toMatchObject({ index: true, follow: true });
   });
@@ -28,9 +28,9 @@ describe('search page metadata', () => {
       page: 1,
     });
 
-    expect(metadata.title).toEqual({ absolute: 'Comparar placas de video: precios RTX y Radeon | Comparador Hardware Argentina' });
+    expect(metadata.title).toEqual({ absolute: 'Comparar placas de video lado a lado: RTX vs Radeon | Comparador Hardware Argentina' });
     expect(metadata.description).toBe(
-      'Compará placas de video NVIDIA RTX y AMD Radeon entre tiendas de Argentina. Precio, stock y VRAM del mismo chip.',
+      'Comparador de placas de video: elegí dos modelos RTX o Radeon y compará especificaciones, VRAM y precio en tiendas de Argentina.',
     );
   });
 
@@ -57,7 +57,7 @@ describe('search page metadata', () => {
     });
 
     expect(metadata.alternates?.canonical).toBe('https://www.comparador-hardware.com.ar/comparar/procesadores');
-    expect(metadata.title).toEqual({ absolute: 'Comparar procesadores: precios AMD e Intel | Comparador Hardware Argentina' });
+    expect(metadata.title).toEqual({ absolute: 'Comparar procesadores lado a lado: AMD vs Intel | Comparador Hardware Argentina' });
     expect(metadata.robots).toMatchObject({ index: false, follow: true });
   });
 });
