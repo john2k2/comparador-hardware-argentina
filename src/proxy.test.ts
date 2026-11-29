@@ -16,4 +16,11 @@ describe('nonce de hidratación', () => {
     expect(response.headers.get('x-middleware-request-content-security-policy')).toBe(policy);
     expect(proxy(request).headers.get('x-content-security-policy-nonce')).not.toBe(nonce);
   });
+  it('deja cargar y enviar el beacon de Cloudflare Web Analytics', () => {
+    const policy = proxy(new NextRequest('https://example.com/')).headers.get('Content-Security-Policy') ?? '';
+    const directive = (name: string) => policy.split('; ').find((part) => part.startsWith(`${name} `)) ?? '';
+    expect(directive('script-src')).toContain('https://static.cloudflareinsights.com');
+    expect(directive('script-src-elem')).toContain('https://static.cloudflareinsights.com');
+    expect(directive('connect-src')).toContain('https://cloudflareinsights.com');
+  });
 });

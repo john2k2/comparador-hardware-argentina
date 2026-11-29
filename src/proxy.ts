@@ -11,12 +11,20 @@ function generateNonce(): string {
   return crypto.randomUUID().replace(/-/g, '');
 }
 
+// Cloudflare Web Analytics (29/11/2026): sin cookies, cuenta todas las visitas. GA4 sólo se carga
+// con consentimiento afirmativo y del 21 al 27/11 vio 20 sesiones contra ~65 clics semanales de
+// Google en Search Console. Cloudflare inserta su beacon en el HTML; sin estos orígenes la CSP lo
+// bloquearía.
+const CLOUDFLARE_INSIGHTS_SCRIPT = 'https://static.cloudflareinsights.com';
+const CLOUDFLARE_INSIGHTS_BEACON = 'https://cloudflareinsights.com';
+
 function buildScriptSources(nonce: string): string {
   const sources = [
     "'self'",
     `'nonce-${nonce}'`,
     'https://www.googletagmanager.com',
     'https://www.google-analytics.com',
+    CLOUDFLARE_INSIGHTS_SCRIPT,
   ];
 
   if (process.env.NODE_ENV !== 'production') {
@@ -31,6 +39,7 @@ function buildConnectSrc(): string {
     "'self'",
     'https://www.google-analytics.com',
     'https://analytics.google.com',
+    CLOUDFLARE_INSIGHTS_BEACON,
     'https://*.supabase.co',
     'wss://*.supabase.co',
   ].join(' ');
@@ -57,7 +66,7 @@ export function proxy(request: NextRequest) {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     buildCspImgSrc(),
-    `script-src-elem 'self' 'nonce-${nonce}' https://www.googletagmanager.com https://www.google-analytics.com`,
+    `script-src-elem 'self' 'nonce-${nonce}' https://www.googletagmanager.com https://www.google-analytics.com ${CLOUDFLARE_INSIGHTS_SCRIPT}`,
     `connect-src ${buildConnectSrc()}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",
