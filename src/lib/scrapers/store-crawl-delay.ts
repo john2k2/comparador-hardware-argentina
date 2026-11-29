@@ -8,6 +8,9 @@ export const STORE_CRAWL_DELAY_MS: Readonly<Record<string, number>> = {
   crosshair: 5000,
   netgaming: 5000,
   bracatech: 5000,
+  // Noxie pide 5 s para todo agente. Integrados, ShopGamer, VRX y GamingCity sólo lo piden a bots
+  // puntuales (MJ12bot, Bingbot, Yandex), no a `*` (revisado desde la IP del VPS el 28/11/2026).
+  noxie: 5000,
 };
 
 export function storeSpacingMs(storeId: string, baseMs: number): number {

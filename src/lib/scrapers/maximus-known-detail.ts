@@ -4,6 +4,7 @@ import type { HardwareCategory, Product, StockStatus } from '@/lib/types';
 import { listingReference, sameListing } from './listing-reference';
 import { buildSinglePriceProduct } from './scraper-helpers';
 import { sourceFetch, SourceHttpError } from './source-http';
+import { SCRAPER_USER_AGENT } from './scraper-user-agent';
 
 const baseUrl = 'https://www.maximus.com.ar';
 const detailScript = 'web.MAX.GetItemDetail_V6';
@@ -95,7 +96,7 @@ export async function fetchKnownMaximusOffer(url: string, category: HardwareCate
   const itemId = targetId(url);
   if (!itemId) return null;
   const page = await sourceFetch('maximus', url, { signal, cache: 'no-store',
-    headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' } }, 8_000_000, ['maximus.com.ar']);
+    headers: { 'User-Agent': SCRAPER_USER_AGENT, Accept: 'text/html' } }, 8_000_000, ['maximus.com.ar']);
   const html = await page.text();
   const websiteId = cheerio.load(html)('#hidWebSiteID').attr('value');
   if (!websiteId || !/^[a-f0-9-]{36}$/i.test(websiteId)) throw new SourceHttpError('invalid-response');
@@ -105,7 +106,7 @@ export async function fetchKnownMaximusOffer(url: string, category: HardwareCate
   const response = await sourceFetch('maximus', `${baseUrl}/wfmWebSite2.aspx/wsNRW_Script`, {
     method: 'POST', signal, cache: 'no-store',
     headers: { 'Content-Type': 'application/json; charset=UTF-8', Accept: 'application/json',
-      'X-Requested-With': 'XMLHttpRequest', 'User-Agent': 'Mozilla/5.0', Origin: baseUrl, Referer: url,
+      'X-Requested-With': 'XMLHttpRequest', 'User-Agent': SCRAPER_USER_AGENT, Origin: baseUrl, Referer: url,
       ...(cookie ? { Cookie: cookie } : {}) },
     body: JSON.stringify({ guidWS_Id: websiteId, strScriptLabel: detailScript,
       JSonParameters: JSON.stringify({ prli_id: 17, comp_id: 1, item_id: Number(itemId), ws_id: websiteId, cust_id: -1 }) }),

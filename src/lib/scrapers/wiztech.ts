@@ -1,11 +1,12 @@
 import { parseScrapedArsPrice as parseArsPrice } from './scraper-helpers';
 import { HardwareCategory, Product, StockStatus } from '../types';
+import { SCRAPER_USER_AGENT } from './scraper-user-agent';
 
 const WIZTECH_BASE_URL = 'https://wiztech.com.ar';
 const WIZTECH_API_URL = `${WIZTECH_BASE_URL}/backend/Controller/ProductosController.php?action=getProductos`;
 
 const SCRAPE_HEADERS = {
-  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+  'User-Agent': SCRAPER_USER_AGENT,
   Accept: 'application/json,text/plain,*/*',
   'Accept-Language': 'es-AR,es;q=0.9',
 };
