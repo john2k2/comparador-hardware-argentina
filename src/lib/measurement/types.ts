@@ -14,6 +14,8 @@ export interface MeasurementReading {
   /** Search Console: páginas y búsquedas con más clics del período (hasta 25 de cada una). */
   searchPages?: SearchRow[];
   searchQueries?: SearchRow[];
+  /** Búsquedas de las páginas con muchas impresiones y CTR bajo; label = "página · búsqueda" (hasta 4 × 15). */
+  searchPageQueries?: SearchRow[];
   notes: string[];
 }
 

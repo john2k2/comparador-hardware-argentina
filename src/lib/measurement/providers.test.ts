@@ -73,6 +73,10 @@ describe('consultas privadas de las fuentes', () => {
     expect(reading.metrics).toMatchObject({ clicks: 278, impressions: 10265 });
     expect(reading.searchPages).toEqual([{ label: '/product/rtx-5060', clicks: 12, impressions: 800, ctr: 1.5, position: 6.2 }]);
     expect(reading.searchQueries?.[0]).toMatchObject({ label: 'rtx 5060 precio', clicks: 12 });
+    // La página tiene 800 impresiones y CTR 1,5 %: se leen sus búsquedas, filtradas por la URL completa.
+    expect(reading.searchPageQueries).toEqual([{ label: '/product/rtx-5060 · rtx 5060 precio', clicks: 12, impressions: 800, ctr: 1.5, position: 6.2 }]);
+    const filtered = vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('webmasters')).map(([, init]) => JSON.parse(String(init?.body))).find((body) => body.dimensionFilterGroups);
+    expect(filtered.dimensionFilterGroups[0].filters[0]).toEqual({ dimension: 'page', operator: 'equals', expression: 'https://www.comparador-hardware.com.ar/product/rtx-5060' });
   });
   it('comparte la renovación de Google y acepta ceros de informes válidos sin filtrar secretos', async () => {
     authorizeGoogle();
