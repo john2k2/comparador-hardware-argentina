@@ -40,6 +40,14 @@ export default async function CategoryLandingPage({ params }: CategoryLandingPro
         <p className="font-body text-xs text-muted-foreground mt-3">Más abajo podés buscar precios por modelo y entrar a cada tienda para confirmar stock y condiciones de pago.</p>
       </div>
     </section>}
+    {category === 'tarjetas-graficas' && <section className="container mx-auto px-4 pt-6" aria-label="Comparación de placas de video por modelo y precio">
+      <div className="border-2 border-border bg-card p-4 md:p-6">
+        <h2 className="font-pixel text-xs leading-relaxed text-primary">¿Qué cambia entre dos placas de video?</h2>
+        <p className="font-body text-sm mt-3 mb-4">Elegí dos modelos NVIDIA o AMD y revisá sus especificaciones, VRAM y ofertas para tu uso. Mismo chip no significa misma placa: compará memoria, refrigeración, tamaño y la fuente que piden. La comparación no sustituye pruebas de rendimiento.</p>
+        <Link href="/comparativa/comparar" prefetch={false} className="pixel-button inline-flex min-h-11 items-center text-xs">Comparar dos placas de video →</Link>
+        <p className="font-body text-xs text-muted-foreground mt-3">Más abajo podés buscar precios por modelo y entrar a cada tienda para confirmar stock y condiciones de pago.</p>
+      </div>
+    </section>}
     <SearchExperience state={buildCategoryLandingState(category)} />
     <div className="container mx-auto px-4"><BuilderCta /></div>
   </>;
