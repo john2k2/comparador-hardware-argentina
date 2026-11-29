@@ -21,6 +21,16 @@ describe('product identity', () => {
     expect(isCompleteComputerTitle('CPU Ryzen 5 compatible Windows 11 DDR5 hasta 128GB')).toBe(false);
     expect(isCompleteComputerTitle('CPU AMD Ryzen 5 5600G 8GB 256GB')).toBe(false);
   });
+  it('reconoce equipos sin la palabra PC por micro, chipset o "mini", RAM y almacenamiento', () => {
+    expect(isCompleteComputerTitle('Essential Core i5 14400 - H610 - 16Gb - 1Tb')).toBe(true);
+    expect(isCompleteComputerTitle('Essential Ryzen 5 8500G - B840 - 16Gb - 1Tb')).toBe(true);
+    expect(isCompleteComputerTitle('HP 400G9 Mini i7 13700 16GB/512GB Win11Pro')).toBe(true);
+    expect(isCompleteComputerTitle('Rocket School 03 - Ryzen 3 5300g - A520m-k - 16gb - 500gb - Gabinete Rgb')).toBe(true);
+    // Un micro suelto sigue fuera aunque nombre un chipset compatible.
+    expect(isCompleteComputerTitle('Micro AMD Ryzen 7 5700G AM4 B550 compatible')).toBe(false);
+    expect(isCompleteComputerTitle('Procesador AMD Ryzen 5 8500G AM5 compatible A620 B650 DDR5')).toBe(false);
+    expect(isCompleteComputerTitle('Procesador Intel Core i3 12100F 12MB LGA1700')).toBe(false);
+  });
   it('memo de parsers mantiene familias/sufijos y no comparte arrays mutables entre consumidores', () => {
     const cpu = parseCpuModelSignature('AMD Ryzen 7 5700X3D')!;
     cpu.family = 'changed'; cpu.suffixes.push('changed');

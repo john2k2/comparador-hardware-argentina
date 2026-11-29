@@ -230,6 +230,14 @@ export function isCompleteComputerTitle(value: string): boolean {
     /\b(?:arc|b580)\b/,
   ].filter((pattern) => pattern.test(normalized)).length;
   if (!standaloneCpu && !standaloneRam && /\bpc\b/.test(normalized) && hasCpuOrGpu && familyCount + pcHints >= 2) return true;
+  // Equipos sin la palabra PC: "Essential Core i5 14400 - H610 - 16Gb - 1Tb", "HP 400G9 Mini i7 13700
+  // 16GB/512GB Win11Pro". Micro, RAM y almacenamiento juntos, más chipset, "mini" o sistema operativo.
+  // Un combo de micro + mother + RAM no trae almacenamiento; un micro suelto no trae RAM ni disco.
+  const namesCpu = hasCpuOrGpu || /\b(?:i[3579]\s*\d{4,5}[a-z]{0,2}|ryzen\s*[3579])\b/.test(normalized);
+  const ramSize = /\b(?:4|8|12|16|24|32|48|64)\s*gb\b/.test(normalized);
+  const storageSize = /\b(?:(?:120|128|240|250|256|480|500|512|960)\s*gb|[1-4]\s*tb)\b/.test(normalized);
+  const systemHint = /\b[abhxz]\d{3}[a-z]?\b|\bmini\b|\bwin(?:dows)?\s*1[01]/.test(normalized);
+  if (!standaloneRam && namesCpu && ramSize && storageSize && systemHint) return true;
 
   const hasBundleMarker = normalized.includes('+') || /\b(combo|kit|bundle|paquete)\b/.test(normalized);
   if (!hasBundleMarker) return false;
