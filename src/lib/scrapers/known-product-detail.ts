@@ -5,6 +5,7 @@ import { parseKnownDomDetail } from './known-dom-detail';
 import { readProductDetailEvidence, type DetailEvidence } from './product-detail-evidence';
 import { fetchKnownMaximusOffer } from './maximus-known-detail';
 import type { HardwareCategory, Product } from '@/lib/types';
+import { SCRAPER_USER_AGENT } from './scraper-user-agent';
 
 type Store = { id: string; name: string; baseUrl: string };
 const dedicatedStores = new Set(['mexx', 'xtpc', 'gamingcity', 'compugarden']);
@@ -50,7 +51,7 @@ export async function fetchKnownProductDetail(
     || target.hostname.replace(/^www\./, '') !== allowed) return null;
   if (store.id === 'maximus') return fetchKnownMaximusOffer(url, category, signal);
   const response = await sourceFetch(store.id, url, {
-    signal, headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' },
+    signal, headers: { 'User-Agent': SCRAPER_USER_AGENT, Accept: 'text/html' },
   }, 8_000_000, [allowed]);
   const html = await response.text();
   if (dedicatedStores.has(store.id)) return parseKnownDomDetail(html, url, store, category);

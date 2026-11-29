@@ -4,6 +4,7 @@ import { CommercialDisclosure } from '@/components/functional/CommercialDisclosu
 import { RetroPageShell } from '@/components/layout/RetroPageShell';
 import { buildPublicPageMetadata } from '@/lib/seo/metadata';
 import { SITE_NAME } from '@/lib/site-config';
+import { SCRAPER_USER_AGENT } from '@/lib/scrapers/scraper-user-agent';
 
 export const metadata: Metadata = buildPublicPageMetadata({
   path: '/acerca',
@@ -77,6 +78,16 @@ export default function AcercaPage() {
           </p>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
             Si notas errores de agrupación, fichas débiles o precios evidentemente rotos, ese feedback es útil para mejorar la calidad del catálogo. La meta es que el comparador sea cada vez más confiable y menos ruidoso para compras reales en Argentina.
+          </p>
+        </div>
+
+        <div id="tiendas" className="border-2 border-border p-4 bg-muted/30 space-y-3 scroll-mt-24">
+          <h2 className="text-secondary font-bold">[ PARA TIENDAS ]</h2>
+          <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
+            Leemos precios y stock de fichas públicas de producto. Nos identificamos con el User-Agent <code className="break-all">{SCRAPER_USER_AGENT}</code>, respetamos el Crawl-delay de robots.txt y espaciamos los pedidos a cada tienda.
+          </p>
+          <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
+            Cada salida hacia una tienda lleva <code>utm_source=comparador-hardware</code>, así pueden medir las visitas que les mandamos. Si querés que te leamos de otra forma (un feed, otra frecuencia) o que dejemos de hacerlo, escribinos desde <Link href="/contacto" className="underline">contacto</Link>.
           </p>
         </div>
 

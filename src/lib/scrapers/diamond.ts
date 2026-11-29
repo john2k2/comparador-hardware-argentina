@@ -2,6 +2,7 @@ import { sourceFetch, SourceHttpError } from './source-http';
 import { buildSinglePriceProduct } from './scraper-helpers';
 import { resolveHardwareCategoryForProduct } from '@/lib/catalog/hardware-categories';
 import type { HardwareCategory, Product, StockStatus } from '@/lib/types';
+import { SCRAPER_USER_AGENT } from './scraper-user-agent';
 
 /**
  * Diamond System (diamondcomputacion.com.ar) sobre VTEX. Su API pública de catálogo trae precio y
@@ -86,7 +87,7 @@ export async function fetchDiamondCatalogProducts(signal?: AbortSignal): Promise
     signal?.throwIfAborted();
     const url = new URL('/api/catalog_system/pub/products/search', DIAMOND_STORE.baseUrl);
     url.searchParams.set('_from', String(from)); url.searchParams.set('_to', String(from + PAGE_SIZE - 1));
-    const response = await sourceFetch(DIAMOND_STORE.id, url.href, { signal, headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' } },
+    const response = await sourceFetch(DIAMOND_STORE.id, url.href, { signal, headers: { Accept: 'application/json', 'User-Agent': SCRAPER_USER_AGENT } },
       8_000_000, ['www.diamondcomputacion.com.ar']);
     const range = response.headers.get('resources')?.match(/^(\d+)-(\d+)\/(\d+)$/);
     const count = range ? Number(range[3]) : NaN;
@@ -110,7 +111,7 @@ export async function fetchDiamondKnownOffer(rawUrl: string, signal?: AbortSigna
   const slug = url.hostname === 'www.diamondcomputacion.com.ar' && !url.search ? url.pathname.match(/^\/([a-z0-9-]{1,200})\/p$/i)?.[1] : undefined;
   if (!slug) return null;
   const api = new URL(`/api/catalog_system/pub/products/search/${slug}/p`, DIAMOND_STORE.baseUrl);
-  const response = await sourceFetch(DIAMOND_STORE.id, api.href, { signal, headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' } },
+  const response = await sourceFetch(DIAMOND_STORE.id, api.href, { signal, headers: { Accept: 'application/json', 'User-Agent': SCRAPER_USER_AGENT } },
     2_000_000, ['www.diamondcomputacion.com.ar']);
   const data: unknown = await response.json();
   if (!Array.isArray(data) || data.length > 1) throw new SourceHttpError('invalid-response');

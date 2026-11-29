@@ -6,6 +6,7 @@ import { WOO_SHARED_PRICE_STORE_IDS } from './source-contracts';
 import { buildSinglePriceProduct } from './scraper-helpers';
 import { resolveHardwareCategoryForProduct } from '@/lib/catalog/hardware-categories';
 import type { HardwareCategory, Product, StockStatus } from '@/lib/types';
+import { SCRAPER_USER_AGENT } from './scraper-user-agent';
 
 // Sólo fuentes contrastadas contra precio/stock principales de su página.
 // SCP queda fuera: se constató un precio de API distinto del visible.
@@ -72,7 +73,7 @@ export async function fetchWooStoreKnownBatch(storeId:string,targets:WooKnownTar
  });
  const url=new URL('/wp-json/wc/store/v1/products',store.baseUrl.replace('://www.','://'));
  url.searchParams.set('slug',[...new Set(slugs)].join(','));url.searchParams.set('per_page','100');
- const response=await sourceFetch(storeId,url.href,{signal,headers:{'User-Agent':'Mozilla/5.0',Accept:'application/json'}},8000000,[host]);
+ const response=await sourceFetch(storeId,url.href,{signal,headers:{'User-Agent':SCRAPER_USER_AGENT,Accept:'application/json'}},8000000,[host]);
  const data:unknown=await response.json();
  if(!Array.isArray(data) || data.length>100) throw new SourceHttpError('invalid-response');
  const products=parseWooStoreKnownProducts(data,storeId,targets,new Date());

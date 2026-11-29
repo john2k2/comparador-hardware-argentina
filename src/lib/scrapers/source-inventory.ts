@@ -10,6 +10,7 @@ import { stores as STATIC_STORES } from './static-data';
 import { fetchDiamondCatalogProducts } from './diamond';
 import { storeSpacingMs } from './store-crawl-delay';
 import type { Product } from '@/lib/types';
+import { SCRAPER_USER_AGENT } from './scraper-user-agent';
 
 export type InventoryListing = { sourceId: string; url: string; title: string; product?: Product };
 export type SourceInventory = { listings: InventoryListing[]; pages: number; rejectedProducts: number };
@@ -63,7 +64,7 @@ async function fetchQloudSitemapInventory(storeId: string, signal: AbortSignal):
     // Crawl-delay del robots.txt entre lecturas del sitemap.
     if (pages > 1) await new Promise(resolve => setTimeout(resolve, storeSpacingMs(storeId, 2000)));
     signal.throwIfAborted();
-    const response = await sourceFetch(storeId, next, { signal, headers: { Accept: 'application/xml,text/xml', 'User-Agent': 'Mozilla/5.0' } }, 8_000_000, [host]);
+    const response = await sourceFetch(storeId, next, { signal, headers: { Accept: 'application/xml,text/xml', 'User-Agent': SCRAPER_USER_AGENT } }, 8_000_000, [host]);
     const parsed = parseQloudSitemap(await response.text(), storeId);
     pending.push(...parsed.children);
     // Un ID repetido con otra URL no se adivina: queda la primera.
@@ -130,7 +131,7 @@ export async function fetchSourceInventory(storeId: string, signal: AbortSignal)
     url.searchParams.set('_fields', WOO_BATCH_STORES.has(storeId)
       ? 'id,name,permalink,type,has_options,is_password_protected,is_in_stock,is_purchasable,is_on_backorder,stock_availability,prices,sku,images'
       : 'id,name,permalink');
-    const response = await sourceFetch(storeId, url.href, { signal, headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' } }, 8000000, [host]);
+    const response = await sourceFetch(storeId, url.href, { signal, headers: { Accept: 'application/json', 'User-Agent': SCRAPER_USER_AGENT } }, 8000000, [host]);
     const countHeader = response.headers.get('x-wp-total'), pagesHeader = response.headers.get('x-wp-totalpages');
     const count = Number(countHeader), pageCount = Number(pagesHeader);
     if (countHeader === null || pagesHeader === null || !Number.isSafeInteger(count) || count < 1 || count > 10000

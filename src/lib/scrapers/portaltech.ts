@@ -1,6 +1,7 @@
 import { parseScrapedArsPrice as parseArsPrice } from './scraper-helpers';
 import * as cheerio from 'cheerio';
 import { HardwareCategory, Product, StockStatus } from '../types';
+import { SCRAPER_USER_AGENT } from './scraper-user-agent';
 
 const PORTALTECH_BASE_URL = 'https://portalstore.com.ar';
 const CLOUDFLARE_RENDER_TIMEOUT_MS = 30_000;
@@ -8,7 +9,7 @@ const PORTALTECH_HTML_CACHE_TTL_MS = 15 * 60 * 1000;
 const PORTALTECH_BACKOFF_MS = 15 * 60 * 1000;
 
 const DETAIL_HEADERS = {
-  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+  'User-Agent': SCRAPER_USER_AGENT,
   Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   'Accept-Language': 'es-AR,es;q=0.9',
 };

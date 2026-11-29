@@ -7,6 +7,7 @@ import {
   resolvePaginationBudget,
 } from './common-pagination';
 import { logger } from '../logger';
+import { SCRAPER_USER_AGENT } from './scraper-user-agent';
 
 const FULLH4RD_BASE_URL = 'https://www.fullh4rd.com.ar';
 const FULLH4RD_CATEGORY_MAX_PAGES = 5;
@@ -44,7 +45,7 @@ export async function fetchFullh4rdProducts(
       try {
         res = await fetch(pageUrl, {
           headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36',
+            'User-Agent': SCRAPER_USER_AGENT,
           },
           signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
         });

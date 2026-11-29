@@ -6,12 +6,13 @@ import { sourceFetch } from './source-http';
 import { parseLocalizedArsPrice } from '../price-utils';
 import { buildSinglePriceProduct } from './scraper-helpers';
 import { inferHardwareCategoryFromName } from '../catalog/hardware-categories';
+import { SCRAPER_USER_AGENT } from './scraper-user-agent';
 
 const GEZATEK_BASE_URL = 'https://www.gezatek.com.ar';
 
 const SCRAPE_HEADERS = {
   'User-Agent':
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    SCRAPER_USER_AGENT,
   Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   'Accept-Language': 'es-AR,es;q=0.9',
 };

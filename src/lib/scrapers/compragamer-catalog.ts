@@ -1,5 +1,6 @@
 import { sourceFetch, SourceHttpError } from './source-http';
 import type { HardwareCategory } from '../types';
+import { SCRAPER_USER_AGENT } from './scraper-user-agent';
 
 const COMPRAGAMER_PRODUCTS_URL = 'https://static.compragamer.com/productos';
 const COMPRAGAMER_SUBCATEGORIES_URL = 'https://static.compragamer.com/categorias_sub';
@@ -8,7 +9,7 @@ const STATIC_CACHE_TTL_MS = 5 * 60 * 1000;
 
 const SCRAPE_HEADERS = {
   'User-Agent':
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    SCRAPER_USER_AGENT,
   Accept: 'application/json, text/plain, */*',
   'Accept-Language': 'es-AR,es;q=0.9',
   Origin: 'https://compragamer.com',

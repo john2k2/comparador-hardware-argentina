@@ -9,6 +9,7 @@ import {
 import { extractBrandFromName as extractBrandFromNameShared } from './brand-utils';
 import { logger } from '../logger';
 import { ScrapingError, ScraperResult, ok, fail, getErrorCode } from './types';
+import { SCRAPER_USER_AGENT } from './scraper-user-agent';
 
 const MEXX_BASE_URL = 'https://www.mexx.com.ar';
 const MEXX_CATEGORY_MAX_PAGES = 5;
@@ -46,7 +47,7 @@ export async function scrapeMexxProducts(
 
       const res = await fetch(pageUrl, {
         headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'User-Agent': SCRAPER_USER_AGENT,
           'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
           'Accept-Language': 'es-AR,es;q=0.9,en-US;q=0.8,en;q=0.7',
         },
