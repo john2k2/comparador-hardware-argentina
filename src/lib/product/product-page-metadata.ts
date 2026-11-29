@@ -6,6 +6,7 @@ import type { Product } from '@/lib/types';
 import { buildCategoryLandingPath } from '@/lib/seo/category-landing-routes';
 import { DEFAULT_OG_IMAGE as DEFAULT_SITE_OG_IMAGE } from '@/lib/seo/metadata';
 import { getProductImageSource } from '@/lib/product-images';
+import { COMPARABLE_CATEGORIES } from '@/lib/comparison/dynamic-comparison';
 
 export const DEFAULT_OG_IMAGE = DEFAULT_SITE_OG_IMAGE;
 export const PRODUCT_TITLE_SUFFIX = ` | ${SITE_NAME}`;
@@ -170,7 +171,8 @@ export function buildProductJsonLd(product: Product, id: string) {
     {
       '@type': 'ListItem',
       position: 2,
-      name: product.category,
+      // El nombre público de la categoría ("Placas de video"), no su id interno.
+      name: COMPARABLE_CATEGORIES.find((entry) => entry.id === product.category)?.label ?? product.category,
       item: `${SITE_URL}${buildCategoryLandingPath(product.category)}`,
     },
     {
