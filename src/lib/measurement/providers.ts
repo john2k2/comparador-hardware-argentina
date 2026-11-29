@@ -8,7 +8,7 @@ import { readEnebaSnapshot } from '@/lib/eneba/pilot';
 import { ENEBA_CACHE_KEY, ENEBA_CACHE_SCOPE } from '@/lib/eneba/snapshot-cache';
 import { GOOGLE_SCOPES, googleAuthorizationFor, loadConnectionSecrets, type ConnectionSecrets, type GoogleAuthorization } from './credentials';
 import { dateInZone, isRecord, readingPeriod, shiftDate } from './validation';
-import type { MeasurementReading, ProviderConnection, ProviderId } from './types';
+import type { MeasurementReading, ProviderConnection, ProviderId, SearchRow } from './types';
 
 export class ProviderReadError extends Error {
   constructor(public readonly kind: 'needs_setup' | 'error', message: string) { super(message); }
@@ -190,9 +190,30 @@ async function readSearchConsole(now: Date, token: () => Promise<string>): Promi
       }).filter((row) => row.label);
     } catch { /* El total ya quedó leído. */ }
   }
+  // Búsquedas de las páginas con muchas impresiones y CTR bajo: el top por clics del sitio no las
+  // muestra (salen casi todas de la home) y son las que dicen qué escribir en su título.
+  const opportunities = (result.searchPages ?? [])
+    .filter((page) => page.impressions >= SEARCH_OPPORTUNITY_IMPRESSIONS && page.ctr < SEARCH_OPPORTUNITY_CTR && page.label.startsWith('/'))
+    .sort((a, b) => b.impressions - a.impressions).slice(0, SEARCH_OPPORTUNITY_PAGES);
+  const pageQueries: SearchRow[] = [];
+  for (const page of opportunities) {
+    try {
+      const detail = await readJson(endpoint, { method: 'POST', headers: { Authorization: authorization, 'Content-Type': 'application/json' }, body: JSON.stringify({ startDate: period.start, endDate: period.end, type: 'web', dataState: 'final', dimensions: ['query'], rowLimit: 100,
+        dimensionFilterGroups: [{ filters: [{ dimension: 'page', operator: 'equals', expression: `https://www.comparador-hardware.com.ar${page.label === '/' ? '/' : page.label}` }] }] }) });
+      pageQueries.push(...rows(detail).map((row) => {
+        const query = Array.isArray(row.keys) && typeof row.keys[0] === 'string' ? row.keys[0] : '';
+        return { label: `${page.label} · ${query}`.slice(0, 200), clicks: number(row.clicks), impressions: number(row.impressions), ctr: number(row.ctr) * 100, position: number(row.position) };
+      }).filter((row) => !row.label.endsWith(' · ')).sort((a, b) => b.impressions - a.impressions).slice(0, SEARCH_PAGE_QUERY_ROWS));
+    } catch { /* El resto de la lectura sigue valiendo. */ }
+  }
+  if (pageQueries.length) result.searchPageQueries = pageQueries;
   return result;
 }
 const SEARCH_DETAIL_ROWS = 25;
+const SEARCH_OPPORTUNITY_IMPRESSIONS = 200;
+const SEARCH_OPPORTUNITY_CTR = 2;
+const SEARCH_OPPORTUNITY_PAGES = 4;
+const SEARCH_PAGE_QUERY_ROWS = 15;
 
 async function readCloudflare(now: Date, settings: ConnectionSecrets): Promise<MeasurementReading> {
   const account = settings.cloudflare?.accountId;
