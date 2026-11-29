@@ -33,6 +33,10 @@ vi.mock('@/lib/persistence/product-read', () => ({
   readProductDetailByIdFromDatabase: readProductByIdFromDatabaseMock,
 }));
 
+vi.mock('@/lib/persistence/product-price-history', () => ({
+  readProductPriceHistory: vi.fn(async () => null),
+}));
+
 import ProductDetailPage from './page';
 
 describe('product canonical redirects', () => {

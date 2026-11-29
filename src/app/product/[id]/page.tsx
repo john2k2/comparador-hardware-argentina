@@ -17,12 +17,16 @@ import type { Product } from '@/lib/types';
 import { getProductContent } from '@/lib/product/product-seo-content';
 import { isStableRuntimeMode } from '@/lib/server/runtime-flags';
 import { getStableFixtureProductById } from '@/lib/server/stable-search-fixtures';
+import { ProductPriceHistory } from '@/components/product/ProductPriceHistory';
+import { readProductPriceHistory } from '@/lib/persistence/product-price-history';
+import { summarizePriceHistory } from '@/lib/product/price-history-summary';
 import {
   PRODUCT_TITLE_SUFFIX,
   buildCanonicalUrl,
   buildProductDescription,
   buildProductJsonLd,
   buildShortProductTitle,
+  getRecentProductOffers,
   resolveProductImage,
 } from '@/lib/product/product-page-metadata';
 
@@ -155,6 +159,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
     ? buildProductJsonLd(product, id)
     : null;
   const nonce = (await headers()).get('x-content-security-policy-nonce') ?? undefined;
+  const history = await getPriceHistoryForPage(product);
 
   return (
     <>
@@ -167,9 +172,21 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
         />
       )}
       <ProductDetailClient canRequestRefresh={process.env.ENABLE_ON_DEMAND_REFRESH === '1'} id={id} initialProduct={product} initialNow={getPresentationNow()} />
+      {history && <ProductPriceHistory {...history} />}
       {product && <ProductSeoSupport product={product} />}
     </>
   );
+}
+
+async function getPriceHistoryForPage(product: Product) {
+  if (isStableRuntimeMode()) return null;
+  const rows = await readProductPriceHistory(product);
+  const nowMs = getPresentationNow();
+  const summary = rows ? summarizePriceHistory(rows, nowMs) : null;
+  if (!summary) return null;
+  const storeNames = Object.fromEntries(product.prices.map((price) => [price.storeId, price.storeName || price.storeId]));
+  const today = getRecentProductOffers(product).map((price) => price.price).filter((price) => price > 0);
+  return { summary, currentLow: today.length ? Math.min(...today) : null, storeNames, nowMs };
 }
 
 function ProductSeoSupport({ product }: { product: Product }) {
