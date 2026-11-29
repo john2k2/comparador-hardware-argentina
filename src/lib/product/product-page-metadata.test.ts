@@ -199,6 +199,11 @@ describe('buildProductJsonLd', () => {
     const types = jsonLd.map((entry) => entry['@type']);
     expect(types).toEqual(['BreadcrumbList', 'Organization', 'Product']);
 
+    const breadcrumb = jsonLd[0] as { itemListElement: Array<{ name: string; item: string }> };
+    expect(breadcrumb.itemListElement[1]).toMatchObject({ name: 'Motherboards' });
+    const gpu = buildProductJsonLd(makeProduct({ category: 'tarjetas-graficas' }), 'gpu')[0] as typeof breadcrumb;
+    expect(gpu.itemListElement[1]).toMatchObject({ name: 'Placas de video', item: expect.stringMatching(/\/comparar\/placas-de-video$/) });
+
     const productEntry = jsonLd.find((entry) => entry['@type'] === 'Product') as {
       offers: {
         '@type': string;
