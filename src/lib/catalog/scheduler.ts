@@ -175,6 +175,8 @@ export async function observeCatalogSchedule(env: CatalogSchedulerEnv, fetcher: 
 // Feed de Eneba y portada observada (30/11/2026). Los cron de GitHub de measurement-snapshot.yml
 // ('7 * * * *') corrían cada 4-8 h y los precios de Eneba se ocultan a las seis: /juegos-digitales
 // quedaba vacía. Un workflow_dispatch no se descarta; se envía sólo si no hubo corrida en 55 min.
+// La tarea 'measurements' con proveedor eneba recupera el feed vencido y también guarda la portada
+// observada; 'home' sólo guarda la portada.
 const HOME_SNAPSHOT_WORKFLOW = 'measurement-snapshot.yml';
 const HOME_SNAPSHOT_COOLDOWN_MS = 55 * 60_000;
 
@@ -205,7 +207,7 @@ export async function runHomeSnapshotScheduler(env: CatalogSchedulerEnv, now = D
   if (!limit.allowed) return 'deferred';
   const sent = await request('DISPATCH', fetcher, `${WORKFLOW_BASE}${HOME_SNAPSHOT_WORKFLOW}/dispatches`, {
     method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, redirect: 'manual',
-    body: JSON.stringify({ ref: 'main', inputs: { task: 'home', provider: 'all' } }),
+    body: JSON.stringify({ ref: 'main', inputs: { task: 'measurements', provider: 'eneba' } }),
   });
   if (sent.status !== 200 && sent.status !== 204) throw new Error('CATALOG_SCHEDULER_DISPATCH_FAILED');
   return 'sent';

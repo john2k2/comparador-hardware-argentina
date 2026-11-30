@@ -318,11 +318,11 @@ describe('refresco horario de Eneba y portada', () => {
     return new Response(null, { status: 204 });
   });
 
-  it('despacha la tarea home si no hubo corrida en 55 minutos', async () => {
+  it('despacha la lectura de Eneba si no hubo corrida en 55 minutos', async () => {
     const fetcher = homeTransport(() => list(run(240)));
     await expect(runHomeSnapshotScheduler(env, now, fetcher)).resolves.toBe('sent');
     const sent = fetcher.mock.calls.find(([url]) => String(url).includes('/dispatches'));
-    expect(JSON.parse(String(sent?.[1]?.body))).toEqual({ ref: 'main', inputs: { task: 'home', provider: 'all' } });
+    expect(JSON.parse(String(sent?.[1]?.body))).toEqual({ ref: 'main', inputs: { task: 'measurements', provider: 'eneba' } });
   });
 
   it('no despacha con una corrida reciente, en curso o sin permiso del límite', async () => {
