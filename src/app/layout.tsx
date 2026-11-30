@@ -8,6 +8,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { ParallaxSky } from "@/components/layout/ParallaxSky";
 import { ThemeScript } from "@/components/functional/ThemeScript";
 import { AnalyticsBootstrap } from "@/components/functional/AnalyticsBootstrap";
+import { CloudflareWebAnalytics } from "@/components/functional/CloudflareWebAnalytics";
 import { AnalyticsPreferences } from "@/components/functional/AnalyticsPreferences";
 import { GOOGLE_SITE_VERIFICATION, SITE_NAME, SITE_URL } from "@/lib/site-config";
 import { Analytics } from "@/components/functional/Analytics";
@@ -162,6 +163,7 @@ export default async function RootLayout({
           </main>
           <SiteFooter />
         </div>
+        <CloudflareWebAnalytics nonce={nonce} />
       </body>
     </html>
   );
