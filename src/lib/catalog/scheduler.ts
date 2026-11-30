@@ -171,3 +171,56 @@ export async function observeCatalogSchedule(env: CatalogSchedulerEnv, fetcher: 
     throw new Error(code);
   }
 }
+
+// Feed de Eneba y portada observada (30/11/2026). Los cron de GitHub de measurement-snapshot.yml
+// ('7 * * * *') corrían cada 4-8 h y los precios de Eneba se ocultan a las seis: /juegos-digitales
+// quedaba vacía. Un workflow_dispatch no se descarta; se envía sólo si no hubo corrida en 55 min.
+// La tarea 'measurements' con proveedor eneba recupera el feed vencido y también guarda la portada
+// observada; 'home' sólo guarda la portada.
+const HOME_SNAPSHOT_WORKFLOW = 'measurement-snapshot.yml';
+const HOME_SNAPSHOT_COOLDOWN_MS = 55 * 60_000;
+
+export async function runHomeSnapshotScheduler(env: CatalogSchedulerEnv, now = Date.now(), fetcher: typeof fetch = globalThis.fetch): Promise<SchedulerResult> {
+  if (env.CATALOG_SCHEDULER_ENABLED !== '1') return 'disabled';
+  const token = env.GITHUB_ACTIONS_DISPATCH_TOKEN?.trim();
+  const database = env.SUPABASE_URL?.trim();
+  const secret = env.SUPABASE_SECRET_KEY?.trim();
+  if (!token || !database || !secret) throw new Error('CATALOG_SCHEDULER_CREDENTIALS_MISSING');
+  const headers = {
+    Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`,
+    'X-GitHub-Api-Version': '2026-03-10', 'User-Agent': 'comparador-catalog-scheduler',
+  };
+  const listed = await request('READ', fetcher, `${WORKFLOW_BASE}${HOME_SNAPSHOT_WORKFLOW}/runs?branch=main&per_page=10`, { headers, redirect: 'manual' });
+  if (!listed.ok) throw new Error('CATALOG_SCHEDULER_READ_FAILED');
+  const snapshot = parseRuns(await readJson('READ', listed), now);
+  if (snapshot.busy) return 'busy';
+  if (now - snapshot.latestStart < HOME_SNAPSHOT_COOLDOWN_MS) return 'recent';
+  const gate = await request('GATE', fetcher, new URL('/rest/v1/rpc/check_api_rate_limit', database), {
+    method: 'POST', redirect: 'manual',
+    headers: { apikey: secret, Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_bucket_key: 'home-snapshot-dispatch-hour', p_limit: 1, p_window_seconds: 3300 }),
+  });
+  if (!gate.ok) throw new Error('CATALOG_SCHEDULER_GATE_FAILED');
+  const limit = await readJson('GATE', gate);
+  if (!limit || typeof limit !== 'object' || !('allowed' in limit) || typeof limit.allowed !== 'boolean')
+    throw new Error('CATALOG_SCHEDULER_INVALID_GATE');
+  if (!limit.allowed) return 'deferred';
+  const sent = await request('DISPATCH', fetcher, `${WORKFLOW_BASE}${HOME_SNAPSHOT_WORKFLOW}/dispatches`, {
+    method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, redirect: 'manual',
+    body: JSON.stringify({ ref: 'main', inputs: { task: 'measurements', provider: 'eneba' } }),
+  });
+  if (sent.status !== 200 && sent.status !== 204) throw new Error('CATALOG_SCHEDULER_DISPATCH_FAILED');
+  return 'sent';
+}
+
+export async function observeHomeSnapshotSchedule(env: CatalogSchedulerEnv, fetcher: typeof fetch = globalThis.fetch): Promise<void> {
+  try {
+    const result = await runHomeSnapshotScheduler(env, Date.now(), fetcher);
+    logger.info('Home snapshot scheduler completed', { result });
+  } catch (error) {
+    const code = error instanceof Error && /^CATALOG_SCHEDULER_[A-Z_]+$/.test(error.message)
+      ? error.message : 'CATALOG_SCHEDULER_REQUEST_FAILED';
+    logger.error('Home snapshot scheduler failed', { code });
+    throw new Error(code);
+  }
+}

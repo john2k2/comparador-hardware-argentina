@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { observeCatalogSchedule, runCatalogScheduler } from './scheduler';
+import { observeCatalogSchedule, runCatalogScheduler, runHomeSnapshotScheduler } from './scheduler';
 import { logger } from '@/lib/logger';
 
 const now = Date.parse('2026-10-08T12:11:00Z');
@@ -303,5 +303,36 @@ describe('bounded shared scheduler gate', () => {
     expect(fetcher).toHaveBeenCalledTimes(4); expect(dispatched(fetcher)).toHaveLength(1);
     expect(logged).toHaveBeenCalledExactlyOnceWith('Catalog scheduler failed', { code });
     expect(JSON.stringify(logged.mock.calls)).not.toContain('private-response');
+  });
+});
+
+describe('refresco horario de Eneba y portada', () => {
+  const homeTransport = (runs: () => Response, allowed = true) => vi.fn(async (url: string | URL, init?: RequestInit) => {
+    const value = String(url);
+    if (value.includes('/runs?')) { expect(value).toContain('measurement-snapshot.yml'); return runs(); }
+    if (value.includes('/rpc/')) {
+      expect(JSON.parse(String(init?.body))).toMatchObject({ p_bucket_key: 'home-snapshot-dispatch-hour', p_limit: 1 });
+      return gate(allowed);
+    }
+    expect(value).toMatch(/measurement-snapshot\.yml\/dispatches$/);
+    return new Response(null, { status: 204 });
+  });
+
+  it('despacha la lectura de Eneba si no hubo corrida en 55 minutos', async () => {
+    const fetcher = homeTransport(() => list(run(240)));
+    await expect(runHomeSnapshotScheduler(env, now, fetcher)).resolves.toBe('sent');
+    const sent = fetcher.mock.calls.find(([url]) => String(url).includes('/dispatches'));
+    expect(JSON.parse(String(sent?.[1]?.body))).toEqual({ ref: 'main', inputs: { task: 'measurements', provider: 'eneba' } });
+  });
+
+  it('no despacha con una corrida reciente, en curso o sin permiso del límite', async () => {
+    await expect(runHomeSnapshotScheduler(env, now, homeTransport(() => list(run(30))))).resolves.toBe('recent');
+    await expect(runHomeSnapshotScheduler(env, now, homeTransport(() => list(run(1, { status: 'in_progress' }))))).resolves.toBe('busy');
+    await expect(runHomeSnapshotScheduler(env, now, homeTransport(() => list(run(240)), false))).resolves.toBe('deferred');
+  });
+
+  it('respeta la habilitación y exige credenciales', async () => {
+    await expect(runHomeSnapshotScheduler({ ...env, CATALOG_SCHEDULER_ENABLED: '0' }, now, vi.fn())).resolves.toBe('disabled');
+    await expect(runHomeSnapshotScheduler({ ...env, GITHUB_ACTIONS_DISPATCH_TOKEN: '' }, now, vi.fn())).rejects.toThrow('CATALOG_SCHEDULER_CREDENTIALS_MISSING');
   });
 });
