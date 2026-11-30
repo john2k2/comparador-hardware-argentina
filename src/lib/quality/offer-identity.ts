@@ -175,6 +175,12 @@ function hasExplicitIdentityConflictUncached(evidence: IdentityEvidence): boolea
     const source = extractGpuBoardAttributes(evidence.offerText);
     // Sólo contradicciones explícitas. Omitir EVO/OC/color no prueba equivalencia.
     if ((Object.keys(target) as Array<keyof typeof target>).some(key => target[key] && source[key] && target[key] !== source[key])) return true;
+    // Max, ICE y SFF son otro SKU con el mismo chip y serie ("Eagle OC" / "Eagle Max OC" / "Eagle OC
+    // ICE"): acá omitirlo sí contradice. Sólo cuando ambos textos nombran la misma marca y serie.
+    if (target.brand && target.series && target.brand === source.brand && target.series === source.series) {
+      const skuModifiers = (value: string) => [...new Set(normalizeIdentityText(value).match(/\b(max|ice|sff)\b/g) ?? [])].sort().join('-');
+      if (skuModifiers(evidence.name) !== skuModifiers(evidence.offerText)) return true;
+    }
     const capacity = (value: string) => {
       const match = value.match(/\b(\d{1,4})\s*(gb|mb)\b/i);
       return match ? Number(match[1]) * (match[2].toLowerCase() === 'gb' ? 1024 : 1) : null;

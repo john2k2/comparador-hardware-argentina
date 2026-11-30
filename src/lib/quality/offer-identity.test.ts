@@ -201,6 +201,17 @@ it('detecta contradicciones de ensamblador y edición sin inventar detalles omit
   expect(conflict('ASUS Dual RTX 5060 8GB EVO OC', 'ASUS Dual RTX 5060 8GB')).toBe(false);
   expect(conflict('ASUS Dual RTX 5060 8GB White', 'ASUS Dual RTX 5060 8GB Black')).toBe(true);
 });
+it('separa Max, ICE y SFF de la misma serie: son otro SKU aunque una tienda los omita', () => {
+  const conflict = (name: string, offerText: string) => hasExplicitIdentityConflict({ name, offerText, category: 'tarjetas-graficas' });
+  const eagle = 'Placa de Video Gigabyte NVIDIA GeForce RTX 5060 Ti 8GB Eagle OC';
+  expect(conflict(eagle, 'katech.com.ar producto video geforce rtx 5060 ti gigabyte eagle max oc 8g')).toBe(true);
+  expect(conflict(eagle, 'gamingcity placa de video gigabyte geforce rtx 5060 ti eagle oc ice 8gb gddr7')).toBe(true);
+  expect(conflict('Gigabyte RTX 5060 Ti Eagle Max OC 8GB', eagle)).toBe(true);
+  expect(conflict(eagle, 'mexx placa de video geforce rtx 5060 ti 8gb gigabyte eagle oc')).toBe(false);
+  expect(conflict('Gigabyte RTX 5060 Ti Eagle Max OC 8GB', 'gigabyte eagle max oc rtx 5060 ti 8gb')).toBe(false);
+  // Sin marca o serie en la oferta no se puede afirmar que sea otra línea.
+  expect(conflict(eagle, 'rtx 5060 ti 8gb max')).toBe(false);
+});
 it('no acepta presentación ni refrigeración CPU contradictorias aunque coincida el chip',()=>{
  expect(hasExplicitIdentityConflict({name:'AMD Ryzen 3 4100 con cooler',category:'procesadores',offerText:'AMD Ryzen 3 4100 sin cooler'})).toBe(true);
  expect(hasExplicitIdentityConflict({name:'AMD Ryzen 3 4100 BOX',category:'procesadores',offerText:'AMD Ryzen 3 4100 TRAY'})).toBe(true);
