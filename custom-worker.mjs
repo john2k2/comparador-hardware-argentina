@@ -1,5 +1,5 @@
 import handler from './.open-next/worker.js';
-import { observeCatalogSchedule } from './src/lib/catalog/scheduler.ts';
+import { observeCatalogSchedule, observeHomeSnapshotSchedule } from './src/lib/catalog/scheduler.ts';
 import { createScanGuard } from './src/lib/server/scan-guard.ts';
 import { createPublicDocumentCache } from './src/lib/server/public-document-cache.ts';
 import { handleMeasurementEdgeRead } from './src/lib/measurement/edge-read.ts';
@@ -21,7 +21,13 @@ const worker = {
     return measurement ?? publicFetch(request, env, context);
   }),
   async scheduled(_event, env) {
-    await observeCatalogSchedule(env, scheduledFetch);
+    // Independientes: una falla del catálogo no impide refrescar Eneba y la portada, ni al revés.
+    const results = await Promise.allSettled([
+      observeCatalogSchedule(env, scheduledFetch),
+      observeHomeSnapshotSchedule(env, scheduledFetch),
+    ]);
+    const failed = results.find((result) => result.status === 'rejected');
+    if (failed) throw failed.reason;
   },
 };
 
