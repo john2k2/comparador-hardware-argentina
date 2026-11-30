@@ -4,14 +4,17 @@
 -- publicación: el Intel Core i3 12100F tenía 34 identidades y la búsqueda "i3 12100f" devolvía 38
 -- tarjetas, casi todas con una sola oferta (cada tarjeta mostraba sólo las de su propia fila).
 --
--- Ahora el grupo es el modelo exacto cuando catalog_exact_offer_attributes lo prueba (procesadores:
--- familia, modelo, sufijos, empaque, cooler y condición; placas de video: chip, marca, serie, VRAM,
--- edición, color y clock). Sin esa prueba el grupo sigue siendo catalog_identity, como antes.
--- En las fichas con ofertas de 24 h: procesadores 758 → 300 grupos, placas de video 315 → 218.
+-- Ahora, en procesadores, el grupo es el modelo exacto que prueba catalog_exact_offer_attributes
+-- (familia, modelo, sufijos, empaque, cooler y condición). En las fichas con ofertas de 24 h: 758
+-- identidades → 300 grupos. Sólo en esos grupos ('x:') la tarjeta lleva precios, disponibilidad y
+-- ofertas de TODO el grupo, sin repetir publicación: su ficha también los reúne, porque las claves
+-- canónicas de CPU quedaron unificadas (20261129020000) y mergeCanonicalDetailOffers las usa.
 --
--- La tarjeta lleva la ganadora de siempre (agrupada primero, luego la más reciente), con precio
--- mínimo/máximo, disponibilidad y ofertas de TODO el grupo, sin repetir una publicación. La rama sin
--- texto con rango de precio (catálogo actual) conserva una ficha por identidad.
+-- El resto conserva el contrato anterior: grupo = catalog_identity y la tarjeta muestra sólo las
+-- ofertas de la ganadora ("sin inventar ofertas de otro ID", paginated_catalog.sql). Las placas de
+-- video quedan afuera hasta que su ficha agrupe por la misma clave: muchas claves canónicas de GPU
+-- en la base son de antes y la tarjeta mostraría tiendas que la ficha no tiene.
+-- La rama sin texto con rango de precio (catálogo actual) conserva una ficha por identidad.
 --
 -- El grupo se calcula una vez por producto (las regex cuestan ~0,6 ms) y vive en
 -- catalog_product_groups, sincronizada por trigger como products_search_lookup: no reescribe
@@ -33,23 +36,13 @@ begin
   if to_regclass('public.catalog_product_groups') is not null then raise exception 'catalog_product_groups ya existe'; end if;
 end $guard$;
 
--- En placas de video, catalog_exact_offer_attributes no distingue algunas líneas que son otro SKU
--- ("Eagle OC" y "Eagle Max OC" quedaban juntas: 32 ofertas en una tarjeta). Esas palabras se suman
--- a la clave: separar de más deja el comportamiento anterior; unir de más mezcla productos.
--- Con ellas, las placas de video con ofertas de 24 h quedan en 218 grupos (eran 315 identidades).
 create function public.catalog_group_key(p_name text, p_category text)
 returns text language plpgsql immutable parallel safe set search_path=pg_catalog,public as $$
-declare attrs jsonb; extra text := '';
+declare attrs jsonb;
 begin
-  if p_category in ('procesadores','tarjetas-graficas') then
+  if p_category = 'procesadores' then
     attrs := public.catalog_exact_offer_attributes(p_name, p_category);
-    if attrs is not null then
-      if p_category = 'tarjetas-graficas' then
-        select coalesce(string_agg(v,'-' order by v),'') into extra from (select distinct x[1] v from regexp_matches(public.catalog_identity_text(p_name),
-          '\m(max|sff|lp|low profile|v2|v3|plus|pro|elite|master|xtreme|vision|mini|itx|twin|triple|ice|white|blanca|blanco|snow|oc|ultra|extreme|duo|x2|x3|lhr|rev\s*\d(\.\d)?)\M','g') x) a;
-      end if;
-      return 'x:'||md5(attrs::text||extra);
-    end if;
+    if attrs is not null then return 'x:'||md5(attrs::text); end if;
   end if;
   return 'i:'||public.catalog_identity_text(p_name);
 end $$;
@@ -172,7 +165,8 @@ begin
       current.available as comparable_available,current.observed_at,1 as identity_rank,
       current.lowest as g_current_lowest,current.lowest as g_any_lowest,current.highest as g_current_highest,current.highest as g_any_highest,
       current.average as g_current_average,current.average as g_any_average,current.available as g_available,
-      current.available as g_comparable_available,current.observed_at as g_observed_at,array[p.id] as member_ids
+      current.available as g_comparable_available,current.observed_at as g_observed_at,array[p.id] as member_ids,
+      'i:'||p.catalog_identity as catalog_group
     from recent_summaries summary
     join public.products_search_lookup p on p.id=summary.product_id
     left join public.products metadata on metadata.id=p.id and $6 in ('newest','relevance')
@@ -302,9 +296,14 @@ $current_seed$);
   execute candidate_sql || $catalog$
 , eligible as materialized (
         select * from (
-      select id,updated_at,last_scraped_at,catalog_name,coalesce(g_current_lowest,g_any_lowest) as lowest,
-        coalesce(g_current_highest,g_any_highest) as highest,coalesce(g_current_average,g_any_average) as average,
-        g_available as available,g_comparable_available as comparable_available,g_observed_at as observed_at,member_ids
+      select id,updated_at,last_scraped_at,catalog_name,
+        case when catalog_group like 'x:%' then coalesce(g_current_lowest,g_any_lowest) else lowest end as lowest,
+        case when catalog_group like 'x:%' then coalesce(g_current_highest,g_any_highest) else highest end as highest,
+        case when catalog_group like 'x:%' then coalesce(g_current_average,g_any_average) else average end as average,
+        case when catalog_group like 'x:%' then g_available else available end as available,
+        case when catalog_group like 'x:%' then g_comparable_available else comparable_available end as comparable_available,
+        case when catalog_group like 'x:%' then g_observed_at else observed_at end as observed_at,
+        case when catalog_group like 'x:%' then member_ids else array[id] end as member_ids
       from candidates where identity_rank=1
     ) grouped
     where (($4 is null and $5 is null) or comparable_available>0)

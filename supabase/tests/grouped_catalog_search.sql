@@ -34,13 +34,10 @@ begin
     into offers from jsonb_array_elements(page->'products') p where p->>'id' like 'grp-%';
   assert offers = array[2,1], format('Tarjetas con rango: %s', offers);
 
-  -- Placas de video: "Eagle Max OC" es otro SKU que "Eagle OC" aunque el chip y la VRAM coincidan.
-  assert public.catalog_group_key('Placa de Video Gigabyte GeForce RTX 5060 Ti 8GB Eagle OC','tarjetas-graficas')
-    = public.catalog_group_key('Placa de Video Gigabyte RTX 5060 Ti Eagle OC 8GB GDDR7','tarjetas-graficas'), 'Mismo SKU de placa';
-  assert public.catalog_group_key('Placa de Video Gigabyte GeForce RTX 5060 Ti 8GB Eagle OC','tarjetas-graficas')
-    <> public.catalog_group_key('Placa de Video Gigabyte GeForce RTX 5060 Ti 8GB Eagle Max OC','tarjetas-graficas'), 'Max es otro SKU';
-  -- Sin identidad exacta (falta la serie) no se agrupa por chip.
-  assert public.catalog_group_key('Placa de Video RTX 5060 8GB','tarjetas-graficas') like 'i:%', 'Sin prueba no hay grupo de modelo';
+  -- Fuera de procesadores el grupo sigue siendo la identidad (contrato de paginated_catalog.sql).
+  assert public.catalog_group_key('Placa de Video Gigabyte GeForce RTX 5060 Ti 8GB Eagle OC','tarjetas-graficas') like 'i:%', 'Placas: identidad';
+  -- Un procesador sin modelo probado tampoco se agrupa.
+  assert public.catalog_group_key('Procesador Intel Celeron','procesadores') like 'i:%', 'Sin prueba no hay grupo de modelo';
 
   -- Un cambio de nombre mueve la fila de grupo.
   update public.products set name='Procesador Intel Core i3 12100F Box' where id='grp-b';
