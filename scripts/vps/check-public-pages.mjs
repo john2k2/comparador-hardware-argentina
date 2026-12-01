@@ -21,6 +21,10 @@ const pages = ['/', '/juegos-digitales', '/guia/armar', '/comparativa/comparar',
 // archivos del propio dominio en 4xx/5xx se cuentan aparte, en `failed` (01/12/2026: falso positivo).
 const ignoredError = message => /Content Security Policy|Loading the image|Failed to load resource/i.test(message);
 const host = new URL(base).hostname.replace(/^www\./, '');
+// Diferencias de hidratación (React #418/#419/#422/#423/#425): React vuelve a renderizar en el
+// navegador y la página funciona. Pasan cuando el HTML de ISR tiene hasta una hora y una oferta cruza
+// la ventana de frescura (01/12/2026). Se informan como aviso, sin contar como falla ni avisar.
+const hydrationWarning = message => /Minified React error #(418|419|422|423|425)|Hydration failed|hydrat/i.test(message);
 
 const channel = process.env.CHECK_PAGES_CHANNEL === 'chromium' ? undefined : 'chrome';
 const browser = await chromium.launch({ ...(channel ? { channel } : {}), headless: true });
@@ -28,9 +32,10 @@ let failures = 0;
 
 async function check(path) {
   const page = await browser.newPage({ locale: 'es-AR' });
-  const errors = [], failed = [];
-  page.on('pageerror', error => errors.push(error.message.slice(0, 200)));
-  page.on('console', message => { if (message.type() === 'error' && !ignoredError(message.text())) errors.push(message.text().slice(0, 200)); });
+  const errors = [], failed = [], warnings = [];
+  const record = text => (hydrationWarning(text) ? warnings : errors).push(text.slice(0, 200));
+  page.on('pageerror', error => record(error.message));
+  page.on('console', message => { if (message.type() === 'error' && !ignoredError(message.text())) record(message.text()); });
   page.on('response', response => {
     const url = new URL(response.url());
     if (response.status() >= 400 && url.hostname.replace(/^www\./, '') === host) failed.push(`${response.status()} ${url.pathname.slice(0, 100)}`);
@@ -45,7 +50,8 @@ async function check(path) {
   }
   await page.close();
   return { path, ok: status === 200 && !failed.length && !errors.length, status,
-    failed: [...new Set(failed)].slice(0, 5), errors: [...new Set(errors)].slice(0, 3) };
+    failed: [...new Set(failed)].slice(0, 5), errors: [...new Set(errors)].slice(0, 3),
+    ...(warnings.length ? { warnings: [...new Set(warnings)].slice(0, 2) } : {}) };
 }
 
 for (const path of pages) {
