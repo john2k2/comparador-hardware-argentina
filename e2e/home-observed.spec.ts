@@ -22,10 +22,12 @@ const snapshot = {
 // Probar el mismo HTML y CSP del artefacto, con una respuesta API controlada.
 test.beforeEach(async ({ page, baseURL }) => {
   const document = JSON.parse(readFileSync('public/__public-documents/home.json', 'utf8'));
+  // Igual que el Worker: el nonce del render se cambia por uno nuevo.
+  const build = String(document.headers['x-content-security-policy-nonce']);
   const nonce = randomBytes(16).toString('hex');
   await page.route(baseURL + '/', route => route.fulfill({ status: 200,
-    headers: Object.fromEntries(Object.entries(document.headers).map(([key, value]) => [key, String(value).replaceAll('COMPARADOR_DOCUMENT_NONCE', nonce)])),
-    body: document.html.replaceAll('COMPARADOR_DOCUMENT_NONCE', nonce) }));
+    headers: Object.fromEntries(Object.entries(document.headers).map(([key, value]) => [key, String(value).replaceAll(build, nonce)])),
+    body: document.html.replaceAll(build, nonce) }));
 });
 
 for (const width of [1440, 390]) test(`portada conserva ofertas válidas y guía vigente a ${width}px`, async ({ page }, info) => {

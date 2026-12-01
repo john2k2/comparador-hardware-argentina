@@ -1,9 +1,16 @@
 // Caché breve de documentos públicos. Conserva fechas de precios, excluye
 // sesiones y regenera el nonce tanto en CSP como en HTML y datos de hidratación.
+//
+// Cada documento guarda el nonce aleatorio de su propio render y al servirlo se
+// cambia por uno nuevo. Hasta el 01/12/2026 se guardaba con un marcador fijo
+// público: un `<script nonce="…marcador…">` inyectado en el render (por ejemplo
+// desde datos de una tienda) quedaba habilitado al servir. Con el nonce del
+// render, un script inyectado no puede conocerlo: misma garantía que el nonce
+// por pedido. Ver docs/reports/cache-html-borde-2026-12-01.md.
 import { parseSearchState } from '@/lib/search/search-state';
 import { isCategoryCanonicalLanding } from '@/lib/search/search-seo';
 
-const PLACEHOLDER = 'COMPARADOR_DOCUMENT_NONCE';
+const RENDER_NONCE = /^[a-f0-9]{32}$/;
 const MAXIMUM_BYTES = 512_000;
 const LIFETIME_SECONDS = 60;
 type FetchHandler = (request: Request, env: DocumentCacheEnv, context: DocumentCacheContext) => Promise<Response>;
@@ -53,18 +60,21 @@ function defaultCache(): CacheStore | undefined {
 }
 
 export function freshDocument(html: string, source: Headers, render: string) {
-  const nonce = crypto.randomUUID().replace(/-/g, '');
   const headers = new Headers(source);
+  const previous = headers.get('x-content-security-policy-nonce');
   const policy = headers.get('content-security-policy');
-  if (!policy?.includes(`'nonce-${PLACEHOLDER}'`)) throw new Error('DOCUMENT_CACHE_INVALID_NONCE');
-  headers.set('Content-Security-Policy', policy.replaceAll(PLACEHOLDER, nonce));
+  // Un documento con el marcador fijo anterior o sin nonce propio vuelve al SSR.
+  if (!previous || !RENDER_NONCE.test(previous) || !policy?.includes(`'nonce-${previous}'`)) throw new Error('DOCUMENT_CACHE_INVALID_NONCE');
+  const nonce = crypto.randomUUID().replace(/-/g, '');
+  headers.set('Content-Security-Policy', policy.replaceAll(previous, nonce));
   headers.set('x-content-security-policy-nonce', nonce);
   // El navegador recibe siempre un nonce distinto. Sólo la caché interna
-  // comparte el documento neutro; nunca se comparte una autorización.
-  headers.set('Cache-Control', 'private, no-store');
+  // comparte el documento; nunca se comparte una autorización. Sin no-store:
+  // permite la caché de ida y vuelta (bfcache) al volver desde una tienda.
+  headers.set('Cache-Control', 'private, no-cache');
   headers.set('X-Comparador-Render', render);
   for (const name of ['content-length', 'content-encoding', 'etag', 'last-modified', 'age']) headers.delete(name);
-  return new Response(html.replaceAll(PLACEHOLDER, nonce), { status: 200, headers });
+  return new Response(html.replaceAll(previous, nonce), { status: 200, headers });
 }
 
 export function createPublicDocumentCache(next: FetchHandler, cacheFactory = defaultCache): FetchHandler {
@@ -116,13 +126,11 @@ export function createPublicDocumentCache(next: FetchHandler, cacheFactory = def
     if (response.status !== 200 || response.headers.has('set-cookie') || !response.headers.get('content-type')?.includes('text/html') || !nonce || !/^[a-f0-9]{32}$/.test(nonce) || !response.headers.get('content-security-policy')?.includes(`'nonce-${nonce}'`)) return response;
     const html = await response.clone().text();
     if (html.length > MAXIMUM_BYTES || /id=["']__next_error__|NEXT_REDIRECT|NEXT_HTTP_ERROR_FALLBACK/.test(html)) return response;
-    const neutral = html.replaceAll(nonce, PLACEHOLDER);
+    // Se guarda con el nonce de este render (no sale de la caché interna).
     const headers = new Headers(response.headers);
-    headers.set('Content-Security-Policy', headers.get('content-security-policy')!.replaceAll(nonce, PLACEHOLDER));
-    headers.set('x-content-security-policy-nonce', PLACEHOLDER);
     headers.set('Cache-Control', `public, max-age=${LIFETIME_SECONDS}`);
     for (const name of ['content-length', 'content-encoding', 'etag', 'last-modified', 'vary']) headers.delete(name);
-    context.waitUntil(cache.put(key, new Response(neutral, { status: 200, headers })).catch(() => undefined));
-    return freshDocument(neutral, headers, 'server');
+    context.waitUntil(cache.put(key, new Response(html, { status: 200, headers })).catch(() => undefined));
+    return freshDocument(html, headers, 'server');
   };
 }
