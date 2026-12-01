@@ -13,7 +13,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   check:
-    runs-on: ubuntu-latest
+    # Playwright 1.59 no soporta Ubuntu 26.04 (ubuntu-latest desde 12/2026): mismo runner que verify.yml.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
