@@ -111,8 +111,8 @@ test.describe('Static Pages', () => {
 
       // Links del footer (usar .first() por si hay duplicados)
       await expect(page.getByRole('link', { name: 'Acerca de' }).first()).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Politica de Privacidad' }).first()).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Terminos de Uso' }).first()).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Política de privacidad' }).first()).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Términos de uso' }).first()).toBeVisible();
       await expect(page.getByRole('link', { name: 'Contacto' }).first()).toBeVisible();
     }
   });

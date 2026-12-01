@@ -27,6 +27,8 @@ describe('buildSiteJsonLd', () => {
 
     expect(website['@type']).toBe('WebSite');
     expect(website.publisher).toEqual({ '@id': `${SITE_URL}#organization` });
+    expect(SITE_BRAND_SHORT).toBe('Comparador Hardware AR');
+    expect(website.alternateName).toBe(SITE_BRAND_SHORT);
   });
 
   it('evita publicar una plantilla de búsqueda como URL rastreable', () => {

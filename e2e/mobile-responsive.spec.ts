@@ -86,7 +86,7 @@ test.describe('Mobile Responsiveness', () => {
     test('links del footer clickeables en mobile', async ({ page }) => {
       await page.goto('/');
 
-      const footerLinks = ['Acerca de', 'Politica de Privacidad', 'Terminos de Uso', 'Contacto'];
+      const footerLinks = ['Acerca de', 'Política de privacidad', 'Términos de uso', 'Contacto'];
 
       for (const linkName of footerLinks) {
         const link = page.getByRole('link', { name: linkName });

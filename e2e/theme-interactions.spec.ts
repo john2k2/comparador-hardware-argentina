@@ -32,7 +32,7 @@ for (const theme of ['light', 'dark']) {
     await expect.poll(() => page.locator('html').evaluate(el => el.classList.contains('dark'))).toBe(theme === 'dark');
     await page.reload();
     await expect.poll(() => page.locator('html').evaluate(el => el.classList.contains('dark'))).toBe(theme === 'dark');
-    await page.getByRole('contentinfo').getByRole('link', { name: 'Politica de Privacidad', exact: true }).click();
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Política de privacidad', exact: true }).click();
     await expect.poll(() => page.locator('html').evaluate(el => el.classList.contains('dark'))).toBe(theme === 'dark');
     const palette = await page.locator('html').evaluate(el => {
       const styles = getComputedStyle(el);

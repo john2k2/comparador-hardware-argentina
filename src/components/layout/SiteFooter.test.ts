@@ -8,12 +8,12 @@ describe('SiteFooter', () => {
     const markup = renderToStaticMarkup(createElement(SiteFooter));
 
     expect(markup).not.toMatch(/<h2[\s>]/);
-    expect(markup).toContain('Comparador Hardware');
-    expect(markup).toContain('Categorias');
+    expect(markup).toContain('Comparador Hardware AR');
+    expect(markup).toContain('Categorías');
     expect(markup).toContain('Comparar');
     expect(markup).toContain('/comparativa/comparar');
     expect(markup).not.toContain('/tiendas');
-    expect(markup).toContain('Informacion');
+    expect(markup).toContain('Información');
     expect(markup.match(/href="\/acerca"/g)).toHaveLength(1);
     expect(markup).not.toContain('/indice-precios-hardware');
     expect(markup).toContain('max-w-[1440px]');

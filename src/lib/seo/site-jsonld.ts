@@ -33,6 +33,8 @@ export function buildSiteJsonLd() {
       '@id': `${SITE_URL}#website`,
       url: SITE_URL,
       name: SITE_NAME,
+      // Google toma el nombre del sitio de WebSite; la marca visible va como alternativa.
+      alternateName: SITE_BRAND_SHORT,
       publisher: { '@id': `${SITE_URL}#organization` },
     },
   ];
