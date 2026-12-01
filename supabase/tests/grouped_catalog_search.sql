@@ -1,4 +1,4 @@
--- Búsqueda agrupada por modelo exacto (20261129040000). No altera datos de producción.
+-- Búsqueda agrupada por modelo (procesadores, reactivada en 20261201040000). No altera datos de producción.
 begin;
 insert into public.products(id,name,model,category,last_scraped_at) values
  ('grp-a','Procesador Intel Core i3 12100F LGA1700','i3 12100F','procesadores',now()),

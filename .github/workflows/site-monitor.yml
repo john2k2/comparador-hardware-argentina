@@ -1,0 +1,33 @@
+name: Monitor del sitio
+# Revisa las páginas clave con Chromium y la selección de Eneba. Si algo falla, la corrida falla y
+# GitHub avisa por email ("Only notify for failed workflows"). Lo despacha el cron del Worker cada
+# 15 minutos (custom-worker.mjs); el cron de GitHub queda de respaldo porque descarta corridas.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */2 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: site-monitor
+  cancel-in-progress: false
+jobs:
+  check:
+    # Playwright 1.59 no soporta Ubuntu 26.04 (ubuntu-latest desde 12/2026): mismo runner que verify.yml.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Páginas públicas en Chromium
+        env:
+          CHECK_PAGES_CHANNEL: chromium
+        run: node scripts/vps/check-public-pages.mjs
+      - name: Selección de Eneba con precios vigentes
+        if: always()
+        run: node scripts/monitor/check-eneba-feed.mjs

@@ -36,6 +36,25 @@ for (const options of [{ enabled: false }, { state: 'connected' }, { state: 'nee
     assert.equal(output.result, h.first); assert.ok(!h.calls.includes('producer')); assert.equal(h.calls.filter(x => x === 'all').length, 1);
   });
 }
+test('clasifica como por vencer dentro del margen pedido', () => {
+  const now = Date.parse('2026-12-01T12:00:00Z'), window = 75 * 60_000;
+  const cache = expires_at => ({ data: { expires_at, payload: { status: 'ready' } }, error: null });
+  assert.equal(classifyEnebaCache(cache('2026-12-01T13:00:00Z'), now, window), 'expiring');
+  assert.equal(classifyEnebaCache(cache('2026-12-01T13:30:00Z'), now, window), 'current');
+  assert.equal(classifyEnebaCache(cache('2026-12-01T13:00:00Z'), now), 'current');
+});
+test('renueva antes de vencer aunque la lectura Eneba esté bien', async () => {
+  const h = harness({ state: 'connected', cache: 'expiring' }); const output = await collectMeasurementsWithRecovery('eneba', h.dependencies);
+  assert.deepEqual(h.calls, ['eneba', 'inspect', 'producer', 'eneba']);
+  assert.equal(output.result, h.second); assert.equal(output.recovery, 'refreshed-early');
+});
+test('una renovación anticipada fallida no convierte en error una lectura correcta', async () => {
+  const h = harness({ state: 'connected', cache: 'expiring', producerError: true });
+  const output = await collectMeasurementsWithRecovery('all', h.dependencies);
+  assert.equal(output.result, h.first); assert.equal(output.recovery, 'early-refresh-failed');
+  assert.equal(measurementCollectionOutcome(output.result, 'all').exitCode, 0);
+  assert.doesNotMatch(JSON.stringify(output), /PRIVATE_CREDENTIAL/);
+});
 test('otras fuentes no disparan lectura ni renovación Eneba aunque historial diga error', async () => {
   const h = harness(); await collectMeasurementsWithRecovery('ga4', h.dependencies); assert.deepEqual(h.calls, ['ga4']);
 });

@@ -1,5 +1,5 @@
 import handler from './.open-next/worker.js';
-import { observeCatalogSchedule, observeHomeSnapshotSchedule } from './src/lib/catalog/scheduler.ts';
+import { observeCatalogSchedule, observeHomeSnapshotSchedule, observeSiteMonitorSchedule } from './src/lib/catalog/scheduler.ts';
 import { createScanGuard } from './src/lib/server/scan-guard.ts';
 import { createPublicDocumentCache } from './src/lib/server/public-document-cache.ts';
 import { handleMeasurementEdgeRead } from './src/lib/measurement/edge-read.ts';
@@ -8,6 +8,7 @@ import { handleAuthSessionEdge } from './src/lib/server/auth-session-edge.ts';
 
 // Conservar el transporte nativo: Next adapta el global durante peticiones HTTP.
 const scheduledFetch = globalThis.fetch.bind(globalThis);
+const SITE_MONITOR_CRON = '*/15 * * * *';
 const publicFetch = createPublicDocumentCache((request, env, context) => handler.fetch(request, env, context));
 
 const worker = {
@@ -20,7 +21,12 @@ const worker = {
     const measurement = await handleMeasurementEdgeRead(request, env, scheduledFetch);
     return measurement ?? publicFetch(request, env, context);
   }),
-  async scheduled(_event, env) {
+  async scheduled(event, env) {
+    // Cada 15 minutos sólo el monitor del sitio (wrangler.jsonc); el resto corre a la hora y 11.
+    if (event?.cron === SITE_MONITOR_CRON) {
+      await observeSiteMonitorSchedule(env, scheduledFetch);
+      return;
+    }
     // Independientes: una falla del catálogo no impide refrescar Eneba y la portada, ni al revés.
     const results = await Promise.allSettled([
       observeCatalogSchedule(env, scheduledFetch),
