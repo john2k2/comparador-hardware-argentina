@@ -1,12 +1,30 @@
 import type { Product } from '@/lib/types';
 import type { ProductSort } from '@/lib/persistence/product-read-types';
 import { computeCurrentStorePriceStats } from '@/lib/price-utils';
+import { isCatalogOfferFresh } from '@/lib/price-freshness';
+import { getRecentProductOffers } from '@/lib/product/product-page-metadata';
 import { buildIdentityEvidence, hasExplicitIdentityConflict } from '@/lib/quality/offer-identity';
 
 export type IdentityPageOptions = { minPrice?: number; maxPrice?: number; sortBy?: ProductSort };
 
-/** Corrige resúmenes antiguos sólo ante una contradicción explícita de identidad.
- * Conserva las observaciones originales y el conteo SQL del llamador.
+/** El mínimo SQL sale de una oferta actual con stock que la tarjeta no acepta como la misma pieza.
+ * Pasa en la búsqueda agrupada por modelo: SQL compara cada oferta con el nombre de su propia fila y
+ * TypeScript con el de la ganadora del grupo. Una oferta vencida no cuenta acá: esa diferencia la
+ * resuelve quien llama (relee la base o rechaza la página), como antes.
+ */
+function hasIdentityPriceGap(product: Product): boolean {
+  const currentWithStock = product.prices.some((offer) => offer.price === product.lowestPrice
+    && (offer.stock === 'in-stock' || offer.stock === 'low-stock') && isCatalogOfferFresh(offer.lastUpdated));
+  if (!currentWithStock) return false;
+  const comparable = getRecentProductOffers(product).map((offer) => offer.price);
+  return !comparable.length || Math.min(...comparable) !== product.lowestPrice;
+}
+
+/** Corrige resúmenes que no coinciden con las ofertas que la tarjeta acepta como la misma pieza:
+ * contradicciones explícitas de identidad (resúmenes antiguos) y, desde la búsqueda agrupada por
+ * modelo, mínimos de otra fila del grupo. Sin esta corrección hasCurrentSearchPagePrices fallaba y la
+ * página de búsqueda terminaba en error (01/12/2026). Conserva las observaciones originales y el
+ * conteo SQL del llamador.
  */
 export function guardIdentityPage(products: Product[], options: IdentityPageOptions = {}) {
   let identityExcludedOnPage = 0;
@@ -18,7 +36,7 @@ export function guardIdentityPage(products: Product[], options: IdentityPageOpti
         offer.sourceIdentity?.title ?? offer.identityReview?.sourceIdentity?.title);
       return evidence !== null && hasExplicitIdentityConflict(evidence);
     });
-    if (!conflict) { guarded.push(product); continue; }
+    if (!conflict && !hasIdentityPriceGap(product)) { guarded.push(product); continue; }
     changed = true;
     const stats = computeCurrentStorePriceStats(product.prices, product);
     if (!stats.comparablePrices.length

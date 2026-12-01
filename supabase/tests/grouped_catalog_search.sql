@@ -11,39 +11,20 @@ insert into public.product_prices(product_id,store_id,url,price,stock,last_updat
  ('grp-box','mexx','https://www.mexx.com.ar/producto/grp-box',160000,'in-stock',now()),
  ('grp-other','mexx','https://www.mexx.com.ar/producto/grp-other',200000,'in-stock',now());
 do $$
-declare page jsonb; card jsonb; offers int[];
+declare page jsonb; offers int[];
 begin
+  -- Búsqueda agrupada pausada (20261201020000): cada fila es su propio grupo, como antes del 30/11.
   assert (select catalog_group from public.catalog_product_groups where id='grp-a')
-    = (select catalog_group from public.catalog_product_groups where id='grp-b'), 'Mismo modelo exacto, mismo grupo';
-  assert (select catalog_group from public.catalog_product_groups where id='grp-a')
-    <> (select catalog_group from public.catalog_product_groups where id='grp-box'), 'Box es otra variante';
-
+    <> (select catalog_group from public.catalog_product_groups where id='grp-b'), 'Pausada: filas separadas';
+  assert public.catalog_group_key('Procesador Intel Core i3 12100F LGA1700','procesadores') like 'i:%', 'Procesadores: identidad';
   page := public.search_catalog_page('i3 12100f',null,'{}',null,null,'relevance',1,24);
-  select array_agg(jsonb_array_length(p->'product_prices') order by jsonb_array_length(p->'product_prices') desc)
+  select array_agg(jsonb_array_length(p->'product_prices') order by p->>'id')
     into offers from jsonb_array_elements(page->'products') p where p->>'id' like 'grp-%';
-  -- grp-a y grp-b forman una tarjeta con ambas tiendas; grp-box queda aparte; el i5 no coincide.
-  assert offers = array[2,1], format('Tarjetas: %s', offers);
-  select p into card from jsonb_array_elements(page->'products') p where p->>'id' like 'grp-%' and jsonb_array_length(p->'product_prices')=2;
-  assert card->>'id' = 'grp-a', format('Ganadora: %s', card->>'id');
-  assert (card->>'lowest_price')::numeric = 140000 and (card->>'highest_price')::numeric = 150000,
-    format('Precios del grupo: %s-%s', card->>'lowest_price', card->>'highest_price');
-
-  -- El rango de precio siembra el grupo completo.
-  page := public.search_catalog_page('i3 12100f',null,'{}',100000,null,'price-asc',1,24);
-  select array_agg(jsonb_array_length(p->'product_prices') order by jsonb_array_length(p->'product_prices') desc)
-    into offers from jsonb_array_elements(page->'products') p where p->>'id' like 'grp-%';
-  assert offers = array[2,1], format('Tarjetas con rango: %s', offers);
-
-  -- Placas de video: agrupación revertida (20261201010000), siguen por identidad.
-  assert public.catalog_group_key('Placa de Video Gigabyte GeForce RTX 5060 Ti 8GB Eagle OC','tarjetas-graficas') like 'i:%', 'Placas: identidad';
-  -- Otras categorías siguen agrupando por identidad (contrato de paginated_catalog.sql).
-  assert public.catalog_group_key('Mouse Logitech G502 Hero','perifericos') like 'i:%', 'Periféricos: identidad';
-  -- Un procesador sin modelo probado tampoco se agrupa.
-  assert public.catalog_group_key('Procesador Intel Celeron','procesadores') like 'i:%', 'Sin prueba no hay grupo de modelo';
-
-  -- Un cambio de nombre mueve la fila de grupo.
+  -- Cada tarjeta muestra sólo sus propias ofertas (contrato de paginated_catalog.sql).
+  assert offers = array[1,1,1], format('Tarjetas: %s', offers);
+  -- El trigger mantiene la tabla al renombrar.
   update public.products set name='Procesador Intel Core i3 12100F Box' where id='grp-b';
   assert (select catalog_group from public.catalog_product_groups where id='grp-b')
-    = (select catalog_group from public.catalog_product_groups where id='grp-box'), 'El trigger recalcula el grupo';
+    = 'i:'||public.catalog_identity_text('Procesador Intel Core i3 12100F Box'), 'El trigger recalcula el grupo';
 end $$;
 rollback;
