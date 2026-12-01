@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { SITE_NAME, SITE_URL } from '@/lib/site-config';
 
 // URL versionada para que las redes distingan la portada social renovada.
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image-2026-09-27.png`;
+// 01/12/2026: misma imagen en JPEG (99 KB contra 724 KB del PNG); WhatsApp
+// suele omitir la vista previa con imágenes de más de ~300 KB.
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image-2026-12-01.jpg`;
 
 export const HOME_PAGE_TITLE = 'Comparador Hardware Argentina: precios de PC';
 export const HOME_PAGE_DESCRIPTION = 'Compará componentes de PC entre tiendas argentinas: precios, stock y enlaces de procesadores, placas de video, RAM y SSD. No vendemos hardware.';
