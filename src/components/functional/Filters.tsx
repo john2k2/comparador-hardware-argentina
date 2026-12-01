@@ -95,9 +95,10 @@ export function Filters({
   ];
 
   return (
-    <div className={cn('space-y-4', className)}>
+    <div className={cn(isOpen ? 'space-y-4' : 'lg:space-y-4', className)}>
       {/* Header de filtros */}
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b-4 border-muted pb-3">
+      {/* Plegado en celular, la raya inferior separaba la fila de un panel que no se ve. */}
+      <div className={cn('flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-muted', isOpen ? 'border-b-4 pb-3' : 'lg:border-b-4 lg:pb-3')}>
         <div className="flex shrink-0 items-center gap-2">
           <Filter className="h-4 w-4 text-foreground" />
           <h2 className="font-mono! text-sm font-bold uppercase text-foreground whitespace-nowrap">

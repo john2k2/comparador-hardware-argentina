@@ -75,7 +75,7 @@ export function SearchPageView({
         <h1 className="sr-only">{pageHeading}</h1>
       )}
 
-      <div className="flex flex-col md:flex-row gap-6 mb-8 items-center">
+      <div className="flex flex-col md:flex-row gap-6 mb-4 sm:mb-8 items-center">
         <div className="w-full">
           <SearchBar
             key={searchQuery}
@@ -88,8 +88,8 @@ export function SearchPageView({
         </div>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-8">
-        <aside className="lg:w-72 flex-shrink-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin lg:pr-2 pb-4 flex flex-col gap-5 lg:gap-8 order-1">
+      <div className="flex flex-col lg:flex-row gap-4 lg:gap-8">
+        <aside className="lg:w-72 flex-shrink-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin lg:pr-2 lg:pb-4 flex flex-col gap-5 lg:gap-8 order-1">
           <FiltersPanel filters={filters} stores={availableStores} onChange={onFiltersChange} />
         </aside>
 
@@ -197,7 +197,7 @@ export function SearchPageView({
 
 function FiltersPanel({ filters, stores, onChange }: { filters: ReturnType<typeof toSearchFilters>; stores: typeof defaultStores; onChange: (f: Partial<SearchFilters>) => void }) {
   return (
-    <div className="bg-card border-4 border-border p-4 flex-shrink-0 min-w-0">
+    <div className="bg-card border-4 border-border p-3 lg:p-4 flex-shrink-0 min-w-0">
       <Filters filters={filters} onChange={onChange} categories={categories} stores={stores} />
     </div>
   );
@@ -205,9 +205,9 @@ function FiltersPanel({ filters, stores, onChange }: { filters: ReturnType<typeo
 
 function SearchHeader({ totalResults, searchQuery, isBusy, emptyCurrentSearch }: { totalResults: number; searchQuery: string; isBusy: boolean; emptyCurrentSearch: boolean }) {
   return (
-    <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="mb-3 sm:mb-6 flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
       <div className="bg-primary text-primary-foreground p-2 inline-block border-2 border-border">
-        <p className="text-[12px] uppercase font-bold" aria-live="polite">{isBusy ? 'BUSCANDO...' : emptyCurrentSearch ? 'OFERTAS RECIENTES: 0' : `RESULTADOS: ${totalResults} ITEMS`}</p>
+        <p className="text-[12px] uppercase font-bold" aria-live="polite">{isBusy ? 'BUSCANDO...' : emptyCurrentSearch ? 'OFERTAS RECIENTES: 0' : `${totalResults} ${totalResults === 1 ? 'RESULTADO' : 'RESULTADOS'}`}</p>
       </div>
       {searchQuery && (
         <div className="min-w-0 text-[12px] uppercase font-bold text-foreground/80 break-words">
