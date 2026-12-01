@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseRoutes, matchRoutes } from 'miniflare';
 import { readFileSync } from 'node:fs';
-import { createMacCatalogProxy, MAC_ORIGIN, LEGACY_ORIGIN, routeKind } from './mac-catalog-proxy.mjs';
+import { createMacCatalogProxy, MAC_ORIGIN, LEGACY_ORIGIN, routeKind, DOCUMENT_FRESH_MS, DOCUMENT_STALE_MS } from './mac-catalog-proxy.mjs';
 
 const secret = 'origin-'.repeat(8), pilotSecret = 'pilot-'.repeat(8), host = 'catalog-proof.example.workers.dev';
 const assets = { fetch: async () => new Response('static-from-cloudflare', { headers: { 'Cache-Control': 'public,max-age=31536000,immutable' } }) };
@@ -343,4 +343,136 @@ test('timeout compartido limita origen+fallback a15s y responde503 sin datos alt
   try { assert.equal((await proxy.fetch(request(), production)).status, 503); } finally { clearTimeout(keepAlive); }
   assert.equal(calls, 1); assert.equal(requestedTimeout, 1);
   assert.throws(() => createMacCatalogProxy({ timeoutMs: 15001 }), /TIMEOUT_CONFIGURATION/);
+});
+
+// Caché de documentos públicos (01/12/2026).
+const renderNonce = 'ab'.repeat(16);
+const page = (extra = '') => `<html><script nonce="${renderNonce}">self.__next_f.push([1,"{\\"nonce\\":\\"${renderNonce}\\"}"])</script>${extra}<p>Precio observado 2026-12-01T12:00:00Z</p></html>`;
+const documentHeaders = { 'Content-Type': 'text/html; charset=utf-8', 'x-content-security-policy-nonce': renderNonce,
+  'Content-Security-Policy': `script-src 'self' 'nonce-${renderNonce}'; script-src-elem 'self' 'nonce-${renderNonce}'`,
+  Vary: 'rsc, next-router-state-tree', 'Cache-Control': 'private, no-cache, no-store, max-age=0, must-revalidate' };
+const documentResponse = ({ body = page(), headers = {}, status = 200 } = {}) => new Response(body, { status, headers: { ...documentHeaders, ...headers } });
+function cacheSetup(responder = () => documentResponse()) {
+  const store = new Map(), calls = [], pending = [];
+  let now = Date.parse('2026-12-01T12:00:00Z');
+  const cache = { match: async req => store.get(req.url)?.clone(), put: async (req, res) => { store.set(req.url, res.clone()); } };
+  const proxy = createMacCatalogProxy({ fetch: async req => { calls.push(req); return responder(req); }, clock: () => now, cacheFactory: () => cache });
+  return { proxy, calls, store, env: { ...production, CF_VERSION_METADATA: { id: 'version-one' } }, context: { waitUntil: promise => pending.push(promise) },
+    finish: () => Promise.all(pending.splice(0)), advance: ms => { now += ms; }, cache };
+}
+
+test('documento público: la segunda visita sale del borde con nonce nuevo en CSP, script y datos', async () => {
+  const s = cacheSetup();
+  const first = await s.proxy.fetch(request('/product/cg-21565'), s.env, s.context);
+  assert.equal(first.headers.get('x-comparador-render'), 'catalog-origin');
+  assert.equal(first.headers.get('cache-control'), 'private, no-cache'); assert.equal(first.headers.get('cloudflare-cdn-cache-control'), 'no-store');
+  assert.match(await first.text(), /2026-12-01T12:00:00Z/);
+  await s.finish();
+  const second = await s.proxy.fetch(request('/product/cg-21565'), s.env, s.context);
+  const third = await s.proxy.fetch(request('/product/cg-21565'), s.env, s.context);
+  assert.equal(s.calls.length, 1);
+  assert.equal(second.headers.get('x-comparador-render'), 'catalog-cache');
+  const nonce = second.headers.get('x-content-security-policy-nonce');
+  assert.match(nonce, /^[a-f0-9]{32}$/); assert.notEqual(nonce, renderNonce); assert.notEqual(nonce, third.headers.get('x-content-security-policy-nonce'));
+  assert.equal(second.headers.get('content-security-policy'), `script-src 'self' 'nonce-${nonce}'; script-src-elem 'self' 'nonce-${nonce}'`);
+  const body = await second.text();
+  assert.ok(body.includes(`<script nonce="${nonce}">`)); assert.ok(body.includes(`\\"nonce\\":\\"${nonce}\\"`));
+  assert.ok(!body.includes(renderNonce)); assert.match(body, /2026-12-01T12:00:00Z/);
+  assert.equal(second.headers.get('vary'), 'rsc, next-router-state-tree');
+  assert.equal(second.headers.get('cache-control'), 'private, no-cache'); assert.equal(second.headers.get('cdn-cache-control'), 'no-store');
+  assert.equal(second.headers.get('x-comparador-cached-at'), null);
+  // La copia interna conserva el nonce del render y vive 5 minutos en la caché del borde.
+  const [[key, stored]] = [...s.store];
+  assert.ok(key.startsWith('https://www.comparador-hardware.com.ar/__catalog-document-cache/version-one/product/cg-21565'));
+  assert.equal(stored.headers.get('x-content-security-policy-nonce'), renderNonce);
+  assert.equal(stored.headers.get('cache-control'), `public, max-age=${(DOCUMENT_FRESH_MS + DOCUMENT_STALE_MS) / 1000}`);
+  assert.equal(stored.headers.get('vary'), null); assert.equal(stored.headers.get('x-comparador-origin-token'), null);
+});
+
+test('un script inyectado en el render no recibe el nonce de la respuesta cacheada', async () => {
+  // Marcador fijo de la caché anterior y un nonce adivinado: ninguno es el del render.
+  const injected = `<script nonce="COMPARADOR_DOCUMENT_NONCE">steal()</script><script nonce="${'cd'.repeat(16)}">steal()</script>`;
+  const s = cacheSetup(() => documentResponse({ body: page(`<p>${injected}</p>`) }));
+  await s.proxy.fetch(request('/search?q=' + encodeURIComponent('<script>')), s.env, s.context); await s.finish();
+  const cached = await s.proxy.fetch(request('/search?q=' + encodeURIComponent('<script>')), s.env, s.context);
+  const nonce = cached.headers.get('x-content-security-policy-nonce'), body = await cached.text();
+  assert.equal(cached.headers.get('x-comparador-render'), 'catalog-cache');
+  assert.ok(body.includes(injected)); assert.equal(body.split(`nonce="${nonce}"`).length - 1, 1);
+});
+
+test('cookies de Analytics y de Cloudflare no impiden compartir el documento', async () => {
+  const s = cacheSetup(), headers = { cookie: '_ga=GA1.2.3; _ga_ABC123=GS1.1; cf_clearance=x; __cf_bm=y; _cfuvid=z' };
+  await s.proxy.fetch(request('/guia/pc-gamer-1-millon', { headers }), s.env, s.context); await s.finish();
+  const cached = await s.proxy.fetch(request('/guia/pc-gamer-1-millon', { headers }), s.env, s.context);
+  assert.equal(cached.headers.get('x-comparador-render'), 'catalog-cache'); assert.equal(s.calls.length, 1);
+});
+
+test('no se comparte con sesión, navegación interna, APIs, sitemaps ni rutas no canónicas', async () => {
+  const cases = [['/product/cg-1', { cookie: 'sb-abc-auth-token=private' }], ['/product/cg-1', { cookie: '_ga=x; comparador_admin_session=private' }],
+    ['/product/cg-1', { cookie: 'invalid' }], ['/product/cg-1', { authorization: 'Bearer user' }], ['/product/cg-1', { rsc: '1' }],
+    ['/product/cg-1', { 'next-router-prefetch': '1' }], ['/product/cg-1', { range: 'bytes=0-10' }], ['/product/cg-1?_rsc=abc', {}],
+    ['/product/cg-1/', {}], ['/search?q=' + 'x'.repeat(1100), {}], ['/api/search?q=ram', {}], ['/api/products?id=1', {}], ['/sitemap-index.xml', {}]];
+  for (const [path, headers] of cases) {
+    const s = cacheSetup();
+    const first = await s.proxy.fetch(request(path, { headers }), s.env, s.context); await s.finish();
+    await s.proxy.fetch(request(path, { headers }), s.env, s.context); await s.finish();
+    assert.equal(s.calls.length, 2, path); assert.equal(s.store.size, 0, path);
+    assert.equal(first.headers.get('cache-control'), 'no-store', path); assert.equal(first.headers.get('x-comparador-render'), null, path);
+  }
+});
+
+test('no guarda cookies, errores, redirecciones ni respuestas sin nonce de render válido', async () => {
+  const responses = [() => documentResponse({ headers: { 'Set-Cookie': 'session=private' } }), () => documentResponse({ status: 404 }),
+    () => documentResponse({ headers: { 'Content-Type': 'application/json' } }), () => documentResponse({ headers: { 'x-content-security-policy-nonce': 'fixed123' } }),
+    () => documentResponse({ headers: { 'Content-Security-Policy': "script-src 'self'" } }), () => documentResponse({ status: 308, headers: { Location: '/search?q=ram' } }),
+    () => documentResponse({ body: page('<script>self.__next_f.push([1,"{\\"digest\\":\\"123\\"}"])</script>') }),
+    () => documentResponse({ body: `<html id="__next_error__"><script nonce="${renderNonce}"></script></html>` }),
+    () => documentResponse({ body: '<html>sin scripts firmados</html>' })];
+  for (const responder of responses) {
+    const s = cacheSetup(responder);
+    await s.proxy.fetch(request('/comparar/placas-de-video'), s.env, s.context); await s.finish();
+    await s.proxy.fetch(request('/comparar/placas-de-video'), s.env, s.context); await s.finish();
+    assert.equal(s.calls.length, 2); assert.equal(s.store.size, 0);
+  }
+});
+
+test('HEAD no guarda; con copia vigente responde sin cuerpo; sin waitUntil no guarda', async () => {
+  const s = cacheSetup();
+  await s.proxy.fetch(request('/product/cg-1', { method: 'HEAD' }), s.env, s.context); await s.finish();
+  assert.equal(s.calls[0].method, 'HEAD'); assert.equal(s.store.size, 0);
+  await s.proxy.fetch(request('/product/cg-1'), s.env); assert.equal(s.store.size, 0);
+  await s.proxy.fetch(request('/product/cg-1'), s.env, s.context); await s.finish();
+  const head = await s.proxy.fetch(request('/product/cg-1', { method: 'HEAD' }), s.env, s.context);
+  assert.equal(head.headers.get('x-comparador-render'), 'catalog-cache'); assert.equal(await head.text(), '');
+  assert.match(head.headers.get('content-security-policy'), new RegExp(`'nonce-${head.headers.get('x-content-security-policy-nonce')}'`));
+  assert.equal(s.calls.length, 3);
+});
+
+test('vencido: se entrega hasta 5 minutos mientras un único render lo renueva', async () => {
+  let edition = 'primera';
+  const s = cacheSetup(() => documentResponse({ body: page(`<p>${edition}</p>`) }));
+  await s.proxy.fetch(request('/comparar/placas-de-video', { headers: { cookie: '_ga=GA1' } }), s.env, s.context); await s.finish();
+  s.advance(DOCUMENT_FRESH_MS + 1000); edition = 'segunda';
+  const stale = await Promise.all([1, 2].map(() => s.proxy.fetch(request('/comparar/placas-de-video', { headers: { cookie: '_ga=GA1' } }), s.env, s.context)));
+  for (const response of stale) { assert.equal(response.headers.get('x-comparador-render'), 'catalog-stale'); assert.match(await response.text(), /primera/); }
+  await s.finish();
+  assert.equal(s.calls.length, 2); assert.equal(s.calls[1].method, 'GET'); assert.equal(s.calls[1].headers.get('cookie'), null);
+  assert.equal(s.calls[1].headers.get('x-comparador-origin-token'), secret);
+  const fresh = await s.proxy.fetch(request('/comparar/placas-de-video'), s.env, s.context);
+  assert.equal(fresh.headers.get('x-comparador-render'), 'catalog-cache'); assert.match(await fresh.text(), /segunda/);
+  s.advance(DOCUMENT_FRESH_MS + DOCUMENT_STALE_MS);
+  const expired = await s.proxy.fetch(request('/comparar/placas-de-video'), s.env, s.context);
+  assert.equal(expired.headers.get('x-comparador-render'), 'catalog-origin'); assert.equal(s.calls.length, 3);
+});
+
+test('otra versión del Worker, sin versión o con la caché caída va al VPS', async () => {
+  const s = cacheSetup();
+  await s.proxy.fetch(request('/product/cg-1'), s.env, s.context); await s.finish();
+  const other = await s.proxy.fetch(request('/product/cg-1'), { ...s.env, CF_VERSION_METADATA: { id: 'version-two' } }, s.context); await s.finish();
+  assert.equal(other.headers.get('x-comparador-render'), 'catalog-origin');
+  const none = await s.proxy.fetch(request('/product/cg-1'), production, s.context);
+  assert.equal(none.headers.get('cache-control'), 'no-store'); assert.equal(s.calls.length, 3);
+  s.cache.match = async () => { throw Error('cache unavailable'); };
+  const broken = await s.proxy.fetch(request('/product/cg-1'), s.env, s.context); await s.finish();
+  assert.equal(broken.status, 200); assert.equal(s.calls.length, 4);
 });

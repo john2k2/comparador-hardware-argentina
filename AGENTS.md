@@ -184,6 +184,7 @@ Tablas de usuario (`user_profiles`, `user_favorites`, `price_alerts`) tienen Row
 ### Búsqueda, fichas y guías (VPS + Worker del catálogo)
 - `/search`, `/product/*`, `/comparar/*`, algunas guías, sus APIs y **`/_next/static/*`** los sirve el Worker `comparador-catalogo-mac` (`wrangler.vps-catalog.jsonc`) contra el contenedor `comparador-catalog-web` del VPS. El Worker sirve los estáticos desde su copia `tmp/vps-cloudflare-assets` (sólo en esta PC, fuera de Git).
 - **Desplegar sólo con `scripts/vps/deploy-catalog-web.sh`**: build en el VPS, suma de estáticos sin borrar los viejos, Worker, candidata validada, cambio del contenedor y Chrome real (`scripts/vps/check-public-pages.mjs`), con vuelta atrás. Cambiar sólo el contenedor dejó el 28/11/2026 los chunks en 404 y las páginas sin parte interactiva ~1,5 h.
+- **Caché de documentos en el borde** (`mac-catalog-proxy.mjs`, desde el 01/12/2026): fichas, búsqueda, comparaciones y guías anónimas se guardan en la Cache API 60 s frescas más hasta 4 min vencidas con un único render en segundo plano (`X-Comparador-Render`: `catalog-origin`, `catalog-cache`, `catalog-stale`). La clave usa la versión del Worker. Se guarda el HTML con el nonce de su render y cada respuesta lo cambia por uno nuevo; el Worker principal (`public-document-cache.ts`) hace lo mismo. Nunca usar un marcador fijo ni hashes: ver `docs/reports/cache-html-borde-2026-12-01.md`.
 
 ### Juegos de Eneba
 - La selección (`src/lib/eneba/pilot.ts`) se muestra sólo con una revisión de activación de hasta 7 días. `.github/workflows/eneba-review.yml` la renueva cada 3 días con `scripts/eneba/review-activation.mjs --write` (Chrome real: título y Argentina en «List of allowed countries»). Si un juego falla, el workflow falla y la fecha no se renueva.
@@ -240,7 +241,7 @@ Ver `.env.example` para listado completo.
 - Endpoints `/api/admin/*` validan auth por cookie o bearer token.
 - RLS activo en tablas de usuario.
 - Rate limiting en memoria (server-side) para API de búsqueda.
-- `nonce` de CSP inyectado en scripts inline (`layout.tsx`).
+- `nonce` de CSP inyectado en scripts inline (`layout.tsx`). Las cachés de los Workers renuevan el nonce del render en cada respuesta; `script-src` no se afloja para cachear.
 - Headers de seguridad en `next.config.ts` (HSTS, CSP, etc.).
 
 ## Notas operativas

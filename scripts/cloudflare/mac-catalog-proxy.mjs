@@ -70,7 +70,12 @@ export function allowedLocation(location) {
     return url.protocol === 'https:' && !url.username && !url.password && !url.port && publicHosts.has(url.hostname);
   } catch { return false; }
 }
-function wrapResponse(upstream, kind, method) {
+// Documento público: sin no-store para que el navegador pueda guardarlo en la caché de ida y vuelta
+// (bfcache) al volver desde una tienda. Cloudflare sigue sin guardar respuestas con nonce.
+function publicDocumentHeaders(headers) {
+  headers.set('cache-control', 'private, no-cache'); headers.set('CDN-Cache-Control', 'no-store'); headers.set('Cloudflare-CDN-Cache-Control', 'no-store');
+}
+function wrapResponse(upstream, kind, method, { body = upstream.body, render } = {}) {
   const headers = new Headers(upstream.headers), location = headers.get('location');
   if (location !== null && !allowedLocation(location)) {
     void upstream.body?.cancel().catch(() => {}); return failure(503, 'catalog_redirect_unavailable');
@@ -78,17 +83,83 @@ function wrapResponse(upstream, kind, method) {
   // Secretos de transporte nunca son headers de respuesta al visitante.
   headers.delete(originHeader); headers.delete(pilotHeader);
   const cacheableStatic = kind === 'static' && [200, 206, 304].includes(upstream.status) && headers.has('cache-control');
-  if (!cacheableStatic) {
+  if (render) { publicDocumentHeaders(headers); headers.set('x-comparador-render', render); }
+  else if (!cacheableStatic) {
     headers.set('cache-control', 'no-store'); headers.set('CDN-Cache-Control', 'no-store'); headers.set('Cloudflare-CDN-Cache-Control', 'no-store');
   }
-  if (method === 'HEAD') void upstream.body?.cancel().catch(() => {});
-  return new Response(method === 'HEAD' ? null : upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
+  if (method === 'HEAD') void body?.cancel().catch(() => {});
+  return new Response(method === 'HEAD' ? null : body, { status: upstream.status, statusText: upstream.statusText, headers });
 }
 
+// Caché de documentos públicos en el borde (01/12/2026). Fichas, búsqueda, comparaciones y guías se
+// renderizaban en el VPS en cada visita: 0,2–0,8 s de servidor sobre ~0,11 s de red, medido desde
+// Cloudflare GRU. El VPS firma cada render con un nonce aleatorio (src/proxy.ts); acá se guarda ese
+// HTML con su propio nonce y, al servir, se cambia en el CSP y en todo el HTML (incluidos los datos
+// de hidratación) por uno nuevo por respuesta. Un script inyectado durante el render no pudo conocer
+// ese nonce, así que nunca queda habilitado: la misma garantía que el nonce por pedido. No usar un
+// marcador fijo: cualquiera que lo lea en el repositorio podría escribirlo dentro de una página.
+// Hashes no sirven: Cloudflare agrega en el borde su propio script inline y le copia el nonce.
+export const DOCUMENT_FRESH_MS = 60_000, DOCUMENT_STALE_MS = 240_000;
+const DOCUMENT_MAX_CHARS = 1_000_000, DOCUMENT_CACHE_PREFIX = '/__catalog-document-cache/';
+// Cookies que no cambian el HTML. Cualquier otra (sesión, una preferencia nueva) va directo al VPS.
+const publicCookie = /^(?:_ga(?:_[A-Za-z0-9_]{1,64})?|_gid|_gat(?:_[A-Za-z0-9_]{1,64})?|cf_clearance|__cf_bm|_cfuvid)$/;
+const privateRequestHeaders = ['authorization', 'rsc', 'next-router-state-tree', 'next-router-prefetch',
+  'next-router-segment-prefetch', 'next-action', 'range'];
+// Una página de error o redirección no se guarda: repetirla 5 minutos alargaría una falla breve.
+const errorDocument = /id=["']__next_error__|NEXT_REDIRECT|NEXT_HTTP_ERROR_FALLBACK|\\?"digest\\?":/;
+const revalidating = new Set();
+
+function publicCookies(header) {
+  if (header === null) return true;
+  return header.split(';').map(value => value.trim()).filter(Boolean).every(cookie => {
+    const separator = cookie.indexOf('=');
+    return separator > 0 && publicCookie.test(cookie.slice(0, separator).trim());
+  });
+}
+export function documentCacheEligible(request, url) {
+  const path = url.pathname;
+  const document = path === '/search' || path === '/comparativa/comparar' || guideRoutes.has(path) || /^\/(?:product|comparar)\/[^/]+$/.test(path);
+  return document && ['GET', 'HEAD'].includes(request.method) && url.search.length <= 1024 && !url.searchParams.has('_rsc')
+    && !privateRequestHeaders.some(name => request.headers.has(name)) && publicCookies(request.headers.get('cookie'));
+}
+function renderNonce(headers) {
+  const nonce = headers.get('x-content-security-policy-nonce');
+  return nonce && /^[a-f0-9]{32}$/.test(nonce) && headers.get('content-security-policy')?.includes(`'nonce-${nonce}'`) ? nonce : null;
+}
+function storableDocument(upstream) {
+  return upstream.status === 200 && Boolean(upstream.headers.get('content-type')?.includes('text/html'))
+    && !upstream.headers.has('set-cookie') && !upstream.headers.has('location') && Boolean(renderNonce(upstream.headers));
+}
+async function storeDocument(cache, key, upstreamHeaders, body, now) {
+  const html = await new Response(body).text(), nonce = renderNonce(upstreamHeaders);
+  if (!nonce || html.length > DOCUMENT_MAX_CHARS || !html.includes(`nonce="${nonce}"`) || errorDocument.test(html)) return false;
+  const headers = new Headers(upstreamHeaders);
+  for (const name of ['content-length', 'content-encoding', 'etag', 'last-modified', 'age', 'set-cookie', originHeader, pilotHeader]) headers.delete(name);
+  // La Cache API no distingue por Vary: se guarda aparte y se devuelve al navegador.
+  const vary = headers.get('vary'); headers.delete('vary'); if (vary) headers.set('x-comparador-vary', vary);
+  headers.set('x-comparador-cached-at', String(now));
+  headers.set('cache-control', `public, max-age=${(DOCUMENT_FRESH_MS + DOCUMENT_STALE_MS) / 1000}`);
+  await cache.put(key, new Response(html, { status: 200, headers }));
+  return true;
+}
+async function cachedDocument(cached, method, render) {
+  const previous = renderNonce(cached.headers);
+  if (!previous) { void cached.body?.cancel().catch(() => {}); return null; }
+  const nonce = crypto.randomUUID().replace(/-/g, ''), headers = new Headers(cached.headers);
+  headers.set('content-security-policy', headers.get('content-security-policy').replaceAll(previous, nonce));
+  headers.set('x-content-security-policy-nonce', nonce);
+  const vary = headers.get('x-comparador-vary'); if (vary) headers.set('vary', vary);
+  headers.delete('x-comparador-vary'); headers.delete('x-comparador-cached-at');
+  publicDocumentHeaders(headers); headers.set('x-comparador-render', render);
+  const html = await cached.text();
+  return new Response(method === 'HEAD' ? null : html.replaceAll(previous, nonce), { status: 200, headers });
+}
+const defaultDocumentCache = () => globalThis.caches?.default;
+
 export function createMacCatalogProxy({ fetch: fetcher = globalThis.fetch, clock = Date.now,
-  timeoutMs = 15000, signalFactory = AbortSignal.timeout } = {}) {
+  timeoutMs = 15000, signalFactory = AbortSignal.timeout, cacheFactory = defaultDocumentCache } = {}) {
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 15000) throw Error('MAC_PROXY_TIMEOUT_CONFIGURATION');
-  return { async fetch(request, env) {
+  return { async fetch(request, env, context) {
     if (request.url.length > 8192) return failure(414, 'catalog_url_too_long');
     const url = new URL(request.url), mode = env.MAC_CATALOG_MODE;
     if (!token(env.MAC_ORIGIN_TOKEN) || !['pilot', 'production'].includes(mode)
@@ -118,11 +189,44 @@ export function createMacCatalogProxy({ fetch: fetcher = globalThis.fetch, clock
         return wrapResponse(fallback, kind, request.method);
       }
       const target = MAC_ORIGIN + url.pathname + url.search;
+      // La versión del Worker cambia en cada despliegue del catálogo: nunca mezcla HTML de builds distintos.
+      const version = env.CF_VERSION_METADATA?.id;
+      const cache = typeof version === 'string' && version && documentCacheEligible(request, url) ? cacheFactory() : undefined;
+      const key = cache && new Request(url.origin + DOCUMENT_CACHE_PREFIX + encodeURIComponent(version) + url.pathname + url.search);
+      if (cache) {
+        let cached;
+        try { cached = await cache.match(key); } catch { cached = undefined; }
+        const age = cached ? clock() - Number(cached.headers.get('x-comparador-cached-at')) : NaN;
+        if (cached && age >= 0 && age < DOCUMENT_FRESH_MS + DOCUMENT_STALE_MS) {
+          const stale = age >= DOCUMENT_FRESH_MS;
+          const response = await cachedDocument(cached, request.method, stale ? 'catalog-stale' : 'catalog-cache');
+          if (response) {
+            // Vencido: se entrega igual (hasta 5 min) y un único render en segundo plano lo renueva.
+            if (stale && context && !revalidating.has(key.url)) {
+              revalidating.add(key.url);
+              const headers = macHeaders(request, env.MAC_ORIGIN_TOKEN); headers.delete('cookie');
+              context.waitUntil((async () => {
+                const fresh = await fetcher(new Request(target, { method: 'GET', headers, redirect: 'manual', signal: signalFactory(timeoutMs) }), { redirect: 'manual' });
+                if (storableDocument(fresh)) await storeDocument(cache, key, fresh.headers, fresh.body, clock());
+                else await fresh.body?.cancel();
+              })().catch(() => {}).finally(() => revalidating.delete(key.url)));
+            }
+            return response;
+          }
+        } else if (cached) void cached.body?.cancel().catch(() => {});
+      }
       const upstream = await fetcher(new Request(target, { method: request.method, headers: macHeaders(request, env.MAC_ORIGIN_TOKEN),
         redirect: 'manual', signal }), { redirect: 'manual', signal });
       if (upstream.status >= 500) {
         void upstream.body?.cancel().catch(() => {});
         return failure(503, 'catalog_temporarily_unavailable');
+      }
+      if (cache && storableDocument(upstream)) {
+        // El visitante recibe el streaming del VPS (con el nonce de ese render); la copia se valida y guarda aparte.
+        if (request.method !== 'GET' || !context || !upstream.body) return wrapResponse(upstream, kind, request.method, { render: 'catalog-origin' });
+        const [visitor, copy] = upstream.body.tee();
+        context.waitUntil(storeDocument(cache, key, upstream.headers, copy, clock()).catch(() => false));
+        return wrapResponse(upstream, kind, request.method, { body: visitor, render: 'catalog-origin' });
       }
       return wrapResponse(upstream, kind, request.method);
     } catch { return failure(503, 'catalog_temporarily_unavailable'); }

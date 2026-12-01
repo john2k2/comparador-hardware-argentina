@@ -78,7 +78,8 @@ describe('lectura ligera con autorización vigente', () => {
     const fetcher = vi.fn().mockImplementation(async () => Response.json({ id: 'admin', app_metadata: { is_admin: true } }));
     const assets = { fetch: vi.fn().mockImplementation(async () => {
       expect(fetcher).toHaveBeenCalled();
-      return Response.json({ version: 1, route: '/measurement-shell-build', headers: { 'content-type': 'text/html', 'content-security-policy': "script-src 'nonce-COMPARADOR_DOCUMENT_NONCE'" }, html: '<script nonce="COMPARADOR_DOCUMENT_NONCE">/* sin cuentas */</script>' });
+      const build = 'ef'.repeat(16);
+      return Response.json({ version: 1, route: '/measurement-shell-build', headers: { 'content-type': 'text/html', 'content-security-policy': `script-src 'nonce-${build}'`, 'x-content-security-policy-nonce': build }, html: `<script nonce="${build}">/* sin cuentas */</script>` });
     }) };
     const first = await handleMeasurementEdgeRead(request('/admin/seguimiento'), { ...env, ASSETS: assets }, fetcher);
     const second = await handleMeasurementEdgeRead(request('/admin/seguimiento'), { ...env, ASSETS: assets }, fetcher);

@@ -1,5 +1,7 @@
 // Genera fuera del Worker documentos sin datos de cuenta ni precios variables.
-// El nonce se sustituye al servir cada respuesta, incluido el texto de hidratación.
+// Cada documento conserva el nonce aleatorio de su render; el Worker lo cambia por
+// uno nuevo al servir cada respuesta, incluido el texto de hidratación. No usar un
+// marcador fijo: es público y un script inyectado podría escribirlo.
 import fs from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
@@ -42,10 +44,10 @@ try {
     if (response.status !== 200 || response.headers.has('set-cookie') || !nonce || !/^[a-f0-9]{32}$/.test(nonce) || !policy?.includes(`'nonce-${nonce}'`) || html.length > 512_000 || /id=["']__next_error__|NEXT_HTTP_ERROR_FALLBACK/.test(html)) throw new Error(`Documento público no verificado: ${route}`);
     const headers = Object.fromEntries(['content-type', 'content-security-policy', 'x-content-security-policy-nonce', 'x-content-type-options', 'x-frame-options', 'referrer-policy', 'strict-transport-security', 'permissions-policy'].flatMap((name) => {
       const value = response.headers.get(name);
-      return value ? [[name, value.replaceAll(nonce, 'COMPARADOR_DOCUMENT_NONCE')]] : [];
+      return value ? [[name, value]] : [];
     }));
     if (route === '/search') headers['x-robots-tag'] = 'noindex, nofollow';
-    const result = { version: 1, route, headers, html: html.replaceAll(nonce, 'COMPARADOR_DOCUMENT_NONCE') };
+    const result = { version: 1, route, headers, html };
     await fs.writeFile(path.join(folder, `${route === '/' ? 'home' : route.slice(1).replaceAll('/', '-')}.json`), JSON.stringify(result));
   }
   console.log(`Documentos públicos verificados: ${routes.length}. Sin consultas de cuentas ni recopilación de precios.`);

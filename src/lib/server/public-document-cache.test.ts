@@ -37,9 +37,32 @@ describe('documentos públicos en el Worker', () => {
     expect(html).toContain(`nonce:"${secondNonce}"`);
     expect(html).toContain('2026-10-05T12:00:00Z');
     expect(html).not.toContain(nonce);
-    expect(html).not.toContain('COMPARADOR_DOCUMENT_NONCE');
-    expect(second.headers.get('cache-control')).toBe('private, no-store');
+    expect(second.headers.get('cache-control')).toBe('private, no-cache');
     expect(s.cache.put.mock.calls[0][1].headers.get('cache-control')).toBe('public, max-age=60');
+  });
+  it('un script inyectado en el render no recibe el nonce al servir desde la caché', async () => {
+    // Marcador fijo anterior y un nonce adivinado: ninguno coincide con el del render.
+    const injected = `<script nonce="COMPARADOR_DOCUMENT_NONCE">steal()</script><script nonce="${'cd'.repeat(16)}">steal()</script>`;
+    const source = document();
+    const s = setup(new Response(`${await source.text()}<p>${injected}</p>`, { headers: source.headers }));
+    const request = new Request(`${root}/product/katech-api-973502`);
+    await s.handler(request, s.env, s.context); await s.finish();
+    const cached = await s.handler(request, s.env, s.context);
+    const served = cached.headers.get('x-content-security-policy-nonce');
+    const html = await cached.text();
+    expect(cached.headers.get('x-comparador-render')).toBe('document-cache');
+    expect(html).toContain(`<script nonce="${served}">self.data`);
+    expect(html).toContain(injected);
+    expect(html.match(new RegExp(`nonce="${served}"`, 'g'))).toHaveLength(1);
+  });
+  it('un documento fijo con el marcador público anterior vuelve al SSR', async () => {
+    const s = setup(); const source = document();
+    const html = (await source.text()).replaceAll(nonce, 'COMPARADOR_DOCUMENT_NONCE');
+    const headers = Object.fromEntries([...source.headers].map(([name, value]) => [name, value.replaceAll(nonce, 'COMPARADOR_DOCUMENT_NONCE')]));
+    const env = { ...s.env, ASSETS: { fetch: vi.fn(async () => Response.json({ version: 1, route: '/acerca', html, headers })) } };
+    const response = await s.handler(new Request(`${root}/acerca`), env, s.context);
+    expect(response.headers.get('x-comparador-render')).toBe('server');
+    expect(s.next).toHaveBeenCalledOnce();
   });
   it.each(['/admin/seguimiento', '/auth', '/auth/callback', '/api/admin/measurement', '/api/auth/session', '/search?q=cpu', '/product/katech-api-973502?variant=private'])('no comparte datos de la ruta %s', async (path) => {
     const s = setup(); await s.handler(new Request(`${root}${path}`), s.env, s.context);
@@ -62,12 +85,12 @@ describe('documentos públicos en el Worker', () => {
   it('sirve el documento fijo validado sin entrar a Next y bloquea el archivo interno', async () => {
     const s = setup();
     const source = document();
-    const html = (await source.text()).replaceAll(nonce, 'COMPARADOR_DOCUMENT_NONCE');
-    const headers = Object.fromEntries([...source.headers].map(([name, value]) => [name, value.replaceAll(nonce, 'COMPARADOR_DOCUMENT_NONCE')]));
+    const html = await source.text();
+    const headers = Object.fromEntries(source.headers);
     const env = { ...s.env, ASSETS: { fetch: vi.fn(async () => Response.json({ version: 1, route: '/comparativa/comparar', html, headers })) } };
     const response = await s.handler(new Request(`${root}/comparativa/comparar`), env, s.context);
     expect(s.next).not.toHaveBeenCalled(); expect(response.headers.get('x-comparador-render')).toBe('static-document');
-    expect(await response.text()).not.toContain('COMPARADOR_DOCUMENT_NONCE');
+    expect(await response.text()).not.toContain(nonce);
     expect((await s.handler(new Request(`${root}/__public-documents/privacidad.json`), env, s.context)).status).toBe(404);
   });
 
@@ -92,8 +115,8 @@ describe('documentos públicos en el Worker', () => {
 
   it('la portada fija sin datos personales funciona con sesión, pero su fallback nunca comparte el documento de una cuenta', async () => {
     const s = setup(); const source = document();
-    const html = (await source.text()).replaceAll(nonce, 'COMPARADOR_DOCUMENT_NONCE');
-    const headers = Object.fromEntries([...source.headers].map(([key, value]) => [key, value.replaceAll(nonce, 'COMPARADOR_DOCUMENT_NONCE')]));
+    const html = await source.text();
+    const headers = Object.fromEntries(source.headers);
     const assets = vi.fn<(request: Request) => Promise<Response>>(async () => Response.json({ version: 1, route: '/', html, headers }));
     const req = new Request(`${root}/`, { headers: { Cookie: 'sb-access-token=private' } });
     const response = await s.handler(req, { ...s.env, ASSETS: { fetch: assets } }, s.context);
@@ -105,8 +128,8 @@ describe('documentos públicos en el Worker', () => {
   });
   it('seguir un enlace a una página fija entrega HTML completo sin SSR ni caché de fragmentos', async () => {
     const s = setup(); const source = document();
-    const html = (await source.text()).replaceAll(nonce, 'COMPARADOR_DOCUMENT_NONCE');
-    const headers = Object.fromEntries([...source.headers].map(([key, value]) => [key, value.replaceAll(nonce, 'COMPARADOR_DOCUMENT_NONCE')]));
+    const html = await source.text();
+    const headers = Object.fromEntries(source.headers);
     const env = { ...s.env, ASSETS: { fetch: async () => Response.json({ version: 1, route: '/', html, headers }) } };
     const request = new Request(`${root}/?_rsc=navigation`, { headers: { RSC: '1', 'Next-Router-State-Tree': 'state', Cookie: 'sb-access-token=private' } });
     const response = await s.handler(request, env, s.context);
@@ -122,8 +145,8 @@ describe('shell opt-in de búsqueda', () => {
   async function setupSearch() {
     const s = setup();
     const source = document();
-    const html = (await source.text()).replaceAll(nonce, 'COMPARADOR_DOCUMENT_NONCE');
-    const headers = Object.fromEntries([...source.headers].map(([key, value]) => [key, value.replaceAll(nonce, 'COMPARADOR_DOCUMENT_NONCE')]));
+    const html = await source.text();
+    const headers = Object.fromEntries(source.headers);
     const payload = { version: 1, route: '/search', html, headers };
     const assets = vi.fn<(request: Request) => Promise<Response>>(async () => Response.json(payload));
     const env = { CATALOG_SEARCH_DOCUMENT: '1', ASSETS: { fetch: assets } };
@@ -136,7 +159,7 @@ describe('shell opt-in de búsqueda', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('x-comparador-render')).toBe('static-search-document');
     expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow');
-    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    expect(response.headers.get('cache-control')).toBe('private, no-cache');
     expect(s.assets.mock.calls[0][0].url).toBe('https://assets.local/__public-documents/search.json');
     expect(s.next).not.toHaveBeenCalled();
     expect(s.cache.match).not.toHaveBeenCalled();
@@ -152,11 +175,11 @@ describe('shell opt-in de búsqueda', () => {
     expect(getNonce).not.toBe(headNonce);
     expect(await head.text()).toBe('');
     expect(head.headers.get('content-security-policy')).toContain(`'nonce-${headNonce}'`);
-    expect(head.headers.get('cache-control')).toBe('private, no-store');
+    expect(head.headers.get('cache-control')).toBe('private, no-cache');
     const html = await get.text();
     expect(html).toContain(`nonce="${getNonce}"`);
     expect(html).toContain('2026-10-05T12:00:00Z');
-    expect(html).not.toContain('COMPARADOR_DOCUMENT_NONCE');
+    expect(html).not.toContain(nonce);
   });
 
   it.each([undefined, '0', 'true'])('el flag %s conserva Next', async (flag) => {
