@@ -43,6 +43,11 @@ export function buildPublicSitemapEntries(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
+      url: toAbsoluteUrl('/ofertas'),
+      changeFrequency: 'daily',
+      priority: 0.85,
+    },
+    {
       url: toAbsoluteUrl('/comparativa/comparar'),
       changeFrequency: 'daily',
       priority: 0.9,
