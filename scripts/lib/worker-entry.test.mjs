@@ -12,8 +12,12 @@ test('la entrada real conserva Next, el scheduler y los exports al filtrar escan
       setup(builder) {
         builder.onResolve({ filter: /\.open-next\/worker\.js$/ }, () => ({ path: 'next', namespace: 'worker-test' }));
         builder.onResolve({ filter: /lib\/catalog\/scheduler\.ts$/ }, () => ({ path: 'scheduler', namespace: 'worker-test' }));
+        builder.onResolve({ filter: /lib\/alerts\/notifier\.ts$/ }, () => ({ path: 'notifier', namespace: 'worker-test' }));
         builder.onLoad({ filter: /.*/, namespace: 'worker-test' }, ({ path }) => ({
-          contents: path === 'next' ? `
+          contents: path === 'notifier' ? `
+            export const alertCalls = [];
+            export async function observePriceAlerts(env, fetchImpl) { alertCalls.push({ env, fetchImpl }); }
+          ` : path === 'next' ? `
             export const nextCalls = [];
             export const nextResponse = new Response('next', { headers: {
               'Set-Cookie': 'session=test; HttpOnly; SameSite=Lax',
@@ -40,7 +44,7 @@ test('la entrada real conserva Next, el scheduler y los exports al filtrar escan
   });
   // Sólo se sustituyen el adaptador y el transporte programado. La entrada y
   // la protección ejecutadas son las de producción; no se consulta ni despacha nada.
-  const source = bundle.outputFiles[0].text + '\nexport { scheduleCalls, homeScheduleCalls, monitorScheduleCalls };';
+  const source = bundle.outputFiles[0].text + '\nexport { scheduleCalls, homeScheduleCalls, monitorScheduleCalls, alertCalls };';
   const adapter = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
   const worker = adapter.default;
   const env = { marker: 'original-env' };
@@ -71,6 +75,7 @@ test('la entrada real conserva Next, el scheduler y los exports al filtrar escan
   assert.equal(adapter.homeScheduleCalls.length, 1);
   assert.equal(adapter.homeScheduleCalls[0].env, env);
   assert.equal(adapter.monitorScheduleCalls.length, 0);
+  assert.equal(adapter.alertCalls.length, 1);
   await worker.scheduled({ cron: '*/15 * * * *' }, env, context);
   assert.equal(adapter.monitorScheduleCalls.length, 1);
   assert.equal(adapter.scheduleCalls.length, 1);

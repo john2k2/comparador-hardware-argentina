@@ -5,6 +5,7 @@ import { createPublicDocumentCache } from './src/lib/server/public-document-cach
 import { handleMeasurementEdgeRead } from './src/lib/measurement/edge-read.ts';
 import { handleObservedHomeRead } from './src/lib/home/edge-read.ts';
 import { handleAuthSessionEdge } from './src/lib/server/auth-session-edge.ts';
+import { observePriceAlerts } from './src/lib/alerts/notifier.ts';
 
 // Conservar el transporte nativo: Next adapta el global durante peticiones HTTP.
 const scheduledFetch = globalThis.fetch.bind(globalThis);
@@ -31,6 +32,8 @@ const worker = {
     const results = await Promise.allSettled([
       observeCatalogSchedule(env, scheduledFetch),
       observeHomeSnapshotSchedule(env, scheduledFetch),
+      // Alertas de precio: después del barrido, con los precios ya actualizados.
+      observePriceAlerts(env, scheduledFetch),
     ]);
     const failed = results.find((result) => result.status === 'rejected');
     if (failed) throw failed.reason;

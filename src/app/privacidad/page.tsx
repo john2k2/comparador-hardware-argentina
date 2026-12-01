@@ -84,6 +84,12 @@ export default async function PrivacidadPage() {
           <p>Podés cerrar sesión desde el sitio y retirar el permiso desde tu cuenta de Google. Estas acciones no eliminan por sí solas los datos de cuenta, favoritos o alertas guardados en Supabase. Para consultar, rectificar o solicitar su eliminación, usá el <a href="/contacto" className="underline underline-offset-4">canal de contacto del sitio</a>.</p>
         </section>
 
+        <section className="border-2 border-border p-4 bg-muted/30 space-y-3 font-mono text-[12px] leading-relaxed normal-case tracking-normal" aria-labelledby="privacy-price-alerts">
+          <h2 id="privacy-price-alerts" className="text-secondary font-bold uppercase">Alertas de precio sin cuenta</h2>
+          <p>Si pedís una alerta de precio, guardamos el producto, el precio objetivo y tu email o el identificador de tu chat de Telegram. Los usamos sólo para avisarte de esa baja de precio. Por email, la alerta empieza a funcionar recién cuando la confirmás desde el enlace que te mandamos.</p>
+          <p>Los emails se envían con Resend y los mensajes de Telegram con su API de bots. Cada email trae un enlace para darte de baja; en Telegram, /baja borra todas tus alertas. Al darte de baja, eliminamos la suscripción.</p>
+        </section>
+
         <section className="border-2 border-border p-4 bg-muted/30 space-y-3 font-mono text-[12px] leading-relaxed normal-case tracking-normal" aria-labelledby="privacy-analytics">
           <h2 id="privacy-analytics" className="text-secondary font-bold uppercase">Google Analytics, solo si aceptás</h2>
           <p>Si elegís «Aceptar analítica», cargamos Google Analytics 4 para medir visitas, búsquedas, vistas de productos, clics hacia tiendas e intenciones de contacto. Google puede recibir datos técnicos, páginas visitadas y datos de esos eventos, y usar cookies como <code>_ga</code> para distinguir navegadores. No enviamos el contenido de tus correos, contraseñas ni datos bancarios como eventos comerciales.</p>
