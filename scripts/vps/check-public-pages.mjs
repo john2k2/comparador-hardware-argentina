@@ -8,8 +8,12 @@
 import { chromium } from 'playwright';
 
 const base = (process.argv[2] ?? 'https://www.comparador-hardware.com.ar').replace(/\/$/, '');
+// Búsquedas populares de cada categoría grande: el 30/11/2026 la búsqueda agrupada daba error en
+// "ryzen 7 5700x" o "i5 12400f" mientras "rtx 5060" e "i3 12100f" andaban (~21 h sin detectar).
 const pages = ['/', '/juegos-digitales', '/guia/armar', '/comparativa/comparar', '/search?q=rtx%205060',
-  '/product/agrupado-procesadores-amd-ryzen-5-7600-am5-6go3j', '/guia/pc-gamer-1-millon', '/guia', '/comparar/procesadores'];
+  '/search?q=ryzen%207%205700x', '/search?q=i5%2012400f', '/search?q=ryzen%205%207600', '/search?q=rx%209060%20xt',
+  '/product/agrupado-procesadores-amd-ryzen-5-7600-am5-6go3j', '/guia/pc-gamer-1-millon', '/guia', '/comparar/procesadores',
+  '/comparar/placas-de-video'];
 // Imágenes de tiendas bloqueadas por la CSP: no rompen la página y no dependen del despliegue.
 const ignoredError = message => /Content Security Policy|Loading the image/i.test(message);
 const host = new URL(base).hostname.replace(/^www\./, '');
