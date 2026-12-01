@@ -106,8 +106,8 @@ test('cambiar de consulta cancela referencias anteriores en móvil', async ({ pa
   });
   await searchFromIdle(page, 'RTX 5090');
   await expect.poll(() => referenceRequest?.searchParams.get('q')).toBe('RTX 5090');
-  await page.getByPlaceholder('NUEVA BUSQUEDA...').fill('Ryzen');
-  await page.getByPlaceholder('NUEVA BUSQUEDA...').press('Enter');
+  await page.getByPlaceholder('NUEVA BÚSQUEDA...').fill('Ryzen');
+  await page.getByPlaceholder('NUEVA BÚSQUEDA...').press('Enter');
   await expect(page.locator('#product-grid-start article')).toHaveCount(1);
   release();
   await expect(page.locator('#product-grid-start article').getByRole('heading')).toHaveText(searchProducts[0].name);
@@ -127,8 +127,8 @@ test('la consulta de referencias conserva una tienda y categoría explícitas', 
   await expect(page).toHaveURL(url => url.searchParams.get('category') === 'computadoras');
   await page.getByRole('button', { name: '[ ] CompraGamer', exact: true }).click();
   await expect(page).toHaveURL(url => url.searchParams.get('stores') === 'compragamer');
-  await page.getByPlaceholder('NUEVA BUSQUEDA...').fill('RTX 5090');
-  await page.getByPlaceholder('NUEVA BUSQUEDA...').press('Enter');
+  await page.getByPlaceholder('NUEVA BÚSQUEDA...').fill('RTX 5090');
+  await page.getByPlaceholder('NUEVA BÚSQUEDA...').press('Enter');
   await expect(page.getByText('[ SIN RESULTADOS ]', { exact: true })).toBeVisible();
   const referenceRequest = seen.find(url => url.searchParams.get('includeUnavailable') === '1');
   expect(referenceRequest?.searchParams.get('q')).toBe('RTX 5090');

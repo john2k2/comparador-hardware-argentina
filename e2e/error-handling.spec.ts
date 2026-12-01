@@ -78,8 +78,8 @@ test.describe('Search error and empty states', () => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     await expect(page.locator('#product-grid-start h3')).toHaveText(['AMD Ryzen fixture 13']);
-    await expect(page.getByRole('link', { name: 'Ir a la página 3', exact: true })).toHaveCount(0);
-    await page.getByRole('link', { name: 'Ir a la página 1', exact: true }).click();
+    await expect(page.getByRole('link', { name: 'SIGUIENTE (página 3)', exact: true })).toHaveCount(0);
+    await page.getByRole('link', { name: 'ANTERIOR (página 1)', exact: true }).click();
     await expect(page).toHaveURL((url) => url.searchParams.get('q') === 'Ryzen' &&
       url.searchParams.get('category') === 'procesadores' && !url.searchParams.has('page'));
     await expect(page.locator('#product-grid-start article')).toHaveCount(12);
@@ -98,7 +98,7 @@ test.describe('Search error and empty states', () => {
       });
       await searchFromIdle(page);
       const alert = page.getByRole('main').getByRole('alert');
-      await expect(alert).toContainText('[ ERROR EN LA BUSQUEDA ]');
+      await expect(alert).toContainText('[ ERROR EN LA BÚSQUEDA ]');
       await expect(page.getByText('[ SIN RESULTADOS ]', { exact: true })).toHaveCount(0);
       await expect(page.locator('#product-grid-start article')).toHaveCount(0);
       const failedAttempts = attempts;
@@ -131,7 +131,7 @@ test.describe('Catalog content integrity', () => {
     const startedAt = Date.now();
     await searchFromIdle(page);
     await expect(page.locator('#product-grid-start article')).toHaveCount(12);
-    await expect(page.getByRole('link', { name: 'Ir a la página 2', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'SIGUIENTE (página 2)', exact: true })).toBeVisible();
     expect(Date.now() - startedAt).toBeLessThan(15_000);
   });
 });

@@ -114,17 +114,21 @@ export function Navigation({ showGames = false }: { showGames?: boolean } = {}) 
             <Link
               href="/"
               prefetch={false}
-              aria-label="Hardware AR · Inicio"
+              // WCAG 2.5.3: el nombre accesible contiene el texto visible.
+              aria-label="HardwareAR comparador de precios · Inicio"
               aria-current={pathname === '/' ? 'page' : undefined}
               className="group flex shrink-0 items-center gap-3 transition-transform motion-safe:hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
             >
               {/* Logo Icon Box */}
               <div className="w-10 h-10 md:w-12 md:h-12 relative flex-shrink-0" style={{ boxShadow: '4px 4px 0px 0px #1a1a1a' }}>
                 {/* Laser Line (continuous animation) */}
-                <div
-                  className="absolute top-1 left-1 w-[calc(100%-8px)] h-[2px] bg-white opacity-0 animate-scan pointer-events-none z-10"
-                  style={{ boxShadow: '0 0 6px rgba(255,255,255,0.8), 0 0 12px #88c0d0' }}
-                ></div>
+                {/* El contenedor ocupa el recorrido (inset 4px); la línea va arriba y se desplaza con transform. */}
+                <div className="absolute inset-1 opacity-0 animate-scan pointer-events-none z-10" aria-hidden="true">
+                  <div
+                    className="h-[2px] w-full bg-white"
+                    style={{ boxShadow: '0 0 6px rgba(255,255,255,0.8), 0 0 12px #88c0d0' }}
+                  />
+                </div>
 
                 {/* SVG Pixel Art Integrado */}
                 <svg viewBox="0 0 24 24" shapeRendering="crispEdges" className="w-full h-full block">
@@ -152,7 +156,7 @@ export function Navigation({ showGames = false }: { showGames?: boolean } = {}) 
                   className="font-bold text-[14px] md:text-[18px] text-foreground uppercase tracking-wider truncate md:[text-shadow:2px_2px_0_#88c0d0]"
                 >
                   HARDWARE<span className="text-primary group-hover:text-secondary transition-colors ml-[1px]">AR</span>
-                </span>
+                </span>{' '}
                 <span className="text-[10px] font-mono! text-muted-foreground font-bold uppercase ml-1">
                   Comparador de precios
                 </span>
@@ -237,10 +241,9 @@ export function Navigation({ showGames = false }: { showGames?: boolean } = {}) 
                   href="/auth"
                   prefetch={false}
                   className="hidden md:inline-flex min-h-11 min-w-11 px-3 py-2 border-2 border-border bg-card font-mono! text-xs font-bold text-secondary items-center gap-2 hover:bg-muted transition-colors"
-                  aria-label="Iniciar sesión"
                 >
                   <LogIn className="w-3 h-3" aria-hidden="true" />
-                  <span className="hidden sm:inline">Ingresar</span>
+                  <span>Ingresar</span>
                 </Link>
               )}
 

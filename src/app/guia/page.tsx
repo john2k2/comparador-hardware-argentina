@@ -41,7 +41,7 @@ export default function GuiasIndexPage() {
 
       <section className="bg-card border-4 border-border p-5 md:p-6 pixel-shadow mb-8">
         <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
-          [ COMO USAR ESTAS GUIAS ]
+          [ CÓMO USAR ESTAS GUÍAS ]
         </h2>
         <div className="space-y-3 text-[12px] md:text-[12px] leading-relaxed normal-case text-foreground/85 font-mono">
           <p>

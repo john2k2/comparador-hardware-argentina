@@ -86,7 +86,7 @@ test.describe('Search Full Flow', () => {
 
     const noResults = await page.getByText('[ SIN RESULTADOS ]').isVisible().catch(() => false);
     expect(noResults).toBe(true);
-    const retryButton = page.getByRole('button', { name: 'REINTENTAR BUSQUEDA' });
+    const retryButton = page.getByRole('button', { name: 'REINTENTAR BÚSQUEDA' });
     await expect(retryButton).toBeVisible();
   });
 

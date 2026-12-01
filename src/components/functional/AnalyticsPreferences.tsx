@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { ANALYTICS_CONSENT_EVENT, ANALYTICS_CONSENT_KEY, parseAnalyticsChoice } from '@/lib/analytics/consent';
+import { ANALYTICS_CONSENT_EVENT, ANALYTICS_CONSENT_KEY, ANALYTICS_CONSENT_MAX_AGE_MS, parseAnalyticsChoice } from '@/lib/analytics/consent';
 
 function readChoice() {
   try { return parseAnalyticsChoice(window.localStorage.getItem(ANALYTICS_CONSENT_KEY)); }
@@ -15,7 +15,31 @@ function subscribeChoice(callback: () => void) {
 }
 
 const needsChoice = () => !readChoice();
-const serverNeedsChoice = () => false;
+// En el servidor no se conoce la elección: el aviso viaja en el HTML y el
+// script de abajo decide antes de pintar si se ve.
+const serverNeedsChoice = (): boolean | null => null;
+
+export const PRIVACY_CHOICE_ATTRIBUTE = 'data-privacy-choice';
+
+/**
+ * Corre al parsear el HTML, antes de que el aviso se pinte. Medición del
+ * 01/12/2026 (Lighthouse móvil, home): montado recién al hidratar, el aviso era
+ * el LCP de cada primera visita, a 4,1 s. Replica parseAnalyticsChoice.
+ */
+export const privacyGateScript = `
+  (function () {
+    try {
+      var raw = localStorage.getItem(${JSON.stringify(ANALYTICS_CONSENT_KEY)});
+      var value = raw ? JSON.parse(raw) : null;
+      var age = value ? Date.now() - value.savedAt : -1;
+      var valid = value && typeof value.allowed === 'boolean' && typeof value.savedAt === 'number'
+        && age >= 0 && age < ${ANALYTICS_CONSENT_MAX_AGE_MS};
+      if (!valid) document.documentElement.setAttribute(${JSON.stringify(PRIVACY_CHOICE_ATTRIBUTE)}, 'needed');
+    } catch (error) {
+      document.documentElement.setAttribute(${JSON.stringify(PRIVACY_CHOICE_ATTRIBUTE)}, 'needed');
+    }
+  })();
+`;
 
 function removeAnalyticsCookies() {
   const domains = window.location.hostname.split('.');
@@ -28,7 +52,7 @@ function removeAnalyticsCookies() {
   }
 }
 
-export function AnalyticsPreferences() {
+export function AnalyticsPreferences({ nonce }: { nonce?: string } = {}) {
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const [temporary, setTemporary] = useState(false);
@@ -60,6 +84,7 @@ export function AnalyticsPreferences() {
       setTemporary(false);
     } catch { setTemporary(true); }
     window.__chaApplyAnalyticsChoice?.(allowed);
+    document.documentElement.removeAttribute(PRIVACY_CHOICE_ATTRIBUTE);
     if (!allowed) removeAnalyticsCookies();
     if (wasAllowed && !allowed) { window.location.reload(); return; }
     setChosenThisVisit(true);
@@ -67,26 +92,36 @@ export function AnalyticsPreferences() {
     setSaved(true);
   }
 
-  if (!open && (!choiceNeeded || chosenThisVisit)) return null;
+  if (!open && (choiceNeeded === false || chosenThisVisit)) return null;
+  // null = HTML del servidor o hidratación: lo muestra el atributo del script.
+  const visible = open || choiceNeeded === true;
   return (
-    <aside aria-label="Preferencias de privacidad" className="fixed bottom-0 inset-x-0 z-50 border-t-2 border-border bg-card p-4 md:p-6 max-h-[70dvh] overflow-y-auto">
-      <div className="mx-auto max-w-5xl flex flex-col md:flex-row gap-4 md:items-center">
-        <div className="flex-1 text-sm leading-relaxed">
-          <h2 className="font-bold mb-2">Tu elección de privacidad</h2>
-          {saved ? (
-            <p role="status">Preferencia guardada{temporary ? ' para esta visita; el navegador no permitió guardarla para futuras visitas' : ' por hasta 180 días'}. Podés cambiarla desde el pie de página.</p>
-          ) : (
-            <p>Usamos almacenamiento necesario para funciones del sitio. Si aceptás, Google Analytics mide visitas y clics para mejorar el comparador. Podés rechazarlo y seguir usando todo. <Link href="/privacidad" className="underline underline-offset-4">Cómo tratamos tus datos</Link>.</p>
-          )}
+    <>
+      <script
+        id="privacy-gate"
+        nonce={nonce}
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: privacyGateScript }}
+      />
+      <aside aria-label="Preferencias de privacidad" data-visible={visible ? 'true' : undefined} className="privacy-banner fixed bottom-0 inset-x-0 z-50 border-t-2 border-border bg-card p-4 md:p-6 max-h-[70dvh] overflow-y-auto">
+        <div className="mx-auto max-w-5xl flex flex-col md:flex-row gap-4 md:items-center">
+          <div className="flex-1 text-sm leading-relaxed">
+            <h2 className="font-bold mb-2">Tu elección de privacidad</h2>
+            {saved ? (
+              <p role="status">Preferencia guardada{temporary ? ' para esta visita; el navegador no permitió guardarla para futuras visitas' : ' por hasta 180 días'}. Podés cambiarla desde el pie de página.</p>
+            ) : (
+              <p>Usamos almacenamiento necesario para funciones del sitio. Si aceptás, Google Analytics mide visitas y clics para mejorar el comparador. Podés rechazarlo y seguir usando todo. <Link href="/privacidad" className="underline underline-offset-4">Cómo tratamos tus datos</Link>.</p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {saved ? <button type="button" className="pixel-button min-h-11" onClick={() => setOpen(false)}>Cerrar preferencias</button> : <>
+              <button type="button" className="pixel-button min-h-11" onClick={() => choose(false)}>Rechazar analítica</button>
+              <button type="button" className="pixel-button min-h-11" onClick={() => choose(true)}>Aceptar analítica</button>
+            </>}
+          </div>
         </div>
-        <div className="flex flex-wrap gap-3">
-          {saved ? <button type="button" className="pixel-button min-h-11" onClick={() => setOpen(false)}>Cerrar preferencias</button> : <>
-            <button type="button" className="pixel-button min-h-11" onClick={() => choose(false)}>Rechazar analítica</button>
-            <button type="button" className="pixel-button min-h-11" onClick={() => choose(true)}>Aceptar analítica</button>
-          </>}
-        </div>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 }
 

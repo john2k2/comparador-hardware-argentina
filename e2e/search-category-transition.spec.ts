@@ -17,8 +17,8 @@ test('GPU → CPU → RAM → SSD cambia la categoría automática, también al 
   });
   await searchFromIdle(page, products[0].name);
   for (const product of products) {
-    await page.getByPlaceholder('NUEVA BUSQUEDA...').fill(product.name);
-    await page.getByPlaceholder('NUEVA BUSQUEDA...').press('Enter');
+    await page.getByPlaceholder('NUEVA BÚSQUEDA...').fill(product.name);
+    await page.getByPlaceholder('NUEVA BÚSQUEDA...').press('Enter');
     await expect(page.locator('#product-grid-start article').getByRole('heading')).toHaveText(product.name);
     await expect(page.getByRole('combobox', { name: 'CATEGORÍA', exact: true })).toHaveValue(product.category);
     await expect(page).toHaveURL(url => url.searchParams.get('q') === product.name);

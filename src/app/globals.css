@@ -205,9 +205,12 @@
     }
   }
 
+  /* Línea del logo. Mueve con transform un contenedor del alto del recorrido:
+     animar `top` forzaba ~230 layouts por segundo en reposo en todas las
+     páginas (medición del 01/12/2026: 1,5 s de hilo principal cada 5 s). */
   @keyframes scan {
     0% {
-      top: 4px;
+      transform: translateY(0);
       opacity: 0;
     }
 
@@ -216,17 +219,17 @@
     }
 
     45% {
-      top: calc(100% - 6px);
+      transform: translateY(calc(100% - 2px));
       opacity: 1;
     }
 
     50% {
-      top: calc(100% - 6px);
+      transform: translateY(calc(100% - 2px));
       opacity: 0;
     }
 
     100% {
-      top: 4px;
+      transform: translateY(0);
       opacity: 0;
     }
   }
@@ -496,6 +499,12 @@
     animation: wipe-diagonal 1.2s steps(30) forwards;
   }
 }
+
+/* El aviso de privacidad llega en el HTML. Se ve antes de hidratar sólo si el
+   script #privacy-gate no encontró una elección guardada; después manda React. */
+.privacy-banner { display: none; }
+html[data-privacy-choice="needed"] .privacy-banner,
+.privacy-banner[data-visible="true"] { display: block; }
 
 /* El menú explica apertura/cierre; no añade entradas a cada sección. */
 .nav-toggle-lines {

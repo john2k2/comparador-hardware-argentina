@@ -10,6 +10,8 @@ type ProductImageWithFallbackProps = {
   className?: string;
   fallbackClassName?: string;
   eager?: boolean;
+  /** Por defecto acompaña a `eager`; false carga sin demora pero sin competir con el LCP. */
+  highPriority?: boolean;
 };
 
 export function ProductImageWithFallback({
@@ -18,6 +20,7 @@ export function ProductImageWithFallback({
   className,
   fallbackClassName,
   eager = false,
+  highPriority = eager,
 }: ProductImageWithFallbackProps) {
   const usableSource = normalizeProductImageUrl(src) ?? null;
   const [failedSource, setFailedSource] = useState<string | null>(null);
@@ -35,7 +38,7 @@ export function ProductImageWithFallback({
       height={512}
       className={cn(className, isFallback && fallbackClassName)}
       loading={eager ? 'eager' : 'lazy'}
-      fetchPriority={eager ? 'high' : 'auto'}
+      fetchPriority={highPriority ? 'high' : 'auto'}
       decoding="async"
       onError={() => setFailedSource(usableSource)}
     />

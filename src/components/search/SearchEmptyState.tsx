@@ -72,7 +72,7 @@ function SearchEmptyStateContent({ searchRoute, hasActiveFilters, onClearFilters
             </button>
           )}
           {hasActiveFilters && <button type="button" onClick={onClearFilters} className="pixel-button text-[12px] px-4 py-3 min-h-11">LIMPIAR FILTROS</button>}
-          <button type="button" onClick={error ? onRetryReferences : onRetry} className="pixel-button text-[12px] px-4 py-3 min-h-11">{error ? 'REINTENTAR FICHAS' : 'REINTENTAR BUSQUEDA'}</button>
+          <button type="button" onClick={error ? onRetryReferences : onRetry} className="pixel-button text-[12px] px-4 py-3 min-h-11">{error ? 'REINTENTAR FICHAS' : 'REINTENTAR BÚSQUEDA'}</button>
         </div>
       </div>
       {hasReferences && (

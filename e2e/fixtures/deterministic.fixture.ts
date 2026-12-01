@@ -68,7 +68,7 @@ export async function installSearchCatalog(page: Page) {
 export async function searchFromIdle(page: Page, query = 'Ryzen') {
   await page.goto('/search');
   await expect(page.getByText('[ LISTO PARA BUSCAR ]', { exact: true })).toBeVisible();
-  await page.getByPlaceholder('NUEVA BUSQUEDA...').fill(query);
-  await page.getByPlaceholder('NUEVA BUSQUEDA...').press('Enter');
+  await page.getByPlaceholder('NUEVA BÚSQUEDA...').fill(query);
+  await page.getByPlaceholder('NUEVA BÚSQUEDA...').press('Enter');
   await expect(page).toHaveURL((url) => url.searchParams.get('q') === query);
 }

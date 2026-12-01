@@ -48,7 +48,7 @@ export default function AcercaPage() {
 
         <div className="grid md:grid-cols-2 gap-4">
           <div className="border-2 border-border p-4 bg-muted/30">
-            <h2 className="text-secondary font-bold mb-2">[ COMO FUNCIONA ]</h2>
+            <h2 className="text-secondary font-bold mb-2">[ CÓMO FUNCIONA ]</h2>
             <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
               Indexamos productos, agrupamos coincidencias, ordenamos mejores precios por tienda y te redirigimos al comercio elegido para completar la compra.
             </p>
