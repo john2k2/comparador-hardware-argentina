@@ -52,13 +52,13 @@ export const stores: Store[] = [
 
 export const categories: CategoryConfig[] = [
   { id: 'procesadores', name: 'Procesadores', icon: 'cpu', slug: 'procesadores' },
-  { id: 'tarjetas-graficas', name: 'Tarjetas Graficas', icon: 'monitor', slug: 'tarjetas-graficas' },
+  { id: 'tarjetas-graficas', name: 'Placas de video', icon: 'monitor', slug: 'tarjetas-graficas' },
   { id: 'motherboards', name: 'Motherboards', icon: 'hard-drive', slug: 'motherboards' },
   { id: 'memoria-ram', name: 'Memoria RAM', icon: 'memory', slug: 'memoria-ram' },
   { id: 'almacenamiento', name: 'Almacenamiento', icon: 'hdd', slug: 'almacenamiento' },
-  { id: 'fuentes-alimentacion', name: 'Fuentes de Alimentacion', icon: 'zap', slug: 'fuentes' },
+  { id: 'fuentes-alimentacion', name: 'Fuentes de alimentación', icon: 'zap', slug: 'fuentes' },
   { id: 'gabinetes', name: 'Gabinetes', icon: 'box', slug: 'gabinetes' },
-  { id: 'refrigeracion', icon: 'thermometer', name: 'Refrigeracion', slug: 'refrigeracion' },
+  { id: 'refrigeracion', icon: 'thermometer', name: 'Refrigeración', slug: 'refrigeracion' },
   { id: 'computadoras', icon: 'monitor', name: 'Computadoras', slug: 'computadoras' },
-  { id: 'perifericos', icon: 'keyboard', name: 'Perifericos', slug: 'perifericos' },
+  { id: 'perifericos', icon: 'keyboard', name: 'Periféricos', slug: 'perifericos' },
 ];

@@ -214,14 +214,14 @@ describe('frontend interaction regressions', () => {
       await page.getByRole('button', { name: 'Search', exact: true }).click();
       await expect.poll(() => requestCount(page)).toBe(1);
       expect(new URL(page.url()).searchParams.get('q')).toBe('intel');
-      expect(await page.title()).toContain('Busqueda: intel');
+      expect(await page.title()).toContain('Búsqueda: intel');
       expect(await page.locator('meta[name="description"]').getAttribute('content')).toContain('intel');
       expect(await page.locator('meta[name="robots"]').getAttribute('content')).toBe('noindex, follow');
       expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toMatch(/\/search$/);
       await page.goBack();
-      await expect.poll(() => page.title()).toContain('Busqueda: ryzen');
+      await expect.poll(() => page.title()).toContain('Búsqueda: ryzen');
       await page.goForward();
-      await expect.poll(() => page.title()).toContain('Busqueda: intel');
+      await expect.poll(() => page.title()).toContain('Búsqueda: intel');
     } finally { await page.close(); }
   });
 

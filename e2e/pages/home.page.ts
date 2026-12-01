@@ -44,7 +44,7 @@ export class HomePage extends BasePage {
 
   async expectQuickCategoriesVisible(): Promise<void> {
     await expect(this.quickCategoriesSection).toBeVisible();
-    const categories = ['Procesadores', 'Tarjetas Graficas', 'Motherboards', 'Memoria RAM'];
+    const categories = ['Procesadores', 'Placas de video', 'Motherboards', 'Memoria RAM'];
     for (const category of categories) {
       await expect(this.page.locator('#main-content').getByRole('link', { name: category })).toBeVisible();
     }

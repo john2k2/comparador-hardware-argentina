@@ -225,7 +225,7 @@ function LoadingState({ searchQuery }: { searchQuery: string }) {
         {searchQuery ? `CONSULTANDO CATÁLOGO PARA "${searchQuery}"...` : 'CONSULTANDO CATÁLOGO Y PRECIOS...'}
       </p>
       <p className="text-[12px] uppercase text-foreground/80 mt-1 tracking-wide">
-        Espera a que termine la busqueda antes de asumir que no hay stock o resultados.
+        Esperá a que termine la búsqueda antes de asumir que no hay stock o resultados.
       </p>
     </div>
   );

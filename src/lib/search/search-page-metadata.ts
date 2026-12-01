@@ -74,8 +74,8 @@ export function resolveSearchMetadata(state: SearchPageState): Metadata {
 
   if (hasQuery) {
     return buildSearchMetadata({
-      title: `Busqueda: ${state.query}`,
-      description: `Resultados de busqueda para ${state.query} en comercios argentinos de hardware, con valores comparados, stock disponible, filtros por local y enlaces directos.`,
+      title: `Búsqueda: ${state.query}`,
+      description: `Resultados de búsqueda para ${state.query} en comercios argentinos de hardware, con valores comparados, stock disponible, filtros por local y enlaces directos.`,
       canonical,
       index: false,
     });

@@ -9,25 +9,25 @@ import { SCRAPER_USER_AGENT } from '@/lib/scrapers/scraper-user-agent';
 export const metadata: Metadata = buildPublicPageMetadata({
   path: '/acerca',
   title: 'Acerca de',
-  description: `${SITE_NAME} compara precios de hardware entre multiples tiendas de Argentina para ayudarte a decidir mejor antes de comprar.`,
+  description: `${SITE_NAME} compara precios de hardware entre múltiples tiendas de Argentina para ayudarte a decidir mejor antes de comprar.`,
 });
 
 export default function AcercaPage() {
   return (
     <RetroPageShell
       title="ACERCA DEL PROYECTO"
-      subtitle={`${SITE_NAME} centraliza resultados de multiples tiendas para facilitar comparacion de precios antes de salir a comprar.`}
+      subtitle={`${SITE_NAME} centraliza resultados de múltiples tiendas para facilitar la comparación de precios antes de salir a comprar.`}
     >
       <div className="space-y-6 text-[12px] uppercase text-foreground">
         <div className="border-2 border-border p-4 bg-muted/30">
           <p className="leading-relaxed normal-case text-[12px] md:text-[12px] tracking-normal font-mono">
-            {SITE_NAME} no vende hardware ni procesa pagos. Su trabajo es ordenar resultados, comparar precios y mostrarte enlaces claros a tiendas argentinas para que puedas decidir con mas contexto y menos ruido.
+            {SITE_NAME} no vende hardware ni procesa pagos. Su trabajo es ordenar resultados, comparar precios y mostrarte enlaces claros a tiendas argentinas para que puedas decidir con más contexto y menos ruido.
           </p>
         </div>
 
         <div className="grid md:grid-cols-3 gap-4">
           <div className="border-2 border-border p-4 bg-muted/30">
-            <h2 className="text-secondary font-bold mb-2">[ MISION ]</h2>
+            <h2 className="text-secondary font-bold mb-2">[ MISIÓN ]</h2>
             <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
               Ahorrarte tiempo al concentrar precios, stock y enlaces de compra en un solo lugar.
             </p>
@@ -35,13 +35,13 @@ export default function AcercaPage() {
           <div className="border-2 border-border p-4 bg-muted/30">
             <h2 className="text-secondary font-bold mb-2">[ FOCO ]</h2>
             <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-              Priorizar comparacion util: mismo producto, multiples tiendas, mejor contexto antes del clic final.
+              Priorizar una comparación útil: mismo producto, múltiples tiendas, mejor contexto antes del clic final.
             </p>
           </div>
           <div className="border-2 border-border p-4 bg-muted/30">
             <h2 className="text-secondary font-bold mb-2">[ ESTADO ]</h2>
             <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-              Proyecto activo, todavia en mejora de scrapers, cobertura de tiendas y consistencia de datos.
+              Proyecto activo, todavía en mejora de scrapers, cobertura de tiendas y consistencia de datos.
             </p>
           </div>
         </div>
@@ -54,9 +54,9 @@ export default function AcercaPage() {
             </p>
           </div>
           <div className="border-2 border-border p-4 bg-muted/30">
-            <h2 className="text-secondary font-bold mb-2">[ LIMITES ]</h2>
+            <h2 className="text-secondary font-bold mb-2">[ LÍMITES ]</h2>
             <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-              Los precios, cuotas y stock pueden cambiar entre la ultima captura y tu visita final a la tienda. Siempre vale el dato del comercio de destino.
+              Los precios, cuotas y stock pueden cambiar entre la última captura y tu visita final a la tienda. Siempre vale el dato del comercio de destino.
             </p>
           </div>
         </div>
@@ -72,12 +72,12 @@ export default function AcercaPage() {
         </div>
 
         <div className="border-2 border-border p-4 bg-muted/30 space-y-3">
-          <h2 className="text-secondary font-bold">[ QUE ESPERAR DEL SITIO ]</h2>
+          <h2 className="text-secondary font-bold">[ QUÉ ESPERAR DEL SITIO ]</h2>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-            Vas a encontrar enlaces a tiendas, referencias de precio, señales de stock y, cuando aplica, diferencias entre ofertas comparables. Aun así, la decision final siempre debe validarse dentro de la tienda de destino porque disponibilidad, cuotas, costos de envio y condiciones comerciales pueden cambiar sin previo aviso.
+            Vas a encontrar enlaces a tiendas, referencias de precio, señales de stock y, cuando aplica, diferencias entre ofertas comparables. Aun así, la decisión final siempre debe validarse dentro de la tienda de destino porque disponibilidad, cuotas, costos de envío y condiciones comerciales pueden cambiar sin previo aviso.
           </p>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-            Si notas errores de agrupación, fichas débiles o precios evidentemente rotos, ese feedback es útil para mejorar la calidad del catálogo. La meta es que el comparador sea cada vez más confiable y menos ruidoso para compras reales en Argentina.
+            Si notás errores de agrupación, fichas débiles o precios evidentemente rotos, ese feedback es útil para mejorar la calidad del catálogo. La meta es que el comparador sea cada vez más confiable y menos ruidoso para compras reales en Argentina.
           </p>
         </div>
 

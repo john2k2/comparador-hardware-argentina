@@ -50,13 +50,13 @@ test.describe('Static Pages', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/ACERCA DEL PROYECTO/i);
 
     // Secciones informativas (usar .first() para evitar strict mode)
-    await expect(page.getByText('[ MISION ]').first()).toBeVisible();
+    await expect(page.getByText('[ MISIÓN ]').first()).toBeVisible();
     await expect(page.getByText('[ FOCO ]').first()).toBeVisible();
     await expect(page.getByText('[ ESTADO ]').first()).toBeVisible();
 
     // Cómo funciona
     await expect(page.getByText('[ CÓMO FUNCIONA ]').first()).toBeVisible();
-    await expect(page.getByText('[ LIMITES ]').first()).toBeVisible();
+    await expect(page.getByText('[ LÍMITES ]').first()).toBeVisible();
 
     // Disclosure comercial
     await expect(page.getByText('TRANSPARENCIA COMERCIAL').first()).toBeVisible();
@@ -92,7 +92,7 @@ test.describe('Static Pages', () => {
     await page.goto('/terminos');
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(/TERMINOS/i);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/TÉRMINOS/i);
 
     // Contenido sustancial
     const content = await page.locator('main').textContent();
