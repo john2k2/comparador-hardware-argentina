@@ -24,7 +24,7 @@ const host = new URL(base).hostname.replace(/^www\./, '');
 // Diferencias de hidratación (React #418/#419/#422/#423/#425): React vuelve a renderizar en el
 // navegador y la página funciona. Pasan cuando el HTML de ISR tiene hasta una hora y una oferta cruza
 // la ventana de frescura (01/12/2026). Se informan como aviso, sin contar como falla ni avisar.
-const hydrationWarning = message => /Minified React error #(418|419|422|423|425)|Hydration failed|hydrat/i.test(message);
+const hydrationWarning = message => /Minified React error #(418|419|422|423|425)\b|Hydration failed|hydrat/i.test(message);
 
 const channel = process.env.CHECK_PAGES_CHANNEL === 'chromium' ? undefined : 'chrome';
 const browser = await chromium.launch({ ...(channel ? { channel } : {}), headless: true });
