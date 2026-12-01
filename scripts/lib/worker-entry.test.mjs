@@ -31,6 +31,8 @@ test('la entrada real conserva Next, el scheduler y los exports al filtrar escan
             export async function observeCatalogSchedule(env, fetchImpl) { scheduleCalls.push({ env, fetchImpl }); }
             export const homeScheduleCalls = [];
             export async function observeHomeSnapshotSchedule(env, fetchImpl) { homeScheduleCalls.push({ env, fetchImpl }); }
+            export const monitorScheduleCalls = [];
+            export async function observeSiteMonitorSchedule(env, fetchImpl) { monitorScheduleCalls.push({ env, fetchImpl }); }
           `,
         }));
       },
@@ -38,7 +40,7 @@ test('la entrada real conserva Next, el scheduler y los exports al filtrar escan
   });
   // Sólo se sustituyen el adaptador y el transporte programado. La entrada y
   // la protección ejecutadas son las de producción; no se consulta ni despacha nada.
-  const source = bundle.outputFiles[0].text + '\nexport { scheduleCalls, homeScheduleCalls };';
+  const source = bundle.outputFiles[0].text + '\nexport { scheduleCalls, homeScheduleCalls, monitorScheduleCalls };';
   const adapter = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
   const worker = adapter.default;
   const env = { marker: 'original-env' };
@@ -68,6 +70,11 @@ test('la entrada real conserva Next, el scheduler y los exports al filtrar escan
   assert.equal(typeof adapter.scheduleCalls[0].fetchImpl, 'function');
   assert.equal(adapter.homeScheduleCalls.length, 1);
   assert.equal(adapter.homeScheduleCalls[0].env, env);
+  assert.equal(adapter.monitorScheduleCalls.length, 0);
+  await worker.scheduled({ cron: '*/15 * * * *' }, env, context);
+  assert.equal(adapter.monitorScheduleCalls.length, 1);
+  assert.equal(adapter.scheduleCalls.length, 1);
+  assert.equal(adapter.homeScheduleCalls.length, 1);
   assert.equal(worker.adapterProperty, 'preserved');
   assert.equal(typeof adapter.DOQueueHandler, 'function');
   assert.equal(typeof adapter.DOShardedTagCache, 'function');

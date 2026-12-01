@@ -4,6 +4,8 @@
 // guías sin la parte interactiva (el HTML respondía 200 y tenía el contenido).
 //
 // Uso: node scripts/vps/check-public-pages.mjs [https://www.comparador-hardware.com.ar]
+// CHECK_PAGES_CHANNEL=chromium usa el Chromium de Playwright (GitHub Actions); por defecto, Chrome.
+// Una página que falla se reintenta una vez a los 20 s: un corte de red no es una caída.
 // Sale con código 1 si alguna página falla; imprime una línea JSON por página.
 import { chromium } from 'playwright';
 
@@ -14,9 +16,11 @@ const pages = ['/', '/juegos-digitales', '/guia/armar', '/comparativa/comparar',
 const ignoredError = message => /Content Security Policy|Loading the image/i.test(message);
 const host = new URL(base).hostname.replace(/^www\./, '');
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const channel = process.env.CHECK_PAGES_CHANNEL === 'chromium' ? undefined : 'chrome';
+const browser = await chromium.launch({ ...(channel ? { channel } : {}), headless: true });
 let failures = 0;
-for (const path of pages) {
+
+async function check(path) {
   const page = await browser.newPage({ locale: 'es-AR' });
   const errors = [], failed = [];
   page.on('pageerror', error => errors.push(error.message.slice(0, 200)));
@@ -33,10 +37,19 @@ for (const path of pages) {
   } catch (error) {
     errors.push(`NAV ${error.message.slice(0, 160)}`);
   }
-  const ok = status === 200 && !failed.length && !errors.length;
-  if (!ok) failures++;
-  console.log(JSON.stringify({ path, ok, status, failed: [...new Set(failed)].slice(0, 5), errors: [...new Set(errors)].slice(0, 3) }));
   await page.close();
+  return { path, ok: status === 200 && !failed.length && !errors.length, status,
+    failed: [...new Set(failed)].slice(0, 5), errors: [...new Set(errors)].slice(0, 3) };
+}
+
+for (const path of pages) {
+  let result = await check(path);
+  if (!result.ok) {
+    await new Promise(resolve => setTimeout(resolve, 20000));
+    result = { ...(await check(path)), retried: true };
+  }
+  if (!result.ok) failures++;
+  console.log(JSON.stringify(result));
 }
 await browser.close();
 console.log(failures ? `PUBLIC_PAGES_FAILED ${failures}` : 'PUBLIC_PAGES_OK');
