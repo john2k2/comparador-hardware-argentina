@@ -16,8 +16,10 @@ const pages = ['/', '/juegos-digitales', '/guia/armar', '/comparativa/comparar',
   '/search?q=ryzen%207%205700x', '/search?q=i5%2012400f', '/search?q=ryzen%205%207600', '/search?q=rx%209060%20xt',
   '/product/agrupado-procesadores-amd-ryzen-5-7600-am5-6go3j', '/guia/pc-gamer-1-millon', '/guia', '/comparar/procesadores',
   '/comparar/placas-de-video', '/ofertas'];
-// Imágenes de tiendas bloqueadas por la CSP: no rompen la página y no dependen del despliegue.
-const ignoredError = message => /Content Security Policy|Loading the image/i.test(message);
+// Imágenes de tiendas bloqueadas por la CSP no rompen la página ni dependen del despliegue. Un
+// "Failed to load resource" de otro dominio (una tienda que niega su imagen con 403) tampoco: los
+// archivos del propio dominio en 4xx/5xx se cuentan aparte, en `failed` (01/12/2026: falso positivo).
+const ignoredError = message => /Content Security Policy|Loading the image|Failed to load resource/i.test(message);
 const host = new URL(base).hostname.replace(/^www\./, '');
 
 const channel = process.env.CHECK_PAGES_CHANNEL === 'chromium' ? undefined : 'chrome';
