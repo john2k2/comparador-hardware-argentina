@@ -4,7 +4,9 @@ services:
     image: postgres@sha256:3645570cccdfa447589da9f57dd740faa29b30938e861289a5574b6ca6b03826
     container_name: comparador-catalog-db
     restart: unless-stopped
-    mem_limit: 2g
+    # 01/12/2026: 2g → 3g y shared_buffers 256MB → 1GB. La base pesa 1,2 GB y las primeras
+    # búsquedas leían de disco (2,4 s); el VPS tiene 8 GB con ~6 GB libres.
+    mem_limit: 3g
     cpus: 2
     pids_limit: 256
     shm_size: 256m
@@ -25,7 +27,7 @@ services:
       - -c
       - shared_preload_libraries=pg_stat_statements
       - -c
-      - shared_buffers=256MB
+      - shared_buffers=1GB
       - -c
       - max_connections=40
       - -c
@@ -33,7 +35,7 @@ services:
       - -c
       - maintenance_work_mem=128MB
       - -c
-      - effective_cache_size=1GB
+      - effective_cache_size=2GB
       - -c
       - log_min_error_statement=panic
       - -c
