@@ -34,12 +34,8 @@ begin
     into offers from jsonb_array_elements(page->'products') p where p->>'id' like 'grp-%';
   assert offers = array[2,1], format('Tarjetas con rango: %s', offers);
 
-  -- Placas de video (20261130010000): modelo exacto, con Max/ICE/SFF como otro SKU.
-  assert public.catalog_group_key('Placa de Video Gigabyte GeForce RTX 5060 Ti 8GB Eagle OC','tarjetas-graficas')
-    = public.catalog_group_key('Placa de Video Gigabyte RTX 5060 Ti Eagle OC 8GB','tarjetas-graficas'), 'Mismo SKU de placa';
-  assert public.catalog_group_key('Placa de Video Gigabyte GeForce RTX 5060 Ti 8GB Eagle OC','tarjetas-graficas')
-    <> public.catalog_group_key('Placa de Video Gigabyte GeForce RTX 5060 Ti 8GB Eagle Max OC','tarjetas-graficas'), 'Max es otro SKU';
-  assert public.catalog_group_key('Placa de Video RTX 5060 8GB','tarjetas-graficas') like 'i:%', 'Sin serie no hay grupo de modelo';
+  -- Placas de video: agrupación revertida (20261201010000), siguen por identidad.
+  assert public.catalog_group_key('Placa de Video Gigabyte GeForce RTX 5060 Ti 8GB Eagle OC','tarjetas-graficas') like 'i:%', 'Placas: identidad';
   -- Otras categorías siguen agrupando por identidad (contrato de paginated_catalog.sql).
   assert public.catalog_group_key('Mouse Logitech G502 Hero','perifericos') like 'i:%', 'Periféricos: identidad';
   -- Un procesador sin modelo probado tampoco se agrupa.
