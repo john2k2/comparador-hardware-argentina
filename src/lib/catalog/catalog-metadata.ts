@@ -50,7 +50,12 @@ export async function buildCatalogMetadata(
     return {
       ...product,
       normalizedTitle,
-      canonicalProductKey: buildProductIdentityKey(product.category, normalizedTitle, identityFallback),
+      // La ficha reconstruye la clave de RAM y placas de video desde el nombre al leer
+      // (product-read-mapper) y busca sus ofertas relacionadas por esa clave: guardar la misma evita
+      // que la ficha y la búsqueda agrupada vean grupos distintos (30/11/2026).
+      canonicalProductKey: ['memoria-ram', 'tarjetas-graficas'].includes(product.category)
+        ? buildProductIdentityKey(product.category, product.name)
+        : buildProductIdentityKey(product.category, normalizedTitle, identityFallback),
       familyKey: buildProductFamilyKey(product.category, normalizedTitle, identityFallback) ?? undefined,
       variantKey: buildProductVariantKey(product.category, normalizedTitle, identityFallback),
       refreshPriority: resolveRefreshPriority(product, trackedProductIds),
