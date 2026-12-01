@@ -46,17 +46,39 @@ describe('guard de identidad para páginas SQL antiguas', () => {
     expect(guardIdentityPage(products, { minPrice: 460000 }).identityExcludedOnPage).toBe(1);
     expect(guardIdentityPage(products, { minPrice: 450000, maxPrice: 450000 }).products).toHaveLength(2);
   });
-  it('no convierte frescura, stock o dictamen pendiente sin contradicción en exclusiones de identidad', () => {
+  it('alinea una tarjeta agrupada cuyo mínimo SQL es una oferta actual que la ganadora no acepta', () => {
+    // Búsqueda agrupada (01/12/2026): SQL tomó el mínimo de otra fila del grupo, una placa HDD con
+    // stock y actual que no es la misma pieza. Antes hasCurrentSearchPagePrices fallaba y la página daba error.
+    const [contaminated, valid] = storagePageFixture();
+    const grouped: Product = { ...valid, lowestPrice: 254647.83, prices: [...valid.prices,
+      { ...contaminated.prices[0], lastUpdated: new Date('2026-10-09T16:00:00Z') }] };
+    const result = guardIdentityPage([grouped]);
+    expect(result.products[0].lowestPrice).toBe(400000);
+    expect(hasCurrentSearchPagePrices(result.products)).toBe(true);
+    // Si el mínimo es sólo una oferta vencida, decide quien llama (relee o rechaza), como antes.
+    const stale: Product = { ...valid, prices: [{ ...valid.prices[0], lastUpdated: new Date('2026-10-01T16:00:00Z') }] };
+    expect(guardIdentityPage([stale])).toEqual({ products: [stale], identityExcludedOnPage: 0 });
+  });
+  it('deja a quien llama las ofertas vencidas o sin stock: no las convierte en exclusiones', () => {
     const product = storagePageFixture()[1];
     for (const offer of [
       { ...product.prices[0], lastUpdated: new Date('2026-10-01T16:00:00Z') },
       { ...product.prices[0], stock: 'out-of-stock' as const },
-      { ...product.prices[0], identityReview: { version: 1 as const, status: 'needs-review' as const, reason: 'insufficient-evidence' as const,
-        model: null, confidence: null, reviewedAt: null, subject: { name: product.name, category: product.category, url: product.prices[0].url } } },
     ]) {
       const rows = [{ ...product, prices: [offer] }];
       expect(guardIdentityPage(rows)).toEqual({ products: rows, identityExcludedOnPage: 0 });
       expect(hasCurrentSearchPagePrices(rows)).toBe(false);
     }
+  });
+  it('una oferta actual con revisión pendiente no queda como mínimo de la tarjeta', () => {
+    // 01/12/2026: en la búsqueda agrupada esa oferta era el mínimo SQL y la página terminaba en error.
+    const product = storagePageFixture()[1];
+    const pending = { ...product.prices[0], identityReview: { version: 1 as const, status: 'needs-review' as const, reason: 'insufficient-evidence' as const,
+      model: null, confidence: null, reviewedAt: null, subject: { name: product.name, category: product.category, url: product.prices[0].url } } };
+    expect(guardIdentityPage([{ ...product, prices: [pending] }])).toEqual({ products: [], identityExcludedOnPage: 1 });
+    const withValid = { ...product, lowestPrice: 300000, prices: [{ ...pending, price: 300000 }, product.prices[0]] };
+    const result = guardIdentityPage([withValid]);
+    expect(result.products[0].lowestPrice).toBe(400000);
+    expect(hasCurrentSearchPagePrices(result.products)).toBe(true);
   });
 });

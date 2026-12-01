@@ -19,7 +19,7 @@
 		"PUBLIC_HOME_DOCUMENTS": "1",
 		"ENEBA_AFFILIATE_PILOT_ENABLED": "1"
 	},
-	"triggers": { "crons": ["11 * * * *"] },
+	"triggers": { "crons": ["11 * * * *", "*/15 * * * *"] },
 	"compatibility_date": "2026-09-05",
 	"compatibility_flags": [
 		"nodejs_compat",

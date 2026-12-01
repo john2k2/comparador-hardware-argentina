@@ -4,23 +4,38 @@
 // guías sin la parte interactiva (el HTML respondía 200 y tenía el contenido).
 //
 // Uso: node scripts/vps/check-public-pages.mjs [https://www.comparador-hardware.com.ar]
+// CHECK_PAGES_CHANNEL=chromium usa el Chromium de Playwright (GitHub Actions); por defecto, Chrome.
+// Una página que falla se reintenta una vez a los 20 s: un corte de red no es una caída.
 // Sale con código 1 si alguna página falla; imprime una línea JSON por página.
 import { chromium } from 'playwright';
 
 const base = (process.argv[2] ?? 'https://www.comparador-hardware.com.ar').replace(/\/$/, '');
+// Búsquedas populares de cada categoría grande: el 30/11/2026 la búsqueda agrupada daba error en
+// "ryzen 7 5700x" o "i5 12400f" mientras "rtx 5060" e "i3 12100f" andaban (~21 h sin detectar).
 const pages = ['/', '/juegos-digitales', '/guia/armar', '/comparativa/comparar', '/search?q=rtx%205060',
-  '/product/agrupado-procesadores-amd-ryzen-5-7600-am5-6go3j', '/guia/pc-gamer-1-millon', '/guia', '/comparar/procesadores'];
-// Imágenes de tiendas bloqueadas por la CSP: no rompen la página y no dependen del despliegue.
-const ignoredError = message => /Content Security Policy|Loading the image/i.test(message);
+  '/search?q=ryzen%207%205700x', '/search?q=i5%2012400f', '/search?q=ryzen%205%207600', '/search?q=rx%209060%20xt',
+  '/product/agrupado-procesadores-amd-ryzen-5-7600-am5-6go3j', '/guia/pc-gamer-1-millon', '/guia', '/comparar/procesadores',
+  '/comparar/placas-de-video', '/ofertas'];
+// Imágenes de tiendas bloqueadas por la CSP no rompen la página ni dependen del despliegue. Un
+// "Failed to load resource" de otro dominio (una tienda que niega su imagen con 403) tampoco: los
+// archivos del propio dominio en 4xx/5xx se cuentan aparte, en `failed` (01/12/2026: falso positivo).
+const ignoredError = message => /Content Security Policy|Loading the image|Failed to load resource/i.test(message);
 const host = new URL(base).hostname.replace(/^www\./, '');
+// Diferencias de hidratación (React #418/#419/#422/#423/#425): React vuelve a renderizar en el
+// navegador y la página funciona. Pasan cuando el HTML de ISR tiene hasta una hora y una oferta cruza
+// la ventana de frescura (01/12/2026). Se informan como aviso, sin contar como falla ni avisar.
+const hydrationWarning = message => /Minified React error #(418|419|422|423|425)\b|Hydration failed|hydrat/i.test(message);
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const channel = process.env.CHECK_PAGES_CHANNEL === 'chromium' ? undefined : 'chrome';
+const browser = await chromium.launch({ ...(channel ? { channel } : {}), headless: true });
 let failures = 0;
-for (const path of pages) {
+
+async function check(path) {
   const page = await browser.newPage({ locale: 'es-AR' });
-  const errors = [], failed = [];
-  page.on('pageerror', error => errors.push(error.message.slice(0, 200)));
-  page.on('console', message => { if (message.type() === 'error' && !ignoredError(message.text())) errors.push(message.text().slice(0, 200)); });
+  const errors = [], failed = [], warnings = [];
+  const record = text => (hydrationWarning(text) ? warnings : errors).push(text.slice(0, 200));
+  page.on('pageerror', error => record(error.message));
+  page.on('console', message => { if (message.type() === 'error' && !ignoredError(message.text())) record(message.text()); });
   page.on('response', response => {
     const url = new URL(response.url());
     if (response.status() >= 400 && url.hostname.replace(/^www\./, '') === host) failed.push(`${response.status()} ${url.pathname.slice(0, 100)}`);
@@ -33,10 +48,20 @@ for (const path of pages) {
   } catch (error) {
     errors.push(`NAV ${error.message.slice(0, 160)}`);
   }
-  const ok = status === 200 && !failed.length && !errors.length;
-  if (!ok) failures++;
-  console.log(JSON.stringify({ path, ok, status, failed: [...new Set(failed)].slice(0, 5), errors: [...new Set(errors)].slice(0, 3) }));
   await page.close();
+  return { path, ok: status === 200 && !failed.length && !errors.length, status,
+    failed: [...new Set(failed)].slice(0, 5), errors: [...new Set(errors)].slice(0, 3),
+    ...(warnings.length ? { warnings: [...new Set(warnings)].slice(0, 2) } : {}) };
+}
+
+for (const path of pages) {
+  let result = await check(path);
+  if (!result.ok) {
+    await new Promise(resolve => setTimeout(resolve, 20000));
+    result = { ...(await check(path)), retried: true };
+  }
+  if (!result.ok) failures++;
+  console.log(JSON.stringify(result));
 }
 await browser.close();
 console.log(failures ? `PUBLIC_PAGES_FAILED ${failures}` : 'PUBLIC_PAGES_OK');

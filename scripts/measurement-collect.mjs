@@ -50,7 +50,8 @@ try {
   } else {
     const { result, recovery } = await collectMeasurementsWithRecovery(provider, {
       collect: executeMeasurementCommand, enebaEnabled: process.env.ENEBA_AFFILIATE_PILOT_ENABLED === '1',
-      inspectEnebaCache: async () => classifyEnebaCache(await inspectEnebaCache()), refreshEneba,
+      // Renueva en los últimos 75 minutos: la corrida es horaria y la caché dura seis horas.
+      inspectEnebaCache: async () => classifyEnebaCache(await inspectEnebaCache(), Date.now(), 75 * 60_000), refreshEneba,
     });
     if (!result.dashboard.storage.available) throw new Error('No se confirmó el guardado privado.');
     await saveMeasurementView(result.dashboard);

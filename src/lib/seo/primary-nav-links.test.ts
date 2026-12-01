@@ -12,8 +12,8 @@ describe('PRIMARY_NAV_LINKS', () => {
     expect(SECONDARY_NAV_LINKS.some((link) => /índice de precios/i.test(link.label))).toBe(false);
   });
 
-  it('el acceso de últimas ofertas apunta a la sección y Juegos respeta la habilitación del piloto', () => {
-    expect(PRIMARY_NAV_LINKS.some((link) => link.href === '/#ultimas-ofertas')).toBe(true);
+  it('el acceso de ofertas lleva a las bajas de precio y Juegos respeta la habilitación del piloto', () => {
+    expect(PRIMARY_NAV_LINKS.some((link) => link.href === '/ofertas' && link.label === 'Bajas de precio')).toBe(true);
     expect(getPrimaryNavLinks(false).some((link) => link.href === '/juegos-digitales')).toBe(false);
     expect(getPrimaryNavLinks(true).filter((link) => link.href === '/juegos-digitales')).toHaveLength(1);
   });

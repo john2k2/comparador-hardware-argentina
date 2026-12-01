@@ -1,7 +1,7 @@
 export const PRIMARY_NAV_LINKS = [
   { href: '/search', label: 'Comparar precios' },
   { href: '/guia/armar', label: 'Armá tu PC' },
-  { href: '/#ultimas-ofertas', label: 'Últimas ofertas' },
+  { href: '/ofertas', label: 'Bajas de precio' },
   { href: '/guia', label: 'Guías' },
 ] as const;
 
