@@ -115,7 +115,7 @@ export function Navigation({ showGames = false }: { showGames?: boolean } = {}) 
               href="/"
               prefetch={false}
               // WCAG 2.5.3: el nombre accesible contiene el texto visible.
-              aria-label="HardwareAR comparador de precios · Inicio"
+              aria-label="Comparador Hardware AR · Inicio"
               aria-current={pathname === '/' ? 'page' : undefined}
               className="group flex shrink-0 items-center gap-3 transition-transform motion-safe:hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
             >
@@ -150,15 +150,13 @@ export function Navigation({ showGames = false }: { showGames?: boolean } = {}) 
                 </svg>
               </div>
 
-              {/* Logo Text */}
-              <div className="min-w-0 flex flex-col justify-center">
-                <span
-                  className="font-bold text-[14px] md:text-[18px] text-foreground uppercase tracking-wider truncate md:[text-shadow:2px_2px_0_#88c0d0]"
-                >
-                  HARDWARE<span className="text-primary group-hover:text-secondary transition-colors ml-[1px]">AR</span>
-                </span>{' '}
-                <span className="text-[10px] font-mono! text-muted-foreground font-bold uppercase ml-1">
-                  Comparador de precios
+              {/* Logotipo «Comparador Hardware AR» (decisión de Jonathan, 01/12/2026): el mismo
+                  armado que la portada social, en dos líneas y con «AR» en recuadro. */}
+              <div className="brand-wordmark min-w-0 flex flex-col justify-center gap-1.5 text-foreground">
+                <span className="block">COMPARADOR</span>{' '}
+                <span className="flex items-center gap-1.5">
+                  HARDWARE{' '}
+                  <span className="brand-wordmark-badge bg-secondary text-secondary-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">AR</span>
                 </span>
               </div>
             </Link>

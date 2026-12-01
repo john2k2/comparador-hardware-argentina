@@ -148,8 +148,8 @@ test.describe('Home Page', () => {
     // Links del footer
     const footerLinks = [
       { name: 'Acerca de', expectedUrl: /\/acerca/ },
-      { name: 'Politica de Privacidad', expectedUrl: /\/privacidad/ },
-      { name: 'Terminos de Uso', expectedUrl: /\/terminos/ },
+      { name: 'Política de privacidad', expectedUrl: /\/privacidad/ },
+      { name: 'Términos de uso', expectedUrl: /\/terminos/ },
       { name: 'Contacto', expectedUrl: /\/contacto/ },
     ];
 

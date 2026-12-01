@@ -9,7 +9,7 @@ import { PRIVACIDAD_FAQ } from '@/lib/seo/faq-schema';
 
 export const metadata: Metadata = buildPublicPageMetadata({
   path: '/privacidad',
-  title: 'Politica de Privacidad',
+  title: 'Política de privacidad',
   description: `Conocé cómo ${SITE_NAME} trata datos técnicos, búsquedas, registros operativos y enlaces externos para operar el comparador de hardware.`,
 });
 

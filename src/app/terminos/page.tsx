@@ -8,7 +8,7 @@ import { TERMINOS_FAQ } from '@/lib/seo/faq-schema';
 
 export const metadata: Metadata = buildPublicPageMetadata({
   path: '/terminos',
-  title: 'Terminos de Uso',
+  title: 'Términos de uso',
   description: `Leé los términos de uso de ${SITE_NAME}: alcance del comparador, precios aproximados, tiendas externas, responsabilidades y uso razonable.`,
 });
 

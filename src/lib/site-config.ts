@@ -22,7 +22,9 @@ function normalizeText(value: string | undefined): string | null {
 
 export const SITE_URL = normalizeSiteUrl(process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL) ?? DEFAULT_SITE_URL;
 export const SITE_NAME = DEFAULT_SITE_NAME;
-export const SITE_BRAND_SHORT = 'HardwareAR';
+// Marca visible (logotipo, pie, datos estructurados): «Comparador Hardware AR». El nombre
+// formal de títulos, avisos legales y correos sigue siendo SITE_NAME. Decisión de Jonathan, 01/12/2026.
+export const SITE_BRAND_SHORT = 'Comparador Hardware AR';
 export const GOOGLE_SITE_VERIFICATION = normalizeText(
   process.env.GOOGLE_SITE_VERIFICATION ?? process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
 );

@@ -500,6 +500,28 @@
   }
 }
 
+/* Logotipo del encabezado: misma tipografía pixel y armado que la portada social. */
+.brand-wordmark {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-shadow: 1px 1px 0 #88c0d0;
+}
+.brand-wordmark-badge {
+  font-size: 8px;
+  line-height: 1;
+  padding: 2px 3px;
+  text-shadow: none;
+}
+@media (min-width: 768px) {
+  .brand-wordmark { font-size: 13px; text-shadow: 2px 2px 0 #88c0d0; }
+  .brand-wordmark-badge { font-size: 10px; padding: 3px 4px; }
+}
+/* Sobre fondo oscuro la sombra celeste duplica el trazo blanco: va limpio, como la portada social. */
+.dark .brand-wordmark { text-shadow: none; }
+
 /* El aviso de privacidad llega en el HTML. Se ve antes de hidratar sólo si el
    script #privacy-gate no encontró una elección guardada; después manda React. */
 .privacy-banner { display: none; }
