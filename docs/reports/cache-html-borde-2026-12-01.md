@@ -95,7 +95,13 @@ Cabeceras de `/comparar/placas-de-video`:
 
 ## Despliegue y seguimiento
 
-- **No se desplegó nada.** El Worker del catálogo se despliega sólo con `scripts/vps/deploy-catalog-web.sh`. Después del despliegue: dos pedidos a una ficha deben dar `X-Comparador-Render: catalog-origin` y luego `catalog-cache`, con el mismo nonce en el CSP y en el HTML; correr `scripts/vps/check-public-pages.mjs`.
+- **Worker del catálogo desplegado el 01/12/2026** a pedido de Jonathan, con `scripts/vps/deploy-catalog-web.sh` desde esta rama (versión del Worker `36736674-18f6-46a2-9c0b-7c86f5c4280a`). El contenedor quedó en `comparador-web:web-47771a9`, construido desde `origin/main`; frente a la imagen anterior (`web-2c27c2b`) no cambia código de la app. Resultado: `SITIO_OK`, `PUBLIC_PAGES_OK` y `DEPLOY_OK`.
+- **Verificación en producción:**
+  - Curl con conexión nueva desde GRU: TTFB de 0,26–0,30 s en ficha, comparar, guía y búsqueda, igual que un chunk estático (0,26 s). Servidor + 1 RTT: 0,08–0,16 s (a la mañana, 0,28–0,91 s).
+  - 11 páginas con tres pedidos cada una: tres nonces distintos por página, todos los scripts con el nonce de su respuesta y sin marcadores de error. Se observaron `catalog-origin`, `catalog-cache` y `catalog-stale`.
+  - Chrome real: 0 violaciones de `script-src`, el script que inyecta Cloudflare también lleva el nonce nuevo, hidrata y se restaura desde la bfcache.
+- **Hasta fusionar este PR**, desplegar el catálogo desde una carpeta sin estos cambios vuelve al Worker sin caché (no rompe nada, pero se pierde la mejora).
 - El Worker principal se despliega al fusionar en `main` (Workers Builds): documentos con nonce del render y `private, no-cache`. Los documentos fijos se regeneran en ese build.
+- Para desplegar el catálogo desde un worktree hacen falta `tmp/vps-cloudflare-assets` y `tmp/restore-contabo-access.ps1` de la carpeta principal. Con un junction a la copia de estáticos, el script cuenta «archivos: 0 -> 0» porque `find` no entra a enlaces, pero la copia y `wrangler` funcionan: el chunk nuevo respondió 200 y la copia pasó de 114 a 117 archivos.
 - **Tasa de aciertos real: no medida.** La Cache API es por colo y con poco tráfico habrá más fallos; la entrega vencida hasta 5 min lo mitiga. Medirla después del despliegue con `X-Comparador-Render` en los logs del Worker del catálogo (observabilidad al 100 %).
 - Compatible con la rama de diseño: `privacy-gate` lleva el nonce y se renueva como los demás; no necesita hash.
