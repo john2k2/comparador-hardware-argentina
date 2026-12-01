@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { observeCatalogSchedule, runCatalogScheduler, runHomeSnapshotScheduler } from './scheduler';
+import { observeCatalogSchedule, runCatalogScheduler, runHomeSnapshotScheduler, runSiteMonitorScheduler } from './scheduler';
 import { logger } from '@/lib/logger';
 
 const now = Date.parse('2026-10-08T12:11:00Z');
@@ -334,5 +334,32 @@ describe('refresco horario de Eneba y portada', () => {
   it('respeta la habilitación y exige credenciales', async () => {
     await expect(runHomeSnapshotScheduler({ ...env, CATALOG_SCHEDULER_ENABLED: '0' }, now, vi.fn())).resolves.toBe('disabled');
     await expect(runHomeSnapshotScheduler({ ...env, GITHUB_ACTIONS_DISPATCH_TOKEN: '' }, now, vi.fn())).rejects.toThrow('CATALOG_SCHEDULER_CREDENTIALS_MISSING');
+  });
+});
+
+describe('monitor del sitio', () => {
+  const monitorTransport = (runs: () => Response, allowed = true) => vi.fn(async (url: string | URL, init?: RequestInit) => {
+    const value = String(url);
+    if (value.includes('/runs?')) { expect(value).toContain('site-monitor.yml'); return runs(); }
+    if (value.includes('/rpc/')) {
+      expect(JSON.parse(String(init?.body))).toMatchObject({ p_bucket_key: 'site-monitor-dispatch', p_limit: 1 });
+      return gate(allowed);
+    }
+    expect(value).toMatch(/site-monitor\.yml\/dispatches$/);
+    return new Response(null, { status: 204 });
+  });
+
+  it('despacha el monitor si no corrió en 12 minutos', async () => {
+    const fetcher = monitorTransport(() => list(run(20)));
+    await expect(runSiteMonitorScheduler(env, now, fetcher)).resolves.toBe('sent');
+    const sent = fetcher.mock.calls.find(([url]) => String(url).includes('/dispatches'));
+    expect(JSON.parse(String(sent?.[1]?.body))).toEqual({ ref: 'main' });
+  });
+
+  it('no superpone corridas ni despacha dos veces seguidas', async () => {
+    await expect(runSiteMonitorScheduler(env, now, monitorTransport(() => list(run(5))))).resolves.toBe('recent');
+    await expect(runSiteMonitorScheduler(env, now, monitorTransport(() => list(run(1, { status: 'in_progress' }))))).resolves.toBe('busy');
+    await expect(runSiteMonitorScheduler(env, now, monitorTransport(() => list(run(20)), false))).resolves.toBe('deferred');
+    await expect(runSiteMonitorScheduler({ ...env, CATALOG_SCHEDULER_ENABLED: '0' }, now, vi.fn())).resolves.toBe('disabled');
   });
 });
