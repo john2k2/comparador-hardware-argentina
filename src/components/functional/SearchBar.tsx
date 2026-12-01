@@ -149,7 +149,7 @@ export function SearchBar({
             type="button"
             onClick={handleClear}
             disabled={isLoading}
-            aria-label="Limpiar busqueda"
+            aria-label="Limpiar búsqueda"
             className="min-h-11 min-w-11 inline-flex items-center justify-center text-foreground hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <X className="h-4 w-4" />

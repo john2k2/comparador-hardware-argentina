@@ -137,7 +137,7 @@ export default async function ComparisonPage({ params }: Props) {
       {/* Quick Comparison */}
       <section className="bg-card border-4 border-border p-5 md:p-6 pixel-shadow mb-8">
         <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
-          [ RESUMEN RAPIDO ]
+          [ RESUMEN RÁPIDO ]
         </h2>
         
         <div className="grid md:grid-cols-2 gap-6">

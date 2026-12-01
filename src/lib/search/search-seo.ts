@@ -205,7 +205,7 @@ const CATEGORY_SEO_COPY: Record<HardwareCategory, CategorySeoCopy> = {
   'fuentes-alimentacion': {
     title: 'Fuentes de PC en Argentina',
     description: 'Compará costos de fuentes de alimentación para PC en Argentina, revisá potencia, disponibilidad y opciones de locales para comprar con más contexto.',
-    heading: 'Comparador de precios de fuentes de alimentacion en Argentina',
+    heading: 'Comparador de precios de fuentes de alimentación en Argentina',
     intro: 'Compará publicaciones de fuentes por modelo exacto, potencia, formato y conectores. Revisá protecciones documentadas, accesorios y garantía. El precio, la marca o la certificación de eficiencia por sí solos no acreditan la calidad ni la compatibilidad de una fuente.',
   },
   'gabinetes': {
@@ -217,7 +217,7 @@ const CATEGORY_SEO_COPY: Record<HardwareCategory, CategorySeoCopy> = {
   'refrigeracion': {
     title: 'Coolers PC en Argentina',
     description: 'Compará importes de coolers CPU, ventiladores y watercooling para PC en Argentina, con stock por local y referencias útiles antes de comprar.',
-    heading: 'Comparador de precios de refrigeracion para PC en Argentina',
+    heading: 'Comparador de precios de refrigeración para PC en Argentina',
     intro: 'Compará coolers, ventiladores y refrigeración líquida por modelo, montaje y dimensiones. Confirmá soportes para el socket, espacio y conexiones disponibles en tu PC. Las temperaturas y el ruido requieren pruebas del conjunto: no los deducimos de la foto o del precio.',
   },
   'computadoras': {
@@ -229,8 +229,8 @@ const CATEGORY_SEO_COPY: Record<HardwareCategory, CategorySeoCopy> = {
   'perifericos': {
     title: 'Periféricos en Argentina',
     description: 'Compará costos de mouse, teclados, auriculares, monitores y periféricos en Argentina, revisando disponibilidad y enlaces directos a comercios.',
-    heading: 'Comparador de precios de perifericos en Argentina',
-    intro: 'Busca mouse, teclados, auriculares, monitores y otros periféricos comparando valores reales entre múltiples locales argentinos. En estos productos importan ergonomía, tipo de uso, conectividad, garantía y preferencias personales. Un teclado mecánico, un mouse liviano o un monitor con buena tasa de refresco pueden cambiar mucho la experiencia diaria. Esta sección ayuda a explorar alternativas sin depender de un solo sitio o de nombres comerciales confusos.',
+    heading: 'Comparador de precios de periféricos en Argentina',
+    intro: 'Buscá mouse, teclados, auriculares, monitores y otros periféricos comparando valores reales entre múltiples locales argentinos. En estos productos importan ergonomía, tipo de uso, conectividad, garantía y preferencias personales. Un teclado mecánico, un mouse liviano o un monitor con buena tasa de refresco pueden cambiar mucho la experiencia diaria. Esta sección ayuda a explorar alternativas sin depender de un solo sitio o de nombres comerciales confusos.',
   },
 };
 

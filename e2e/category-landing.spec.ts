@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
 test.describe('Category Landing Pages', () => {
   const categories = [
     { slug: 'procesadores', landing: '/comparar/procesadores', name: 'Procesadores', heading: 'Comparar procesadores AMD e Intel' },
-    { slug: 'tarjetas-graficas', landing: '/comparar/placas-de-video', name: 'Tarjetas Graficas', heading: 'Comparar placas de video RTX y Radeon' },
+    { slug: 'tarjetas-graficas', landing: '/comparar/placas-de-video', name: 'Placas de video', heading: 'Comparar placas de video RTX y Radeon' },
     { slug: 'motherboards', landing: '/comparar/motherboards', name: 'Motherboards', heading: 'Compará precios de motherboards AMD e Intel' },
     { slug: 'memoria-ram', landing: '/comparar/memoria-ram', name: 'Memoria RAM', heading: 'Compará precios de memoria RAM DDR4 y DDR5' },
   ];
@@ -72,7 +72,7 @@ test.describe('Category Landing Pages', () => {
     await page.goto('/comparar/perifericos');
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByText('Comparador de precios de perifericos')).toBeVisible();
+    await expect(page.getByText('Comparador de precios de periféricos')).toBeVisible();
   });
 
   test('categoría con filtros de precio funciona', async ({ page }) => {

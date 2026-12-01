@@ -24,36 +24,36 @@ export default async function PrivacidadPage() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(PRIVACIDAD_FAQ) }}
       />
     <RetroPageShell
-      title="POLITICA DE PRIVACIDAD"
+      title="POLÍTICA DE PRIVACIDAD"
       subtitle="Actualizada el 9 de octubre de 2026. Cuentas, analítica opcional y controles para tu navegador."
     >
       <div className="space-y-4 text-[12px] uppercase text-foreground">
         <div className="border-2 border-border p-4 bg-muted/30">
           <h2 className="text-secondary font-bold mb-2">[ DATOS ]</h2>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-            {SITE_NAME} puede procesar datos tecnicos basicos de navegacion, consultas de busqueda, URLs visitadas y registros operativos para mantener el servicio, detectar errores y mejorar resultados.
+            {SITE_NAME} puede procesar datos técnicos básicos de navegación, consultas de búsqueda, URLs visitadas y registros operativos para mantener el servicio, detectar errores y mejorar resultados.
           </p>
         </div>
 
         <div className="border-2 border-border p-4 bg-muted/30">
           <h2 className="text-secondary font-bold mb-2">[ FINALIDAD ]</h2>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-            La finalidad principal es operar el comparador, monitorear estabilidad, mejorar agrupacion de productos y analizar problemas de scraping o integridad de precios.
+            La finalidad principal es operar el comparador, monitorear estabilidad, mejorar la agrupación de productos y analizar problemas de scraping o integridad de precios.
           </p>
         </div>
 
         <div className="border-2 border-border p-4 bg-muted/30">
           <h2 className="text-secondary font-bold mb-2">[ TERCEROS ]</h2>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-            Cuando haces clic en una oferta, sales del comparador y pasas a una tienda externa. Cada comercio tiene sus propias politicas, condiciones y practicas de datos.
+            Cuando hacés clic en una oferta, salís del comparador y pasás a una tienda externa. Cada comercio tiene sus propias políticas, condiciones y prácticas de datos.
           </p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">
           <div className="border-2 border-border p-4 bg-muted/30">
-            <h2 className="text-secondary font-bold mb-2">[ CONSERVACION ]</h2>
+            <h2 className="text-secondary font-bold mb-2">[ CONSERVACIÓN ]</h2>
             <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-              Los registros operativos se conservan solo el tiempo necesario para diagnostico, seguridad, rendimiento o mejora del catalogo, salvo obligaciones tecnicas adicionales.
+              Los registros operativos se conservan solo el tiempo necesario para diagnóstico, seguridad, rendimiento o mejora del catálogo, salvo obligaciones técnicas adicionales.
             </p>
           </div>
 
@@ -109,7 +109,7 @@ export default async function PrivacidadPage() {
         <div className="border-2 border-border p-4 bg-muted/30 space-y-3">
           <h2 className="text-secondary font-bold">[ DERECHOS Y CONTACTO ]</h2>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-            Si necesitas hacer una consulta vinculada a privacidad, rectificación o eliminación de información asociada a una interacción concreta con el sitio, conviene incluir el máximo contexto posible: fecha aproximada, URL, acción realizada y un canal válido para responder. Eso facilita identificar registros técnicos sin sobredimensionar la retención de datos.
+            Si necesitás hacer una consulta vinculada a privacidad, rectificación o eliminación de información asociada a una interacción concreta con el sitio, conviene incluir el máximo contexto posible: fecha aproximada, URL, acción realizada y un canal válido para responder. Eso facilita identificar registros técnicos sin sobredimensionar la retención de datos.
           </p>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
             Nuestro enfoque es minimizar datos, conservar solo lo útil para operar y revisar periódicamente qué registros siguen siendo necesarios. La política real debe acompañar la evolución técnica del producto, no prometer más de lo que hoy existe ni ocultar limitaciones operativas actuales.

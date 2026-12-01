@@ -22,7 +22,7 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
   return (
     <RetroPageShell
       title="CONTACTO"
-      subtitle="Consultas generales, reportes de precios o errores de agrupacion. Esta pagina busca dejar claro que informacion sirve y que esperar."
+      subtitle="Consultas generales, reportes de precios o errores de agrupación. Esta página busca dejar claro qué información sirve y qué esperar."
     >
       <div className="space-y-4 text-[12px] uppercase text-foreground">
         <div id="reportar-oferta" className="border-2 border-border bg-card p-4 scroll-mt-24 font-mono text-sm normal-case leading-6">
@@ -42,7 +42,7 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
         </div>
         <div className="border-2 border-border p-4 bg-muted/30">
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-            Si detectas un precio roto, una URL incorrecta, un producto mal agrupado o quieres sumar una tienda, este es el punto de referencia para contacto operativo del proyecto.
+            Si detectás un precio roto, una URL incorrecta, un producto mal agrupado o querés sumar una tienda, este es el punto de referencia para contacto operativo del proyecto.
           </p>
         </div>
 
@@ -69,7 +69,7 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
             <ContactEmailLink href={supportMailto} email={SUPPORT_EMAIL} purpose="support" />
           ) : (
             <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-              Canal de correo pendiente de configuracion publica. Antes de monetizar conviene definir un email operativo real.
+              Canal de correo pendiente de configuración pública. Antes de monetizar conviene definir un email operativo real.
             </p>
           )}
         </div>
@@ -93,9 +93,9 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
 
         <div className="border-2 border-border p-4 bg-muted/30">
           <MessageSquare className="w-5 h-5 text-primary mb-3" />
-          <h2 className="text-secondary font-bold mb-2">[ QUE ENVIAR ]</h2>
+          <h2 className="text-secondary font-bold mb-2">[ QUÉ ENVIAR ]</h2>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-            Incluye URL, nombre del producto, tienda involucrada y una descripcion breve del problema para acelerar la revision.
+            Incluí la URL, el nombre del producto, la tienda involucrada y una descripción breve del problema para acelerar la revisión.
           </p>
         </div>
 
@@ -103,7 +103,7 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
           <Shield className="w-5 h-5 text-primary mb-3" />
           <h2 className="text-secondary font-bold mb-2">[ REPORTES ]</h2>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-            Si un precio parece absurdo o una ficha no corresponde al mismo producto, lo tratamos como prioridad porque afecta confianza y comparacion.
+            Si un precio parece absurdo o una ficha no corresponde al mismo producto, lo tratamos como prioridad porque afecta la confianza y la comparación.
           </p>
         </div>
         </div>
@@ -111,14 +111,14 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
         <div className="border-2 border-border p-4 bg-muted/30">
           <h2 className="text-secondary font-bold mb-2">[ TIEMPOS ]</h2>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-            No hay SLA formal todavia. Mientras el proyecto siga en etapa de mejora, las respuestas y correcciones dependen de disponibilidad operativa.
+            No hay SLA formal todavía. Mientras el proyecto siga en etapa de mejora, las respuestas y correcciones dependen de disponibilidad operativa.
           </p>
         </div>
 
         <div className="border-2 border-border p-4 bg-muted/30 space-y-3">
-          <h2 className="text-secondary font-bold">[ REPORTES UTILES ]</h2>
+          <h2 className="text-secondary font-bold">[ REPORTES ÚTILES ]</h2>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
-            Los reportes más valiosos son los que ayudan a verificar problemas concretos: producto mal agrupado, enlace roto, precio imposible, stock inconsistente o una categoría que no refleja bien la intención de búsqueda. Si envías capturas o ejemplos específicos, el análisis suele ser mucho más rápido.
+            Los reportes más valiosos son los que ayudan a verificar problemas concretos: producto mal agrupado, enlace roto, precio imposible, stock inconsistente o una categoría que no refleja bien la intención de búsqueda. Si enviás capturas o ejemplos específicos, el análisis suele ser mucho más rápido.
           </p>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono">
             También es útil indicar si el error aparece en desktop o mobile, si se repite en varias páginas y si el problema impacta comparación, confianza o navegación. Eso permite priorizar mejor entre correcciones editoriales, técnicas o de scraping.
