@@ -14,6 +14,12 @@ export interface ProductGridProps {
   compact?: boolean;
   returnTo?: string | null;
   surface?: 'search_results' | 'home_featured' | 'home_latest_offers' | 'home_recent' | 'home_price_drop' | 'home_popular' | 'related_products';
+  /**
+   * Tarjetas que cargan su foto sin esperar (la primera con prioridad alta).
+   * Medición del 01/12/2026: en la búsqueda móvil el LCP era la foto de la
+   * primera tarjeta, cargada en diferido, a 4,9 s.
+   */
+  priorityCount?: number;
 }
 
 export function ProductGrid({
@@ -24,6 +30,7 @@ export function ProductGrid({
   compact = false,
   returnTo,
   surface,
+  priorityCount = 0,
 }: ProductGridProps) {
   if (isLoading) {
     return <ProductGridSkeleton count={8} />;
@@ -49,6 +56,7 @@ export function ProductGrid({
           surface={surface}
           compact={compact}
           position={index + 1}
+          imageLoading={index >= priorityCount ? 'lazy' : index === 0 ? 'high' : 'eager'}
         />
       ))}
     </div>

@@ -25,7 +25,7 @@ export async function PriceDropSection() {
         title="BAJARON DE PRECIO"
         subtitle="Bajas registradas en el historial de las últimas 24 horas."
         actionHref="/search?sortBy=price-asc"
-        actionLabel="MAS BARATOS"
+        actionLabel="MÁS BARATOS"
       />
       <ProductGrid
         products={products.slice(0, 4)}

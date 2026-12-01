@@ -71,7 +71,7 @@ export const metadata: Metadata = {
         width: 1200,
         height: 630,
         alt: "Comparador Hardware Argentina: compará tiendas y armá tu presupuesto",
-        type: "image/png",
+        type: "image/jpeg",
       },
     ],
   },
@@ -104,9 +104,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Mismo color que el encabezado (--background) para que la barra del
+  // navegador móvil continúe la página.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#eef3ff" },
+    { media: "(prefers-color-scheme: dark)", color: "#121010" },
   ],
 };
 
@@ -137,7 +139,7 @@ export default async function RootLayout({
         />
         <ThemeScript nonce={nonce} />
         <Analytics />
-        {process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID && <AnalyticsPreferences />}
+        {process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID && <AnalyticsPreferences nonce={nonce} />}
 
         {/* Preconnect to critical image domains for faster loading */}
         <link rel="preconnect" href="https://mexx-img-2019.s3.amazonaws.com" />

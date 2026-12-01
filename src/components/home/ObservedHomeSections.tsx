@@ -42,5 +42,5 @@ export function ObservedPriceDrops() {
   const { data, pending } = useContext(Context);
   if (pending) return <ProductGridSkeleton count={4} />;
   if (!data || data.priceDropFallbackUsed || !data.priceDropProducts.length) return null;
-  return <><SectionTitle title="BAJARON DE PRECIO" subtitle="Bajas registradas en el historial de las 24 horas anteriores a la lectura de esta selección." actionHref="/search?sortBy=price-asc" actionLabel="MAS BARATOS" /><ProductGrid products={data.priceDropProducts} compact surface="home_price_drop" /></>;
+  return <><SectionTitle title="BAJARON DE PRECIO" subtitle="Bajas registradas en el historial de las 24 horas anteriores a la lectura de esta selección." actionHref="/search?sortBy=price-asc" actionLabel="MÁS BARATOS" /><ProductGrid products={data.priceDropProducts} compact surface="home_price_drop" /></>;
 }

@@ -246,7 +246,7 @@ describe('frontend interaction regressions', () => {
   it('keeps crawlable pagination hrefs while handling ordinary navigation only once', async () => {
     const page = await open('search', {}, [cpu]);
     try {
-      const next = page.getByRole('link', { name: 'Ir a la página 2' });
+      const next = page.getByRole('link', { name: 'SIGUIENTE (página 2)' });
       expect(await next.getAttribute('href')).toContain('page=2');
       await next.click();
       await expect.poll(() => requestCount(page)).toBe(1);

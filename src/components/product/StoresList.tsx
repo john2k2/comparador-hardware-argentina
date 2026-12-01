@@ -110,7 +110,6 @@ export function StoresList({ product, merchantPrices, now }: StoresListProps) {
               /> : <p className="font-body text-sm text-accent">Precio por corroborar</p>}
               {hasDestination ? <a
                 href={withStoreReferral(price.url)}
-                aria-label={`Ver en ${normalizeDisplayText(price.storeName || price.storeId)} (abre una pestaña nueva)`}
                 target="_blank"
                 rel={getOutboundStoreRel(linkType)}
                 onClick={() => {
@@ -138,7 +137,9 @@ export function StoresList({ product, merchantPrices, now }: StoresListProps) {
                       : 'bg-muted text-foreground border-2 border-border',
                 )}
               >
+                {/* WCAG 2.5.3: el nombre accesible empieza con el texto visible. */}
                 <span>VER EN TIENDA</span>
+                <span className="sr-only">{` ${normalizeDisplayText(price.storeName || price.storeId)} (abre una pestaña nueva)`}</span>
                 <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
               </a> : <p className="font-body text-sm text-accent">Enlace por corroborar</p>}
               <OfferReportLink className="justify-center sm:justify-end text-[12px]" context={{ productId: product.id, productName: product.name,

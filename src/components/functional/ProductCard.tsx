@@ -29,6 +29,8 @@ export interface ProductCardProps {
   returnTo?: string | null;
   surface?: 'search_results' | 'home_featured' | 'home_latest_offers' | 'home_recent' | 'home_price_drop' | 'home_popular' | 'related_products' | 'store_landing';
   position?: number;
+  /** high: candidata a LCP; eager: visible al cargar; lazy: debajo del pliegue. */
+  imageLoading?: 'high' | 'eager' | 'lazy';
 }
 
 const subscribeNever = () => () => {};
@@ -57,6 +59,7 @@ export const ProductCard = React.memo(function ProductCard({
   returnTo = null,
   surface,
   position,
+  imageLoading = 'lazy',
 }: ProductCardProps) {
   const {
     bestPrice,
@@ -120,7 +123,7 @@ export const ProductCard = React.memo(function ProductCard({
   // La antigüedad relativa depende del reloj: se calcula después de hidratar para que servidor y cliente coincidan.
   const freshness = hydrated
     ? freshnessLabel(observedMs)
-    : !hasObservedDate ? 'ACTUALIZACION NO DISPONIBLE' : hasFreshPrice ? 'RELEVADO EN LAS ÚLTIMAS 24 H' : 'RELEVADO HACE MÁS DE 24 H';
+    : !hasObservedDate ? 'ACTUALIZACIÓN NO DISPONIBLE' : hasFreshPrice ? 'RELEVADO EN LAS ÚLTIMAS 24 H' : 'RELEVADO HACE MÁS DE 24 H';
   const shortFreshness = hydrated ? compactAge(observedMs) : !hasObservedDate ? 'SIN FECHA' : hasFreshPrice ? '< 24 H' : '> 24 H';
 
   return (
@@ -148,7 +151,8 @@ export const ProductCard = React.memo(function ProductCard({
           <ProductImageWithFallback
             src={getProductImageSource(product)}
             alt={displayName}
-            eager={false}
+            eager={imageLoading !== 'lazy'}
+            highPriority={imageLoading === 'high'}
             className="object-contain p-2 w-full h-full transition-transform duration-200 motion-safe:group-hover:scale-[1.03]"
             fallbackClassName="p-4 opacity-50 image-pixelated"
           />

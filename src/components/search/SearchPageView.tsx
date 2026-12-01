@@ -80,7 +80,7 @@ export function SearchPageView({
           <SearchBar
             key={searchQuery}
             onSearch={onSearch}
-            placeholder="NUEVA BUSQUEDA..."
+            placeholder="NUEVA BÚSQUEDA..."
             initialValue={searchQuery}
             isLoading={isBusy}
             loadingText={searchQuery ? `Consultando catálogo para ${searchQuery}...` : 'Consultando catálogo y precios...'}
@@ -126,6 +126,7 @@ export function SearchPageView({
                 emptyMessage="No se encontraron productos"
                 returnTo={searchRoute}
                 surface="search_results"
+                priorityCount={2}
               />
             )}
             <PaginationControls
@@ -210,7 +211,7 @@ function SearchHeader({ totalResults, searchQuery, isBusy, emptyCurrentSearch }:
       </div>
       {searchQuery && (
         <div className="min-w-0 text-[12px] uppercase font-bold text-foreground/80 break-words">
-          BUSQUEDA: <span className="text-secondary">&quot;{searchQuery}&quot;</span>
+          BÚSQUEDA: <span className="text-secondary">&quot;{searchQuery}&quot;</span>
         </div>
       )}
     </div>
@@ -242,7 +243,7 @@ function IdleState() {
 function SearchErrorState({ error, onRetry }: { error: string; onRetry: () => void }) {
   return (
     <div className="border-4 border-destructive bg-card p-8 text-center pixel-shadow" role="alert">
-      <p className="text-[12px] uppercase font-bold text-destructive">[ ERROR EN LA BUSQUEDA ]</p>
+      <p className="text-[12px] uppercase font-bold text-destructive">[ ERROR EN LA BÚSQUEDA ]</p>
       <p className="text-[12px] uppercase text-foreground/80 mt-2 mb-4">{error}</p>
       <button type="button" onClick={onRetry} className="pixel-button text-[12px] min-h-11">
         REINTENTAR
@@ -285,14 +286,13 @@ export function PaginationControls({
             navigateToPage(currentPage - 1);
           }}
           rel="prev"
-          aria-label={`Ir a la página ${currentPage - 1}`}
           className="pixel-button text-[12px] min-h-11"
         >
-          {`<< PREV`}
+          <span aria-hidden="true">«&nbsp;</span>ANTERIOR<span className="sr-only">{` (página ${currentPage - 1})`}</span>
         </Link>
       ) : (
         <span aria-disabled="true" className="pixel-button opacity-50 cursor-not-allowed text-[12px] min-h-11">
-          {`<< PREV`}
+          <span aria-hidden="true">«&nbsp;</span>ANTERIOR
         </span>
       )}
       <div className="text-[12px] font-bold uppercase text-primary px-4 py-2 border-2 border-primary bg-card pixel-shadow-primary flex items-center gap-2">
@@ -308,14 +308,13 @@ export function PaginationControls({
             navigateToPage(currentPage + 1);
           }}
           rel="next"
-          aria-label={`Ir a la página ${currentPage + 1}`}
           className="pixel-button text-[12px] min-h-11"
         >
-          {`NEXT >>`}
+          SIGUIENTE<span className="sr-only">{` (página ${currentPage + 1})`}</span><span aria-hidden="true">&nbsp;»</span>
         </Link>
       ) : (
         <span aria-disabled="true" className="pixel-button opacity-50 cursor-not-allowed text-[12px] min-h-11">
-          {`NEXT >>`}
+          SIGUIENTE<span aria-hidden="true">&nbsp;»</span>
         </span>
       )}
     </nav>

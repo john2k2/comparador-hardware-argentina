@@ -100,14 +100,14 @@ export function HomePageClient({ latestOffersSection, priceDropSection, showGame
 
           {recentProducts.length > 0 && (
             <>
-              <SectionTitle title="VISTOS RECIENTEMENTE" subtitle="ULTIMOS PRODUCTOS QUE ABRISTE" />
+              <SectionTitle title="VISTOS RECIENTEMENTE" subtitle="ÚLTIMOS PRODUCTOS QUE ABRISTE" />
               <ProductGrid products={recentProducts} surface="home_recent" />
             </>
           )}
 
           {latestOffersSection}
 
-          <SectionTitle title="GUIAS PC GAMER" subtitle="Elegí una configuración por presupuesto." actionHref="/guia" actionLabel="VER TODAS" />
+          <SectionTitle title="GUÍAS PC GAMER" subtitle="Elegí una configuración por presupuesto." actionHref="/guia" actionLabel="VER TODAS" />
           <section className="mb-8 grid md:grid-cols-3 gap-4">
             {HOME_BUDGET_GUIDE_LINKS.map((guide) => (
               <EditorialLinkCard

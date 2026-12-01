@@ -18,7 +18,7 @@ test('rango general con catálogo real conserva precio, tarjetas y paginación',
   const cardIds = () => page.locator('#product-grid-start a[href^="/product/"]').evaluateAll(links =>
     links.map(link => decodeURIComponent(new URL((link as HTMLAnchorElement).href).pathname.split('/').at(-1)!)));
   expect(await cardIds()).toEqual(firstData.products.map((p: { id: string }) => p.id));
-  await page.getByRole('link', { name: 'Ir a la página 2', exact: true }).click();
+  await page.getByRole('link', { name: 'SIGUIENTE (página 2)', exact: true }).click();
   await expect(page).toHaveURL(url => url.searchParams.get('page') === '2' &&
     url.searchParams.get('minPrice') === '100137' && url.searchParams.get('maxPrice') === '300000');
   const second = await page.request.get(`/api/search?${query}&page=2`);

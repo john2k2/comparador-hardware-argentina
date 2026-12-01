@@ -47,7 +47,7 @@ test.describe('Consentimiento de analítica', () => {
     await installSearchCatalog(page);
     await page.route(gtagScriptPattern, route => route.fulfill({ contentType: 'application/javascript', body: '' }));
     await page.goto('/search?q=Ryzen');
-    await expect(page.getByPlaceholder('NUEVA BUSQUEDA...')).toHaveValue('Ryzen');
+    await expect(page.getByPlaceholder('NUEVA BÚSQUEDA...')).toHaveValue('Ryzen');
     expect(await analyticsEvents(page, 'search')).toHaveLength(0);
     await page.getByRole('button', { name: 'Aceptar analítica' }).click();
     await expect.poll(() => analyticsEvents(page, 'search')).toHaveLength(1);
@@ -76,7 +76,7 @@ test.describe('Consentimiento de analítica', () => {
     await page.goto('/search');
     await page.getByRole('button', { name: 'Aceptar analítica' }).click();
     await searchFromIdle(page);
-    await expect(page.getByRole('alert').filter({ hasText: '[ ERROR EN LA BUSQUEDA ]' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: '[ ERROR EN LA BÚSQUEDA ]' })).toBeVisible();
     expect(await analyticsEvents(page, 'search')).toHaveLength(0);
   });
   test('inicio sin elección no solicita Google Analytics y rechazar persiste tras recargar', async ({ page }) => {

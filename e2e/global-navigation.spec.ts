@@ -55,7 +55,7 @@ test.describe('Static Pages', () => {
     await expect(page.getByText('[ ESTADO ]').first()).toBeVisible();
 
     // Cómo funciona
-    await expect(page.getByText('[ COMO FUNCIONA ]').first()).toBeVisible();
+    await expect(page.getByText('[ CÓMO FUNCIONA ]').first()).toBeVisible();
     await expect(page.getByText('[ LIMITES ]').first()).toBeVisible();
 
     // Disclosure comercial
