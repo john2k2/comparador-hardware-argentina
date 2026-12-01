@@ -18,6 +18,7 @@ import { getProductContent } from '@/lib/product/product-seo-content';
 import { isStableRuntimeMode } from '@/lib/server/runtime-flags';
 import { getStableFixtureProductById } from '@/lib/server/stable-search-fixtures';
 import { ProductPriceHistory } from '@/components/product/ProductPriceHistory';
+import { PriceAlertForm } from '@/components/product/PriceAlertForm';
 import { readProductPriceHistory } from '@/lib/persistence/product-price-history';
 import { summarizePriceHistory } from '@/lib/product/price-history-summary';
 import {
@@ -173,9 +174,15 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
       )}
       <ProductDetailClient canRequestRefresh={process.env.ENABLE_ON_DEMAND_REFRESH === '1'} id={id} initialProduct={product} initialNow={getPresentationNow()} />
       {history && <ProductPriceHistory {...history} />}
+      <PriceAlertForm productId={id} currentPrice={currentLowFor(product)} />
       {product && <ProductSeoSupport product={product} />}
     </>
   );
+}
+
+function currentLowFor(product: Product): number | null {
+  const today = getRecentProductOffers(product).map((price) => price.price).filter((price) => price > 0);
+  return today.length ? Math.min(...today) : null;
 }
 
 async function getPriceHistoryForPage(product: Product) {
