@@ -4,6 +4,8 @@ import { PRODUCT_SELECT_FIELDS } from '@/lib/persistence/product-read-helpers';
 import { mapDbGuideProduct } from '@/lib/persistence/product-read-mapper';
 import type { DbProductRow } from '@/lib/persistence/product-read-types';
 import { logger } from '@/lib/logger';
+import { isStableRuntimeMode } from '@/lib/server/runtime-flags';
+import { getStablePriceDrops } from '@/lib/server/stable-price-drops-fixtures';
 import { buildPriceDrops, PRICE_DROP_MIN, type PriceDrop, type PriceDropRow } from './price-drops';
 
 // URLs largas: leer las fichas de a 40 IDs (mismo límite que product-catalog, READ_CHUNK_SIZE).
@@ -11,6 +13,7 @@ const READ_CHUNK = 40;
 
 /** Bajas reales para /ofertas. null si la base no respondió: la página lo dice en vez de mostrar "sin bajas". */
 export async function readPriceDrops(limit = 60): Promise<PriceDrop[] | null> {
+  if (isStableRuntimeMode()) return getStablePriceDrops().slice(0, limit);
   const client = getServerSupabaseReadClient();
   if (!client) return null;
   try {
