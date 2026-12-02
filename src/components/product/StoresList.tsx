@@ -40,6 +40,9 @@ export function StoresList({ product, merchantPrices, now }: StoresListProps) {
           const validPrice = Number.isFinite(price.price) && price.price > 0;
           const validDate = hasValidObservedDate(observedAt, now);
           const available = price.stock === 'in-stock' || price.stock === 'low-stock';
+          const hasBadges = isBest || isSponsored;
+          // En celular la tienda y el precio comparten fila; las etiquetas, si las hay, van arriba.
+          const headRow = hasBadges ? 'max-sm:row-start-2' : 'max-sm:row-start-1';
 
           const observedMs = observedAt.getTime();
           const hasObservedAt = Number.isFinite(observedMs) && observedMs > 0;
@@ -59,25 +62,29 @@ export function StoresList({ product, merchantPrices, now }: StoresListProps) {
               key={`${price.storeId}:${price.url}`}
               data-store-id={price.storeId}
               className={cn(
-                'grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center p-3 border-2 gap-x-4 gap-y-2',
+                'grid grid-cols-[minmax(0,1fr)_auto] sm:items-center p-3 border-2 gap-x-3 sm:gap-x-4 gap-y-2',
                 isBest
                   ? 'border-secondary bg-secondary/10'
                   : recent ? 'border-muted hover:border-border transition-colors' : 'border-muted bg-muted/30',
               )}
             >
-            <div className="flex min-w-0 flex-col gap-1">
-              {(isBest || isSponsored) && <p className="flex flex-wrap gap-x-2 text-[12px] font-bold uppercase">
+            {/* contents: en celular los hijos de ambos bloques se ubican en la grilla de la tarjeta. */}
+            <div className="contents sm:flex sm:min-w-0 sm:flex-col sm:gap-1">
+              {hasBadges && <p className="max-sm:col-span-2 flex flex-wrap gap-x-2 text-[12px] font-bold uppercase">
                 {isBest && <span className="text-secondary">[ MENOR PRECIO RECIENTE ]</span>}
                 {isSponsored && <span className="text-primary">[ PATROCINADO ]</span>}
               </p>}
-              <p className="text-[12px] uppercase font-bold text-foreground break-words">
+              <p className={cn('text-[12px] uppercase font-bold text-foreground break-words max-sm:col-start-1 max-sm:self-center', headRow)}>
                 {`@${normalizeDisplayText(price.storeName)}`}
               </p>
+              <div className="max-sm:col-span-2 flex min-w-0 flex-col gap-1">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 font-body text-sm text-foreground/80">
                 <p className={available ? undefined : 'text-accent'}>{stockLabel}</p>
                 {hasObservedAt && (
                   <p>
-                    Precio relevado: <time dateTime={observedAt.toISOString()}>{observedAt.toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', dateStyle: 'short', timeStyle: 'short' })}</time>
+                    {/* nowrap: la fecha y la hora no se cortan en «a. / m.»; el espacio siguiente deja
+                        cortar antes de « · hace X», que también va entero. */}
+                    Precio relevado: <time dateTime={observedAt.toISOString()} className="whitespace-nowrap">{observedAt.toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', dateStyle: 'short', timeStyle: 'short' })}</time>{' '}
                     <ObservedAgo observedAt={observedAt} />
                   </p>
                 )}
@@ -98,16 +105,17 @@ export function StoresList({ product, merchantPrices, now }: StoresListProps) {
                   {auxiliaryNotices.map((notice) => <li key={notice}>{notice}</li>)}
                 </ul>
               </details>}
+              </div>
             </div>
 
-            <div className="flex flex-col items-stretch gap-2 w-full sm:w-auto sm:max-w-[20rem] min-w-0">
+            <div className="contents sm:flex sm:flex-col sm:items-stretch sm:gap-2 sm:w-auto sm:max-w-[20rem] sm:min-w-0">
               {validPrice ? <PriceDisplay
                 price={price.price}
                 originalPrice={price.originalPrice}
                 size="md"
                 isReference={!recent}
-                className="tabular-nums sm:items-end"
-              /> : <p className="font-body text-sm text-accent">Precio por corroborar</p>}
+                className={cn('tabular-nums items-end max-sm:col-start-2 max-sm:self-center', headRow)}
+              /> : <p className={cn('font-body text-sm text-accent max-sm:col-start-2 max-sm:self-center max-sm:text-right', headRow)}>Precio por corroborar</p>}
               {hasDestination ? <a
                 href={withStoreReferral(price.url)}
                 target="_blank"
@@ -129,7 +137,7 @@ export function StoresList({ product, merchantPrices, now }: StoresListProps) {
                   });
                 }}
                 className={cn(
-                  'min-h-11 min-w-0 max-w-full px-3 py-2 text-[12px] uppercase font-bold transition-transform active:translate-x-1 active:translate-y-1 inline-flex items-center justify-center gap-2',
+                  'max-sm:col-start-1 max-[360px]:col-span-2 min-h-11 min-w-0 max-w-full px-3 py-2 text-[12px] uppercase font-bold transition-transform active:translate-x-1 active:translate-y-1 inline-flex items-center justify-center gap-2',
                   isBest
                     ? 'bg-secondary text-secondary-foreground'
                     : isSponsored
@@ -141,8 +149,8 @@ export function StoresList({ product, merchantPrices, now }: StoresListProps) {
                 <span>VER EN TIENDA</span>
                 <span className="sr-only">{` ${normalizeDisplayText(price.storeName || price.storeId)} (abre una pestaña nueva)`}</span>
                 <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
-              </a> : <p className="font-body text-sm text-accent">Enlace por corroborar</p>}
-              <OfferReportLink className="justify-center sm:justify-end text-[12px]" context={{ productId: product.id, productName: product.name,
+              </a> : <p className="max-sm:col-start-1 font-body text-sm text-accent">Enlace por corroborar</p>}
+              <OfferReportLink compactLabel className="max-sm:col-start-2 justify-end text-[12px]" context={{ productId: product.id, productName: product.name,
                 storeId: price.storeId, storeName: price.storeName, offerUrl: price.url }} />
             </div>
             </li>

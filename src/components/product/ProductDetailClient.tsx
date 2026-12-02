@@ -75,7 +75,7 @@ function ProductDetailClientInner({ id, initialProduct, initialNow, canRequestRe
           <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Volver al catálogo
         </Link>
       </nav>
-      <header className="min-w-0 mb-6">
+      <header className="min-w-0 mb-4 sm:mb-6">
         <p className="font-mono text-sm font-bold text-secondary mb-2">{displayBrand && !/^gen[eé]rica$/i.test(displayBrand)
           ? displayBrand : publishedBrand ? `Marca publicada: ${publishedBrand}` : 'Marca por confirmar'}</p>
         <h1 className="product-detail-title max-w-[45ch] text-foreground">{displayName}</h1>
@@ -84,11 +84,11 @@ function ProductDetailClientInner({ id, initialProduct, initialNow, canRequestRe
         <div className="flex flex-wrap gap-x-5 mt-3 font-body text-sm">
           <a href="#ofertas-por-tienda" className="min-h-11 inline-flex items-center text-secondary underline underline-offset-4">Ofertas por tienda</a>
           <a href="#ficha-tecnica" className="min-h-11 inline-flex items-center text-secondary underline underline-offset-4">Ficha técnica</a>
-          <OfferReportLink context={{ productId: product.id, productName: product.name }} />
+          <OfferReportLink compactLabel context={{ productId: product.id, productName: product.name }} />
         </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-start mb-8">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-start mb-8">
         <ProductImage image={getProductImageSource(displayProduct)} productName={displayName} priority />
         <PriceSummary product={displayProduct} merchantPrices={merchantPrices} now={now}
           lowestComparablePrice={lowestComparablePrice} highestComparablePrice={highestComparablePrice}
