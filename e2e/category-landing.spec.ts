@@ -54,7 +54,7 @@ test.describe('Category Landing Pages', () => {
         await page.goto(cat.landing);
 
         // Debería mostrar resultados o estar buscando (usar .first() para strict mode)
-        const resultCounter = page.getByText(/RESULTADOS|BUSCANDO|ESCANEANDO/i).first();
+        const resultCounter = page.getByText(/RESULTADOS?|BUSCANDO|ESCANEANDO/i).first();
         await expect(resultCounter).toBeVisible();
       });
 

@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { SearchBar, ProductGrid, Filters } from '@/components/functional';
 import { getCategorySeoCopy } from '@/lib/search/search-seo';
@@ -22,6 +23,7 @@ type SearchPageViewProps = {
   currentPage: number;
   isSeoCategoryLanding: boolean;
   categorySeoCopy: ReturnType<typeof getCategorySeoCopy>;
+  landingIntro?: ReactNode;
   searchRoute: string;
   availableStores: typeof defaultStores;
   searchError: string | null;
@@ -46,6 +48,7 @@ export function SearchPageView({
   currentPage,
   isSeoCategoryLanding,
   categorySeoCopy,
+  landingIntro,
   searchRoute,
   availableStores,
   searchError,
@@ -74,6 +77,8 @@ export function SearchPageView({
       {!isSeoCategoryLanding && (
         <h1 className="sr-only">{pageHeading}</h1>
       )}
+
+      {isSeoCategoryLanding && landingIntro}
 
       <div className="flex flex-col md:flex-row gap-6 mb-4 sm:mb-8 items-center">
         <div className="w-full">

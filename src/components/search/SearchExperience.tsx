@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { headers } from 'next/headers';
 import { SearchPageClient } from '@/components/search/SearchPageClient';
 import { buildApiSearchKey, hasSearchIntent, type SearchPageState } from '@/lib/search/search-state';
@@ -8,6 +9,8 @@ import { serializeJsonLd } from '@/lib/seo/serialize-jsonld';
 
 type SearchExperienceProps = {
   state: SearchPageState;
+  /** Bloque editorial de la landing; la vista lo muestra después del h1. */
+  landingIntro?: ReactNode;
 };
 
 /**
@@ -15,7 +18,7 @@ type SearchExperienceProps = {
  * the non-indexable `/search` result sets render the exact same experience,
  * so the editorial copy and FAQ schema never drift between them.
  */
-export async function SearchExperience({ state }: SearchExperienceProps) {
+export async function SearchExperience({ state, landingIntro }: SearchExperienceProps) {
   const initialPage = await readInitialSearchPage(state);
   const initialResolvedRequestKey = hasSearchIntent(state)
     // The RPC may clamp page 2 to page 1 after availability filtering. Cache
@@ -47,6 +50,7 @@ export async function SearchExperience({ state }: SearchExperienceProps) {
         initialResolvedRequestKey={initialResolvedRequestKey}
         initialHasSearchIntent={hasSearchIntent(state)}
         initialIsCategoryLanding={isCategoryLanding}
+        landingIntro={landingIntro}
       />
     </>
   );
