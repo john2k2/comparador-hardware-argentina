@@ -17,7 +17,8 @@
 		"MEASUREMENT_PUBLIC_URL": "https://www.comparador-hardware.com.ar",
 		"MEASUREMENT_GOOGLE_CLIENT_TYPE": "web",
 		"PUBLIC_HOME_DOCUMENTS": "1",
-		"ENEBA_AFFILIATE_PILOT_ENABLED": "1"
+		"ENEBA_AFFILIATE_PILOT_ENABLED": "1",
+		"TELEGRAM_BOT_USERNAME": "ComparadorHardwareBot"
 	},
 	"triggers": { "crons": ["11 * * * *", "*/15 * * * *"] },
 	"compatibility_date": "2026-09-05",
