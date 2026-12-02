@@ -45,8 +45,11 @@ export function ProductGrid({
   }
 
   return (
+    // En una sola columna las filas no se igualan (auto-rows-fr estiraba cada tarjeta al
+    // alto de la más alta). Debajo de 640 px la tarjeta normal es horizontal y siempre va
+    // en una columna.
     <div
-      className={`grid auto-rows-fr ${compact ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))]'} gap-5 lg:gap-6 ${className || ''}`}
+      className={`grid ${compact ? 'grid-cols-1 md:grid-cols-2 md:auto-rows-fr' : 'grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] sm:auto-rows-fr'} gap-4 sm:gap-5 lg:gap-6 ${className || ''}`}
     >
       {products.map((product, index) => (
         <ProductCard

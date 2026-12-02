@@ -145,33 +145,48 @@ export const ProductCard = React.memo(function ProductCard({
         });
       }}
     >
-      <article className={cn('h-full bg-card border-[3px] border-border p-3.5 pixel-shadow-primary transition-transform motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:translate-x-1',
-        compact ? 'grid grid-cols-[80px_minmax(0,1fr)] sm:grid-cols-[120px_minmax(0,1fr)] gap-3' : 'flex flex-col')}>
-        <div className={cn('relative border-2 border-border bg-background overflow-hidden', compact ? 'aspect-square self-start' : 'aspect-[4/3] sm:aspect-square max-h-56 mb-3')}>
-          <ProductImageWithFallback
-            src={getProductImageSource(product)}
-            alt={displayName}
-            eager={imageLoading !== 'lazy'}
-            highPriority={imageLoading === 'high'}
-            className="object-contain p-2 w-full h-full transition-transform duration-200 motion-safe:group-hover:scale-[1.03]"
-            fallbackClassName="p-4 opacity-50 image-pixelated"
-          />
+      {/* La tarjeta normal es horizontal en celular (< 640 px): vertical medía 560 px y en
+          la búsqueda no entraba ni un resultado completo en la primera pantalla (01/12/2026).
+          Desde 640 px vuelve a la grilla vertical. Las alturas fijas del título y la etiqueta
+          sólo alinean tarjetas vecinas, así que rigen cuando hay más de una columna. */}
+      <article className={cn('h-full bg-card border-[3px] border-border p-3 sm:p-3.5 pixel-shadow-primary transition-transform motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:translate-x-1',
+        compact
+          ? 'grid grid-cols-[80px_minmax(0,1fr)] sm:grid-cols-[120px_minmax(0,1fr)] gap-3'
+          : 'grid grid-cols-[80px_minmax(0,1fr)] min-[380px]:grid-cols-[96px_minmax(0,1fr)] gap-3 sm:flex sm:flex-col sm:gap-0')}>
+        <div className={cn('relative min-w-0 self-start overflow-hidden', !compact && 'sm:self-stretch sm:mb-3')}>
+          {/* w-full: sin ancho explícito, max-h-56 se trasladaba al ancho por la proporción cuadrada. */}
+          <div className={cn('relative w-full border-2 border-border bg-background overflow-hidden aspect-square', !compact && 'sm:max-h-56')}>
+            <ProductImageWithFallback
+              src={getProductImageSource(product)}
+              alt={displayName}
+              eager={imageLoading !== 'lazy'}
+              highPriority={imageLoading === 'high'}
+              className="object-contain p-1.5 sm:p-2 w-full h-full transition-transform duration-200 motion-safe:group-hover:scale-[1.03]"
+              fallbackClassName="p-4 opacity-50 image-pixelated"
+            />
+            {/* En la tarjeta horizontal la foto mide 80-96 px: el descuento queda en el
+                precio tachado con su porcentaje, sin tapar la foto. */}
+            {hasPriceDrop && <p className={cn('absolute bottom-0 inset-x-0 bg-primary text-primary-foreground px-2 py-1 text-sm font-bold line-clamp-2', !compact && 'hidden sm:block')}
+              title={`Descuento informado: ${formatPriceARS(priceDropAmount)} (${priceDropPercent}%)`}>
+              {`Descuento informado: ${formatPriceARS(priceDropAmount)} (${priceDropPercent}%)`}
+            </p>}
+          </div>
 
-          {hasDiscount && (
-            <div className="absolute top-0 right-0 bg-primary text-primary-foreground px-2 py-1 text-[12px] uppercase font-bold border-b-2 border-l-2 border-border">
-              -{discountPercent}%
-            </div>
-          )}
-
+          {/* Sobre la foto en la grilla; debajo de la foto en la tarjeta horizontal. */}
           {freshStoreCount > 1 && (
-            <div className="absolute top-0 left-0 bg-secondary text-secondary-foreground px-2 py-1 text-[12px] uppercase font-bold border-b-2 border-r-2 border-border">
+            <div className={cn('bg-secondary text-secondary-foreground px-2 py-1 text-[12px] uppercase font-bold border-border left-[2px] border-r-2',
+              compact ? 'absolute top-[2px] border-b-2 max-sm:px-1 max-sm:font-mono' : 'max-sm:mt-1.5 max-sm:border-2 max-sm:px-1 max-sm:text-center max-sm:font-mono sm:absolute sm:top-[2px] sm:border-b-2')}>
               COMPARADO
             </div>
           )}
-          {hasPriceDrop && <p className="absolute bottom-0 inset-x-0 bg-primary text-primary-foreground px-2 py-1 text-sm font-bold line-clamp-2"
-            title={`Descuento informado: ${formatPriceARS(priceDropAmount)} (${priceDropPercent}%)`}>
-            {`Descuento informado: ${formatPriceARS(priceDropAmount)} (${priceDropPercent}%)`}
-          </p>}
+
+          {/* En la tarjeta horizontal el porcentaje ya aparece junto al precio tachado. */}
+          {hasDiscount && (
+            <div className={cn('bg-primary text-primary-foreground px-2 py-1 text-[12px] uppercase font-bold border-border right-[2px] border-l-2',
+              compact ? 'absolute top-[2px] border-b-2' : 'max-sm:hidden sm:absolute sm:top-[2px] sm:border-b-2')}>
+              -{discountPercent}%
+            </div>
+          )}
         </div>
 
         <div className="min-w-0 flex-1 flex flex-col font-mono">
@@ -179,19 +194,22 @@ export const ProductCard = React.memo(function ProductCard({
             <p className="text-[12px] text-secondary uppercase tracking-normal font-bold truncate">
               {`// ${displayBrand}`}
             </p>
-            <span className="text-[12px] uppercase text-foreground/75 tracking-wide shrink-0">
+            <span className="text-[12px] uppercase text-foreground/75 tracking-normal sm:tracking-wide shrink-0">
               {comparableStoreCount} {comparableStoreCount === 1 ? 'TIENDA' : 'TIENDAS'}
             </span>
           </div>
 
-          <h3 className="font-body text-[15px] normal-case tracking-normal leading-snug line-clamp-3 h-[4.25rem] mb-2 text-foreground font-bold">
+          {/* El título identifica la variante (Ti, GB, OC): en la columna angosta del celular
+              entra en cuatro líneas en lugar de cortarse en tres. */}
+          <h3 className={cn('font-body text-[15px] normal-case tracking-normal leading-snug mb-2 text-foreground font-bold',
+            compact ? 'line-clamp-3 md:h-[4.25rem]' : 'line-clamp-4 sm:line-clamp-3 sm:h-[4.25rem]')}>
             {displayName}
           </h3>
 
-          <div className="mt-auto pt-3 border-t-2 border-muted">
+          <div className="mt-auto pt-2 sm:pt-3 border-t-2 border-muted">
             {bestPrice ? (
               <>
-                <p className="text-[12px] uppercase leading-snug text-foreground/80 mb-1 min-h-[2lh]">{hasFreshPrice ? 'MEJOR PRECIO REGISTRADO' : 'ÚLTIMO PRECIO RELEVADO · PENDIENTE DE ACTUALIZAR'}</p>
+                <p className={cn('text-[12px] uppercase leading-snug text-foreground/80 mb-1', compact ? 'md:min-h-[2lh]' : 'sm:min-h-[2lh]')}>{hasFreshPrice ? 'MEJOR PRECIO REGISTRADO' : 'ÚLTIMO PRECIO RELEVADO · PENDIENTE DE ACTUALIZAR'}</p>
                 <PriceDisplay
                   price={lowestComparablePrice}
                   originalPrice={hasDiscount ? bestPrice.originalPrice : undefined}
@@ -211,7 +229,7 @@ export const ProductCard = React.memo(function ProductCard({
                 </p>
               </>
             ) : (
-              <p className="text-[12px] uppercase text-accent min-h-[2lh]">Sin oferta disponible para comparar</p>
+              <p className={cn('text-[12px] uppercase text-accent', compact ? 'md:min-h-[2lh]' : 'sm:min-h-[2lh]')}>Sin oferta disponible para comparar</p>
             )}
           </div>
 

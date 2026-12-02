@@ -16,7 +16,7 @@ test('pagination preserves category and query and replaces the result set in bot
   await expect(page).toHaveURL((url) => url.pathname === '/search' && url.searchParams.get('q') === 'Ryzen' &&
     url.searchParams.get('category') === 'procesadores' && url.searchParams.get('page') === '2');
   await expect(headings).toHaveText(['AMD Ryzen fixture 13']);
-  await expect(page.getByText('RESULTADOS: 13 ITEMS', { exact: true })).toBeVisible();
+  await expect(page.getByText('13 RESULTADOS', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'ANTERIOR (página 1)', exact: true }).click();
   await expect(page).toHaveURL((url) => url.searchParams.get('q') === 'Ryzen' &&
     url.searchParams.get('category') === 'procesadores' && !url.searchParams.has('page'));

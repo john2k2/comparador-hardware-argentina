@@ -84,7 +84,7 @@ export class SearchPage extends BasePage {
   }
 
   async getResultCount(): Promise<number> {
-    const countText = await this.page.getByText(/RESULTADOS: \d+ ITEMS/i).textContent();
+    const countText = await this.page.getByText(/^\d+ RESULTADOS?$/i).textContent();
     const match = countText?.match(/\d+/);
     return match ? parseInt(match[0], 10) : 0;
   }

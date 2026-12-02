@@ -24,7 +24,7 @@ test('an impossible price filter yields no results and clearing restores the que
   await expect(page.getByText('[ SIN RESULTADOS ]', { exact: true })).toHaveCount(0);
   await expect(cards).toHaveCount(12);
   await expect(cards.first().getByRole('heading')).toHaveText('AMD Ryzen fixture 01');
-  await expect(page.getByText('RESULTADOS: 13 ITEMS', { exact: true })).toBeVisible();
+  await expect(page.getByText('13 RESULTADOS', { exact: true })).toBeVisible();
 });
 
 for (const width of [1068, 390, 320]) {

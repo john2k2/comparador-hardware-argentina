@@ -48,18 +48,21 @@ const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(
 
 Skeleton.displayName = 'Skeleton';
 
-// Skeleton para ProductGrid
+// Skeleton para ProductGrid: en celular imita la tarjeta horizontal (foto de 80-96 px a la
+// izquierda) para que el alto no salte al llegar los resultados.
 export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-5 lg:gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-4 sm:gap-5 lg:gap-6">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="rounded-none border-4 border-border bg-card p-4 space-y-3 pixel-shadow">
-          <Skeleton variant="rectangular" height={160} />
-          <Skeleton variant="text" width="80%" height={20} />
-          <Skeleton variant="text" width="60%" height={16} />
-          <div className="flex justify-between pt-2">
-            <Skeleton variant="text" width="40%" height={24} />
-            <Skeleton variant="circular" width={32} height={32} />
+        <div key={i} className="rounded-none border-4 border-border bg-card p-3 sm:p-4 grid grid-cols-[80px_minmax(0,1fr)] min-[380px]:grid-cols-[96px_minmax(0,1fr)] gap-3 sm:flex sm:flex-col pixel-shadow">
+          <Skeleton variant="rectangular" className="aspect-square sm:aspect-auto sm:h-40" />
+          <div className="min-w-0 space-y-3">
+            <Skeleton variant="text" width="80%" height={20} />
+            <Skeleton variant="text" width="60%" height={16} />
+            <div className="flex justify-between pt-2">
+              <Skeleton variant="text" width="40%" height={24} />
+              <Skeleton variant="circular" width={32} height={32} />
+            </div>
           </div>
         </div>
       ))}
