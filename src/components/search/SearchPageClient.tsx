@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import type { SearchApiResponse } from '@/lib/search/search-api';
 import { hydrateProducts } from '@/lib/product-serialization';
@@ -20,6 +20,7 @@ export type SearchPageClientProps = {
   initialResolvedRequestKey: string | null;
   initialHasSearchIntent: boolean;
   initialIsCategoryLanding: boolean;
+  landingIntro?: ReactNode;
 };
 
 export function SearchPageClient(props: SearchPageClientProps) {
@@ -39,6 +40,7 @@ function SearchPageClientInner({
   initialResolvedRequestKey,
   initialHasSearchIntent,
   initialIsCategoryLanding,
+  landingIntro,
 }: SearchPageClientProps) {
   const router = useRouter();
   const { setCached } = useSearchCache();
@@ -251,6 +253,7 @@ function SearchPageClientInner({
       currentPage={currentPage}
       isSeoCategoryLanding={isSeoCategoryLanding}
       categorySeoCopy={categorySeoCopy}
+      landingIntro={landingIntro}
       searchRoute={searchRoute}
       availableStores={availableStores}
       searchError={searchError}
