@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ENEBA_AFFILIATE_ID, ENEBA_REVIEWED_GAMES, ENEBA_PILOT_CAMPAIGN } from './pilot';
+import { reviewClock, reviewClockIso } from './test-review-clock';
 
-const now = new Date('2026-11-29T18:00:00Z');
+const now = reviewClock('2026-11-29T18:00:00Z');
 const offer = { ...ENEBA_REVIEWED_GAMES[0], price: 1234.56, currency: 'ARS' as const,
   observedAt: now.toISOString(), url: `https://www.eneba.com/latam/${ENEBA_REVIEWED_GAMES[0].id}?af_id=${ENEBA_AFFILIATE_ID}&currency=ARS` };
 
@@ -41,7 +42,7 @@ describe('medición consentida del piloto Eneba', () => {
     window.__chaAnalyticsAllowed = false;
     trackEnebaClick(offer, 1);
     window.__chaAnalyticsAllowed = true;
-    trackEnebaClick({ ...offer, observedAt: '2026-11-21T18:00:00Z' }, 1);
+    trackEnebaClick({ ...offer, observedAt: reviewClockIso('2026-11-21T18:00:00Z') }, 1);
     expect(gtag).not.toHaveBeenCalled();
   });
 
