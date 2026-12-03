@@ -15,6 +15,7 @@ import { serializeJsonLd } from '@/lib/seo/serialize-jsonld';
 import { SITE_NAME } from '@/lib/site-config';
 import type { Product } from '@/lib/types';
 import { getProductContent } from '@/lib/product/product-seo-content';
+import { buildProductRelatedLinks } from '@/lib/product/product-related-links';
 import { isStableRuntimeMode } from '@/lib/server/runtime-flags';
 import { getStableFixtureProductById } from '@/lib/server/stable-search-fixtures';
 import { ProductPriceHistory } from '@/components/product/ProductPriceHistory';
@@ -198,6 +199,8 @@ async function getPriceHistoryForPage(product: Product) {
 
 function ProductSeoSupport({ product }: { product: Product }) {
   const content = getProductContent(product);
+  const related = buildProductRelatedLinks(product);
+  const relatedLinks = [related.category, ...related.comparisons, ...related.guides];
   return (
     <section className="container mx-auto px-4 pb-10">
       <details className="bg-card border-[3px] border-border p-4 md:p-6 pixel-shadow">
@@ -208,6 +211,16 @@ function ProductSeoSupport({ product }: { product: Product }) {
           {content.faqs.map((faq) => <div key={faq.question}><h2 className="font-body! normal-case text-base font-bold text-primary mb-2">{faq.question}</h2><p>{faq.answer}</p></div>)}
         </div>
       </details>
+      <nav aria-labelledby="product-related-title" className="mt-5 max-w-[90ch]">
+        <h2 id="product-related-title" className="font-body! normal-case text-base font-bold text-primary mb-1">Seguí comparando</h2>
+        <ul className="font-body text-sm flex flex-wrap gap-x-5">
+          {relatedLinks.map((link) => (
+            <li key={link.href}>
+              <a href={link.href} className="inline-flex min-h-11 items-center text-secondary underline underline-offset-4">{link.label}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <p className="font-body text-sm leading-relaxed text-muted-foreground mt-5 max-w-[90ch]">
         {SITE_NAME} compara publicaciones de tiendas. La compra y sus condiciones se acuerdan con el comercio. Los enlaces patrocinados o afiliados se identifican cuando corresponde. Consultá <a href="/acerca" className="text-secondary underline underline-offset-4">cómo comparamos</a>.
       </p>

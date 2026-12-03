@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readProductSitemapPage } from '@/lib/seo/sitemap';
+import { keepIndexableSitemapRows } from '@/lib/seo/sitemap-indexability';
 import { toAbsoluteUrl, toDate } from '@/lib/seo/url-utils';
 
 function escapeXml(value: string): string {
@@ -27,10 +28,11 @@ export async function GET(
       headers: { 'Cache-Control': 'no-store', 'Retry-After': '300' },
     });
   }
-  const rows = result.rows;
-  if (rows.length === 0) {
+  if (result.rows.length === 0) {
     return new NextResponse('Not Found', { status: 404 });
   }
+  // Sólo fichas que la propia ficha declara indexables: sin noindex ni redirecciones 308.
+  const { rows, filter, dropped } = await keepIndexableSitemapRows(result.rows);
 
   const body = [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -56,6 +58,7 @@ export async function GET(
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
       'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+      'X-Comparador-Sitemap-Filter': filter === 'applied' ? `applied; dropped=${dropped}` : 'skipped',
     },
   });
 }

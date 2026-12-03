@@ -18,9 +18,10 @@ import { ComparisonBenchSources } from '@/components/seo/ComparisonBenchSources'
 import { BuilderCta } from '@/components/seo/BuilderCta';
 import { EditorialUpdatedStamp } from '@/components/seo/EditorialUpdatedStamp';
 import Link from 'next/link';
-import type { HardwareCategory, Product } from '@/lib/types';
-import { getCategoryLabel } from '@/lib/search/search-seo';
+import type { Product } from '@/lib/types';
 import { buildCategoryLandingPath } from '@/lib/seo/category-landing-routes';
+import { buildBreadcrumbListNode, buildComparisonBreadcrumbs } from '@/lib/seo/page-breadcrumbs';
+import { Fragment } from 'react';
 import { DEFAULT_OG_IMAGE } from '@/lib/seo/metadata';
 import { getEditorialMethodology } from '@/lib/seo/editorial-methodology';
 import { EditorialMethodology } from '@/components/seo/EditorialMethodology';
@@ -81,23 +82,20 @@ export default async function ComparisonPage({ params }: Props) {
   const p2BestPrice = pricing.side2.bestPrice ?? 0;
   const methodology = getEditorialMethodology(slug);
   const editorialDate = getEditorialReviewDate(slug);
+  const breadcrumbs = buildComparisonBreadcrumbs(comparison);
 
   return (
     <div className="container mx-auto px-4 py-8">
       {/* Breadcrumb */}
-      <nav className="text-[12px] md:text-[12px] text-muted-foreground mb-6 font-mono flex flex-wrap gap-x-1 break-words">
-        <Link href="/" className="inline-flex min-h-11 items-center hover:text-primary transition-colors">Inicio</Link>
-        <span className="mx-2">/</span>
-        <Link href="/comparativa" className="inline-flex min-h-11 items-center hover:text-primary transition-colors">Comparativas</Link>
-        <span className="mx-2">/</span>
-        <Link
-          href={buildCategoryLandingPath(comparison.product1.category)}
-          className="inline-flex min-h-11 items-center hover:text-primary transition-colors"
-        >
-          {comparison.product1.category === 'procesadores' ? 'Comparar procesadores' : (getCategoryLabel(comparison.product1.category as HardwareCategory) ?? comparison.product1.category)}
-        </Link>
-        <span className="mx-2">/</span>
-        <span className="text-foreground">{comparison.product1.name} vs {comparison.product2.name}</span>
+      <nav aria-label="Ruta de navegación" className="text-[12px] md:text-[12px] text-muted-foreground mb-6 font-mono flex flex-wrap gap-x-1 break-words">
+        {breadcrumbs.map((crumb, index) => index < breadcrumbs.length - 1 ? (
+          <Fragment key={crumb.path}>
+            <Link href={crumb.path} className="inline-flex min-h-11 items-center hover:text-primary transition-colors">{crumb.name}</Link>
+            <span className="mx-2">/</span>
+          </Fragment>
+        ) : (
+          <span key={crumb.path} className="text-foreground">{crumb.name}</span>
+        ))}
       </nav>
 
       {/* Header */}
@@ -337,6 +335,7 @@ export default async function ComparisonPage({ params }: Props) {
                 publisher: { '@id': `${SITE_URL}#organization` },
                 image: DEFAULT_OG_IMAGE,
               },
+              buildBreadcrumbListNode(breadcrumbs),
               {
                 '@type': 'FAQPage',
                 mainEntity: comparison.faqs.map(faq => ({
