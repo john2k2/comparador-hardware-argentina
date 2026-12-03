@@ -110,6 +110,11 @@ describe('buildShortProductTitle', () => {
     expect(title.length).toBeLessThanOrEqual(46);
   });
 
+  it('no termina el título cortado en una palabra suelta', () => {
+    expect(buildShortProductTitle(makeProduct({ category: 'procesadores', brand: 'AMD', model: 'Micro Ryzen 3 3200G 4.0 Ghz TRAY SIN COOLER SIN VIDEO EXTRA' })))
+      .toBe('AMD Ryzen 3 3200G TRAY SIN COOLER: precios');
+  });
+
   it('no pone "Generica" como marca al comienzo del título', () => {
     expect(buildShortProductTitle(makeProduct({ category: 'almacenamiento', brand: 'Generica', model: 'DISCO SSD 2TB SANDISK PLUS' })))
       .toBe('DISCO SSD 2TB SANDISK PLUS: precios');

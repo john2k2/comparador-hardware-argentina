@@ -104,7 +104,9 @@ function truncateTitleName(value: string, maxLength: number): string {
   const cut = (endsOnWord || lastSpace <= maxLength * 0.55 ? sliced : sliced.slice(0, lastSpace)).trimEnd();
   // Un corte dentro de un paréntesis ("1700 (Sin") deja un fragmento sin cerrar.
   const open = cut.lastIndexOf('(');
-  return open > maxLength * 0.55 && cut.indexOf(')', open) === -1 ? cut.slice(0, open).trimEnd() : cut;
+  const closed = open > maxLength * 0.55 && cut.indexOf(')', open) === -1 ? cut.slice(0, open).trimEnd() : cut;
+  // Tampoco conviene terminar en una palabra que pide continuación ("TRAY SIN COOLER SIN").
+  return closed.replace(/(?:\s+(?:sin|con|de|del|y|para|en|c\/|s\/|\+|-|\/))+$/i, '').trimEnd() || closed;
 }
 
 export function buildShortProductTitle(product: Product): string {
