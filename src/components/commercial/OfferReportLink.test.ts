@@ -24,6 +24,8 @@ describe('acción independiente de reporte', () => {
     const $ = load(renderToStaticMarkup(createElement(OfferReportLink, { context: { productId: product.id, productName: product.name } })));
     expect($('a').attr('href')).toMatch(/^\/contacto\?/);
     expect($('a').attr('target')).toBeUndefined();
+    // Una URL única por oferta: no se sigue para no gastar rastreo (robots.ts también la bloquea).
+    expect($('a').attr('rel')).toBe('nofollow');
     expect($('a').attr('aria-label')).toContain(product.name);
   });
 
@@ -34,6 +36,7 @@ describe('acción independiente de reporte', () => {
     expect(link.find('a')).toHaveLength(0);
     expect(card.find('a[href^="/contacto"]')).toHaveLength(0);
     const report = $('a[href^="/contacto"]');
+    expect(report.attr('rel')).toBe('nofollow');
     expect(report.parent()[0]).toBe(link.parent()[0]);
     expect(report.attr('href')).toContain('storeId=mexx');
   });
