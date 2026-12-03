@@ -24,6 +24,8 @@ import { getEditorialMethodology } from '@/lib/seo/editorial-methodology';
 import { EditorialMethodology } from '@/components/seo/EditorialMethodology';
 import { EditorialAdPreview } from '@/components/adsense/EditorialAdPreview';
 import { buildCategoryLandingPath } from '@/lib/seo/category-landing-routes';
+import { buildBreadcrumbListNode, buildGuideBreadcrumbs } from '@/lib/seo/page-breadcrumbs';
+import { Fragment } from 'react';
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -70,16 +72,20 @@ export default async function BudgetGuidePage({ params }: Props) {
   });
   const methodology = getEditorialMethodology(slug);
   const editorialDate = methodology?.updatedAt ?? EDITORIAL_UPDATED_AT;
+  const breadcrumbs = buildGuideBreadcrumbs(guide);
 
   return (
     <div className="container mx-auto px-4 py-8">
       {/* Breadcrumb: los enlaces miden 44 px; sin centrar, las barras y la página actual quedaban arriba. */}
-      <nav className="text-[12px] md:text-[12px] text-muted-foreground mb-6 font-mono flex flex-wrap items-center gap-x-1 break-words">
-        <Link href="/" className="inline-flex min-h-11 items-center hover:text-primary transition-colors">Inicio</Link>
-        <span className="mx-2">/</span>
-        <Link href="/guia" className="inline-flex min-h-11 items-center hover:text-primary transition-colors">Guías</Link>
-        <span className="mx-2">/</span>
-        <span className="text-foreground">PC Gamer de ${(guide.budget / 1000000).toFixed(0)}M</span>
+      <nav aria-label="Ruta de navegación" className="text-[12px] md:text-[12px] text-muted-foreground mb-6 font-mono flex flex-wrap items-center gap-x-1 break-words">
+        {breadcrumbs.map((crumb, index) => index < breadcrumbs.length - 1 ? (
+          <Fragment key={crumb.path}>
+            <Link href={crumb.path} className="inline-flex min-h-11 items-center hover:text-primary transition-colors">{crumb.name}</Link>
+            <span className="mx-2">/</span>
+          </Fragment>
+        ) : (
+          <span key={crumb.path} className="text-foreground">{crumb.name}</span>
+        ))}
       </nav>
 
       {/* Header */}
@@ -307,6 +313,7 @@ export default async function BudgetGuidePage({ params }: Props) {
                 publisher: { '@id': `${SITE_URL}#organization` },
                 image: DEFAULT_OG_IMAGE,
               },
+              buildBreadcrumbListNode(breadcrumbs),
               {
                 '@type': 'FAQPage',
                 mainEntity: faqs.map(faq => ({

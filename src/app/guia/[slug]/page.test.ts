@@ -102,3 +102,17 @@ describe('continuar una guía incompleta', () => {
     expect(search.searchParams.get('category')).toBe('almacenamiento');
   });
 });
+
+describe('ruta de navegación de la guía', () => {
+  it('publica en BreadcrumbList los mismos pasos que muestra el breadcrumb visible', async () => {
+    mocks.snapshot.mockResolvedValue({ products: [], unavailableSlots: [] });
+    const markup = renderToStaticMarkup(await BudgetGuidePage({ params: Promise.resolve({ slug: 'pc-gamer-2-millones' }) }));
+    const $ = cheerio.load(markup);
+    const visible = $('nav[aria-label="Ruta de navegación"]').children('a, span:not(.mx-2)').map((_, node) => $(node).text()).get();
+    const graph = $('script[type="application/ld+json"]').map((_, node) => JSON.parse($(node).text())['@graph'] ?? []).get().flat();
+    const breadcrumb = graph.find((node: { '@type': string }) => node['@type'] === 'BreadcrumbList');
+    expect(visible).toEqual(['Inicio', 'Guías', 'PC Gamer de $2M']);
+    expect(breadcrumb.itemListElement.map((item: { name: string }) => item.name)).toEqual(visible);
+    expect(breadcrumb.itemListElement.at(-1).item).toMatch(/\/guia\/pc-gamer-2-millones$/);
+  });
+});
