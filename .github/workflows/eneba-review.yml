@@ -66,7 +66,8 @@ jobs:
           [ -n "$DEPLOY_KEY" ] || { echo "Falta el secreto ENEBA_DEPLOY_KEY: la fecha no se renueva" >&2; exit 1; }
           # Claves de host de GitHub tomadas de su API, no de la primera conexión.
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/eneba_deploy && chmod 600 ~/.ssh/eneba_deploy
+          # tr: el secreto pudo guardarse desde Windows con fin de línea CRLF.
+          printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > ~/.ssh/eneba_deploy && chmod 600 ~/.ssh/eneba_deploy
           gh api meta --jq '.ssh_keys[]' | sed 's/^/github.com /' > ~/.ssh/known_hosts
           export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/eneba_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
           branch_remote="git@github.com:$GITHUB_REPOSITORY.git"
