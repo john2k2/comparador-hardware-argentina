@@ -20,6 +20,8 @@ export interface ProductGridProps {
    * primera tarjeta, cargada en diferido, a 4,9 s.
    */
   priorityCount?: number;
+  /** row: lista continua de filas en celular (ver ProductCard); desde 640 px, la grilla de siempre. */
+  layout?: 'card' | 'row';
 }
 
 export function ProductGrid({
@@ -31,9 +33,11 @@ export function ProductGrid({
   returnTo,
   surface,
   priorityCount = 0,
+  layout = 'card',
 }: ProductGridProps) {
+  const row = layout === 'row' && !compact;
   if (isLoading) {
-    return <ProductGridSkeleton count={8} />;
+    return <ProductGridSkeleton count={8} layout={row ? 'row' : 'card'} />;
   }
 
   if (products.length === 0) {
@@ -47,9 +51,12 @@ export function ProductGrid({
   return (
     // En una sola columna las filas no se igualan (auto-rows-fr estiraba cada tarjeta al
     // alto de la más alta). Debajo de 640 px la tarjeta normal es horizontal y siempre va
-    // en una columna.
+    // en una columna. En la lista de filas, el fondo con el color del borde dibuja las líneas
+    // de 3 px entre resultados.
     <div
-      className={`grid ${compact ? 'grid-cols-1 md:grid-cols-2 md:auto-rows-fr' : 'grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] sm:auto-rows-fr'} gap-4 sm:gap-5 lg:gap-6 ${className || ''}`}
+      className={row
+        ? `flex flex-col gap-[3px] max-sm:border-[3px] max-sm:border-border max-sm:bg-border max-sm:shadow-[6px_6px_0px_0px_var(--color-primary)] sm:grid sm:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] sm:auto-rows-fr sm:gap-5 lg:gap-6 ${className || ''}`
+        : `grid ${compact ? 'grid-cols-1 md:grid-cols-2 md:auto-rows-fr' : 'grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] sm:auto-rows-fr'} gap-4 sm:gap-5 lg:gap-6 ${className || ''}`}
     >
       {products.map((product, index) => (
         <ProductCard
@@ -58,6 +65,7 @@ export function ProductGrid({
           returnTo={returnTo}
           surface={surface}
           compact={compact}
+          layout={layout}
           position={index + 1}
           imageLoading={index >= priorityCount ? 'lazy' : index === 0 ? 'high' : 'eager'}
         />
