@@ -173,8 +173,10 @@ describe('Eneba XML v3 feed', () => {
   it.each([
     ['precio con seis horas exactas', reviewClockIso('2026-11-29T12:00:00.000Z'), NOW],
     ['precio futuro', reviewClockIso('2026-11-29T18:00:01.000Z'), NOW],
-    // Precio de 30 minutos: la oferta queda afuera sólo por la edad de la revisión (siete días y 1 ms).
+    // Precio de 30 minutos: estas ofertas quedan afuera sólo por la edad de su revisión.
+    ['revisión con siete días exactos', reviewClockIso('2026-12-05T22:00:00.000Z'), reviewClockIso('2026-12-05T22:30:00.000Z')],
     ['revisión con más de siete días', reviewClockIso('2026-12-05T22:00:00.000Z'), reviewClockIso('2026-12-05T22:30:00.001Z')],
+    ['revisión futura', reviewClockIso('2026-11-28T22:00:00.000Z'), reviewClockIso('2026-11-28T22:29:59.999Z')],
   ])('excluye una oferta por %s', (_reason, observedAt, now) => {
     const [game] = ENEBA_REVIEWED_GAMES;
 
