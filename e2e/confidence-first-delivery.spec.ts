@@ -32,12 +32,16 @@ test('al vencer conserva la fecha, retira el destacado y no consulta de nuevo', 
   await expect(page.getByRole('region', { name: 'Precio y compra', exact: true })).toBeVisible();
   const references = page.getByTestId('reference-offers');
   await references.locator('summary').click();
-  const beforeDates = (await page.locator('#ofertas-por-tienda p').filter({ hasText: 'Precio relevado:' }).allTextContents()).sort();
+  // Sólo la fecha del relevamiento (<time>): el « · hace X» de al lado pasa con razón de «hace 23 h»
+  // a «hace 1 día» al cruzar las 24 h, y comparar el párrafo entero hacía fallar la prueba.
+  const observedDates = async () => (await page.locator('#ofertas-por-tienda time').allTextContents()).sort();
+  const beforeDates = await observedDates();
+  expect(beforeDates).toHaveLength(2);
   const beforeRequests = detailRequests;
   await page.clock.runFor(12_000);
   await expect(page.getByRole('region', { name: 'Precio y compra', exact: true })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Ofertas recientes comparables', exact: true })).toHaveCount(0);
-  expect((await page.locator('#ofertas-por-tienda p').filter({ hasText: 'Precio relevado:' }).allTextContents()).sort()).toEqual(beforeDates);
+  expect(await observedDates()).toEqual(beforeDates);
   expect(detailRequests).toBe(beforeRequests);
 });
 
