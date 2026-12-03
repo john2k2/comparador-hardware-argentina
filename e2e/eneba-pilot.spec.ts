@@ -86,6 +86,20 @@ test('un precio que vence con la pestaña abierta desaparece sin volver a consul
   expect(reads).toBe(1);
 });
 
+test('una muestra guardada con otra revisión muestra los juegos con la revisión de esta versión', async ({ page }) => {
+  // eneba-review.yml renueva la fecha y la muestra siguiente puede llegar horas después del deploy; una
+  // pestaña abierta antes del deploy recibe, al revés, una muestra con una revisión posterior a la de su JS.
+  await page.clock.setFixedTime(now);
+  const mixed = { ...snapshot, offers: snapshot.offers.map((offer, index) => ({ ...offer,
+    reviewedAt: reviewClockIso(index % 2 ? '2026-11-25T22:30:00.000Z' : '2026-11-29T17:00:00.000Z') })) };
+  await page.route('**/api/juegos-digitales', (route) => route.fulfill({ json: mixed }));
+  await page.goto('/juegos-digitales');
+  await expect(page.locator('article')).toHaveCount(ENEBA_REVIEWED_GAMES.length);
+  const dates = page.getByRole('region', { name: 'Selección de juegos' }).locator('p').first();
+  await expect(dates).toContainText('en todas las fichas');
+  await expect(dates.locator(`time[datetime="${ENEBA_REVIEWED_GAMES[0].reviewedAt}"]`)).toHaveCount(1);
+});
+
 test('mide el bloque sólo cuando entra en pantalla y separa el clic interno de las salidas', async ({ page }) => {
   await page.route('https://www.googletagmanager.com/**', (route) => route.fulfill({ contentType: 'application/javascript', body: '' }));
   await page.goto('/');

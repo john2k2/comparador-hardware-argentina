@@ -201,7 +201,42 @@ describe('contrato del snapshot público', () => {
     const read = readEnebaSnapshot({ ...snapshot, offers: [null, { ...offer, sku: 'WRONG' },
       { ...offer, url: 'https://invalid.example' }, offer] }, NOW_MS);
     expect(read?.offers).toEqual([offer]);
-    expect(readEnebaSnapshot({ ...snapshot, offers: [{ ...offer, reviewedAt: NOW }] }, NOW_MS)?.offers).toEqual([]);
+    const withoutReview: Record<string, unknown> = { ...offer };
+    delete withoutReview.reviewedAt;
+    for (const altered of [{ ...offer, reviewedAt: 'sin fecha' }, { ...offer, reviewedAt: Date.parse(game.reviewedAt) }, withoutReview]) {
+      expect(readEnebaSnapshot({ ...snapshot, offers: [altered] }, NOW_MS)?.offers).toEqual([]);
+    }
+  });
+
+  it('descarta una oferta fuera de la selección o con otro título o región aunque su destino sea válido', () => {
+    const outsiderId = 'steam-juego-fuera-de-la-seleccion-steam-key-global';
+    const outsider = { ...offer, id: outsiderId,
+      url: `https://www.eneba.com/latam/${outsiderId}?af_id=${ENEBA_AFFILIATE_ID}&currency=ARS` };
+    for (const altered of [outsider, { ...offer, feedTitle: `${game.feedTitle} Deluxe` }, { ...offer, region: 'europe' }]) {
+      expect(readEnebaSnapshot({ ...snapshot, offers: [altered] }, NOW_MS)?.offers).toEqual([]);
+    }
+  });
+
+  // eneba-review.yml renueva la revisión cada 3 días y la muestra se renueva horas después del deploy:
+  // entre ambos, o en una pestaña con el JS anterior, las fechas no coinciden. La de la muestra no cuenta.
+  it.each([
+    ['una revisión vencida hace un día', reviewClockIso('2026-11-21T17:00:00.000Z')],
+    ['la revisión anterior', reviewClockIso('2026-11-25T22:30:00.000Z')],
+    ['una revisión posterior a la del código', reviewClockIso('2026-11-29T17:00:00.000Z')],
+  ])('acepta una muestra guardada con %s y muestra la revisión del código desplegado', (_case, reviewedAt) => {
+    const read = readEnebaSnapshot({ ...snapshot, offers: [{ ...offer, reviewedAt }] }, NOW_MS);
+    expect(read?.status).toBe('ready');
+    expect(read?.offers).toEqual([offer]);
+    expect(read?.offers[0].reviewedAt).toBe(game.reviewedAt);
+  });
+
+  it('una muestra con revisión posterior no extiende los siete días de la revisión del código', () => {
+    const observedAt = reviewClockIso('2026-12-05T22:00:00.000Z');
+    const later = { ...snapshot, fetchedAt: observedAt, feedUpdatedAt: observedAt,
+      offers: [{ ...offer, observedAt, reviewedAt: reviewClockIso('2026-12-05T20:00:00.000Z') }] };
+    expect(readEnebaSnapshot(later, Date.parse(reviewClockIso('2026-12-05T22:30:00.000Z')))).toMatchObject({ status: 'empty', offers: [] });
+    expect(readEnebaSnapshot(later, Date.parse(reviewClockIso('2026-12-05T22:29:59.999Z')))?.offers)
+      .toEqual([{ ...offer, observedAt }]);
   });
 
   it('no conserva precios en una respuesta de error ni renueva la fecha al leer', () => {
