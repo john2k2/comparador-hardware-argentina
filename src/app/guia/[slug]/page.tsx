@@ -73,8 +73,8 @@ export default async function BudgetGuidePage({ params }: Props) {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      {/* Breadcrumb */}
-      <nav className="text-[12px] md:text-[12px] text-muted-foreground mb-6 font-mono flex flex-wrap gap-x-1 break-words">
+      {/* Breadcrumb: los enlaces miden 44 px; sin centrar, las barras y la página actual quedaban arriba. */}
+      <nav className="text-[12px] md:text-[12px] text-muted-foreground mb-6 font-mono flex flex-wrap items-center gap-x-1 break-words">
         <Link href="/" className="inline-flex min-h-11 items-center hover:text-primary transition-colors">Inicio</Link>
         <span className="mx-2">/</span>
         <Link href="/guia" className="inline-flex min-h-11 items-center hover:text-primary transition-colors">Guías</Link>
@@ -147,9 +147,12 @@ export default async function BudgetGuidePage({ params }: Props) {
           <h2 id="guide-missing-title" className="font-mono! text-base font-bold text-primary">
             Qué falta para completar esta PC
           </h2>
+          {/* La condición común va una sola vez: repetida en cada pieza sumaba unos 60 px por pieza en celular. */}
           <p className="mt-3 max-w-prose font-body text-sm leading-relaxed">
-            {missingSlots.length === 1 ? 'Esta pieza todavía no tiene una oferta válida para la guía.' : 'Estas piezas todavía no tienen una oferta válida para la guía.'}
-            {' '}Podés buscar el modelo elegido o explorar otras opciones. Si cambiás una pieza, revisá la compatibilidad y el total del armado.
+            {missingSlots.length === 1
+              ? 'Esta pieza todavía no tiene una oferta observada en las últimas 3 horas que cumpla los controles de la guía.'
+              : 'Estas piezas todavía no tienen una oferta observada en las últimas 3 horas que cumpla los controles de la guía.'}
+            {' '}Esto no confirma agotamiento. Podés buscar el modelo elegido o explorar otras opciones. Si cambiás una pieza, revisá la compatibilidad y el total del armado.
           </p>
           <ul className="mt-2 divide-y-2 divide-border">
             {missingSlots.map((key) => {
@@ -159,11 +162,11 @@ export default async function BudgetGuidePage({ params }: Props) {
                   <div className="min-w-0">
                     <h3 className="font-body text-sm font-bold">{GUIDE_SLOT_LABELS[key]}</h3>
                     <p className="mt-1 break-words font-body text-sm">{spec.name}</p>
-                    <p className="mt-1 font-body text-sm text-muted-foreground">
-                      {unavailableSlots.includes(key)
-                        ? 'No pudimos consultar esta pieza. Volvé a consultar la guía o buscá el modelo.'
-                        : 'Sin oferta observada que cumpla los controles de la guía en las últimas 3 horas. Esto no confirma agotamiento.'}
-                    </p>
+                    {unavailableSlots.includes(key) && (
+                      <p className="mt-1 font-body text-sm text-muted-foreground">
+                        No pudimos consultar esta pieza. Volvé a consultar la guía o buscá el modelo.
+                      </p>
+                    )}
                   </div>
                   <div className="flex min-w-0 flex-wrap gap-3 md:flex-col md:items-start">
                     <Link
@@ -266,16 +269,19 @@ export default async function BudgetGuidePage({ params }: Props) {
           <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
             [ PREGUNTAS FRECUENTES ]
           </h2>
-          <div className="space-y-4">
+          {/* Desplegables: se leen todas las preguntas de un vistazo. Las respuestas siguen en el HTML y en el JSON-LD. */}
+          <div className="divide-y-2 divide-border border-y-2 border-border">
             {faqs.map((faq) => (
-              <div key={faq.question}>
-                <h3 className="text-[12px] md:text-[12px] font-bold normal-case tracking-normal text-foreground font-mono">
-                  {faq.question}
-                </h3>
-                <p className="mt-1 text-[12px] md:text-[12px] leading-relaxed normal-case tracking-normal text-foreground/85 font-mono">
+              <details key={faq.question}>
+                <summary className="min-h-11 cursor-pointer py-3 font-mono text-sm leading-5 text-secondary marker:text-secondary">
+                  <h3 className="inline text-[12px] font-bold normal-case tracking-normal text-foreground font-mono">
+                    {faq.question}
+                  </h3>
+                </summary>
+                <p className="pb-4 text-[12px] leading-relaxed normal-case tracking-normal text-foreground/85 font-mono">
                   {faq.answer}
                 </p>
-              </div>
+              </details>
             ))}
           </div>
         </section>

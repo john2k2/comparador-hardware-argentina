@@ -2,6 +2,8 @@ import { GUIDE_CATALOG_CATEGORIES, type GuideSlotSpec } from '@/lib/seo/budget-g
 import { readGuideCatalogCandidatesFromDatabase, readProductByIdFromDatabase } from '@/lib/persistence/product-read';
 import type { BudgetGuideDefinition } from '@/lib/seo/budget-guides-data';
 import { logger } from '@/lib/logger';
+import { isStableRuntimeMode } from '@/lib/server/runtime-flags';
+import { getStableGuideProducts } from '@/lib/server/stable-guide-fixtures';
 import type { HardwareCategory, Product } from '@/lib/types';
 
 const CATALOG_TTL_MS = 5 * 60 * 1000;
@@ -96,6 +98,7 @@ export async function loadGuideCatalogProducts(guide?: BudgetGuideDefinition): P
 
 /** Conserva las lecturas válidas y distingue una consulta fallida de una consulta vacía. */
 export async function loadGuideCatalogSnapshot(guide: BudgetGuideDefinition): Promise<GuideCatalogSnapshot> {
+  if (isStableRuntimeMode()) return { products: getStableGuideProducts(guide), unavailableSlots: [] };
   const entries = Object.entries(guide.components) as [keyof BudgetGuideDefinition['components'], BudgetGuideDefinition['components'][keyof BudgetGuideDefinition['components']]][];
   const batches = await mapWithConcurrency(entries, GUIDE_COMPONENT_CONCURRENCY, async ([slot, spec]) => {
     const result = await loadGuidePrioritySnapshot(spec.category, spec.searchTerms, spec);

@@ -26,6 +26,10 @@ export function GuideComponentRows({
 }) {
   return (
     <div className="space-y-4">
+      {/* Condición común a todas las ofertas: repetida en cada tarjeta ocupaba cuatro líneas por pieza en celular. */}
+      <p className="font-body text-xs leading-relaxed text-muted-foreground">
+        El precio de cada oferta puede depender del medio de pago y no incluye necesariamente el envío. Confirmá el precio final y el stock en la tienda.
+      </p>
       {GUIDE_SLOT_KEYS.filter((key) => !buyableOnly || (slots[key].priceSource === 'catalog' && slots[key].price > 0 && slots[key].offers.length > 0)).map((key) => (
         <ComponentRow key={key} slotKey={key} label={GUIDE_SLOT_LABELS[key]} item={slots[key]} reference={references[key]} surface={surface} />
       ))}
@@ -69,7 +73,7 @@ function ComponentRow({
         {isCatalog && item.bestStoreName && (
           <div className="mt-2">
             <p className="text-[12px] uppercase text-accent font-bold break-words">{`Menor precio observado (no garantizado): @${item.bestStoreName}`}</p>
-            <p className="font-body text-xs mt-1">Última observación: {observationDate(item.offers[0]?.lastUpdated)}. El precio puede depender del medio de pago y no incluye necesariamente envío; confirmá precio final y stock en la tienda.</p>
+            <p className="font-body text-xs mt-1">Última observación: {observationDate(item.offers[0]?.lastUpdated)}.</p>
           </div>
         )}
         {extraOffers.length > 0 && (
@@ -99,8 +103,9 @@ function ComponentRow({
         ) : (
           <div className="text-[12px] uppercase text-muted-foreground">Sin oferta observada en las últimas 3 h. No inferimos un precio de compra.</div>
         )}
-        <div className="flex flex-col md:items-end gap-1 mt-1">
-          {(item.productId || reference) && <OfferReportLink context={reportContext} />}
+        {/* En celular las acciones van en fila (antes, tres enlaces de 44 px apilados) y primero las de compra.
+            El margen negativo descuenta el aire que ya traen los enlaces del relleno de la tarjeta. */}
+        <div className="-mb-3 mt-1 flex flex-wrap gap-x-4 md:mb-0 md:flex-col md:items-end md:gap-1">
           {item.bestStoreUrl && (
             <a
               href={item.bestStoreUrl}
@@ -159,6 +164,7 @@ function ComponentRow({
               Revisar publicación anterior →
             </a>
           )}
+          {(item.productId || reference) && <OfferReportLink context={reportContext} />}
         </div>
       </div>
     </div>
