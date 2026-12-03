@@ -15,7 +15,7 @@ export type ProductRelatedLinks = {
 
 // Auditoría SEO (03/12/2026): las fichas sólo enlazaban el menú y el pie. Las landings
 // de categoría, las guías y las comparativas son las páginas con impresiones en Search
-// Console (28 días al 01/12: 3.046, 1.773 y 1.184) y posición 7–10; las ~5.000 fichas
+// Console (28 días al 01/12: 3.046, 1.773 y 1.184) y posición 7–10; las 4.022 fichas
 // del sitemap no les pasaban ningún enlace contextual.
 
 const MAX_COMPARISONS = 3;
