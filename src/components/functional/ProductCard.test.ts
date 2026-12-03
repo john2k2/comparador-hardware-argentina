@@ -38,4 +38,28 @@ describe('tarjeta de producto', () => {
     expect($('.tabular-nums').text()).toContain('100.000');
     expect($('[class*="min-h-[3"]')).toHaveLength(0);
   });
+
+  it('en la fila deja el reporte para la ficha y el rótulo del precio vigente para lectores de pantalla, sólo en celular', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(observedAt.getTime() + 2 * 3_600_000));
+    const row = load(renderToStaticMarkup(createElement(ProductCard, { product: product(), layout: 'row' })));
+    const card = load(renderToStaticMarkup(createElement(ProductCard, { product: product() })));
+    const report = ($: typeof row) => $('a:contains("Reportar precio o enlace")');
+    const label = ($: typeof row) => $('p:contains("MEJOR PRECIO REGISTRADO")');
+    expect(report(row).attr('class')).toContain('max-sm:hidden');
+    expect(label(row).attr('class')).toContain('max-sm:sr-only');
+    expect(row('svg[aria-hidden="true"]').attr('class')).toContain('sm:hidden');
+    expect(report(card).attr('class')).not.toContain('max-sm:hidden');
+    expect(label(card).attr('class')).not.toContain('sr-only');
+    expect(card('article').attr('class')).toContain('pixel-shadow-primary');
+  });
+
+  it('en la fila sigue mostrando que un precio es una referencia vieja', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(observedAt.getTime() + 3 * 24 * 3_600_000));
+    const $ = load(renderToStaticMarkup(createElement(ProductCard, { product: product(), layout: 'row' })));
+    const label = $('p:contains("ÚLTIMO PRECIO RELEVADO")');
+    expect(label).toHaveLength(1);
+    expect(label.attr('class')).not.toContain('sr-only');
+  });
 });

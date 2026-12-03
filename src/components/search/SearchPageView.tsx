@@ -120,7 +120,9 @@ export function SearchPageView({
           </p>}
           {!isBusy && totalResults > 0 && products.length === 0 && <p className="mb-4 font-body text-base text-muted-foreground">Esta página no contiene productos verificables de la categoría elegida. Probá la página siguiente o ampliá los filtros.</p>}
           {isBusy && <LoadingState searchQuery={searchQuery} />}
-          <div id="product-grid-start" className="min-w-0 scroll-mt-24 bg-muted p-3 sm:p-4 border-4 border-border relative overflow-hidden">
+          {/* En celular la lista de filas trae su propio borde y sombra: sin el marco gris, que
+              sumaba 32 px de ancho perdido (03/12/2026). Desde 640 px no cambia. */}
+          <div id="product-grid-start" className="min-w-0 scroll-mt-24 relative sm:bg-muted sm:p-4 sm:border-4 sm:border-border sm:overflow-hidden">
             {searchError && <SearchErrorState error={searchError} onRetry={() => onSearch(searchQuery)} />}
             {showNoResultsState && <SearchEmptyState key={searchRoute} searchRoute={searchRoute} hasActiveFilters={hasActiveFilters} onClearFilters={onClearFilters} onRetry={() => onSearch(searchQuery)} onShowReferences={() => onFiltersChange({ includeUnavailable: true })} />}
             {showIdleState && <IdleState />}
@@ -132,6 +134,7 @@ export function SearchPageView({
                 returnTo={searchRoute}
                 surface="search_results"
                 priorityCount={2}
+                layout="row"
               />
             )}
             <PaginationControls
@@ -147,11 +150,16 @@ export function SearchPageView({
       {isSeoCategoryLanding && categorySeoCopy && (
         <section className="mt-8 min-w-0 bg-card border-[3px] border-border p-4 md:p-6 pixel-shadow" aria-label="Ayuda para comparar esta categoría">
           <h2 className="font-mono! text-lg text-secondary">Cómo elegir y comparar</h2>
-          <div className="mt-4 grid md:grid-cols-2 gap-5 font-body text-base leading-relaxed">
-            {filters.category && CATEGORY_BUYING_HELP[filters.category].map(({ situation, check }) => <div key={situation}>
-              <h3 className="font-body! text-base font-bold text-foreground normal-case">{situation}</h3>
-              <p className="mt-2 text-muted-foreground">{check}</p>
-            </div>)}
+          {/* Desplegables, como las preguntas de las guías: la sección medía 1.520 px a 390 de
+              ancho (03/12/2026). Los textos siguen en el HTML. */}
+          {/* items-start: abrir un escenario no estira al de la otra columna. */}
+          <div className="mt-4 grid md:grid-cols-2 md:gap-x-5 md:items-start border-t-2 border-border font-body text-base leading-relaxed">
+            {filters.category && CATEGORY_BUYING_HELP[filters.category].map(({ situation, check }) => <details key={situation} className="border-b-2 border-border">
+              <summary className="min-h-11 cursor-pointer py-3 marker:text-secondary">
+                <h3 className="inline font-body! text-base font-bold text-foreground normal-case">{situation}</h3>
+              </summary>
+              <p className="pb-4 text-muted-foreground">{check}</p>
+            </details>)}
           </div>
           <p className="mt-4 font-body text-sm leading-relaxed text-muted-foreground">Compará el mismo producto y sumá envío y cargos del medio de pago. El precio final y la garantía se confirman en la tienda. <Link href="/acerca" className="text-secondary underline underline-offset-4">Cómo comparamos y qué queda pendiente de confirmar</Link>.</p>
           {filters.category && CATEGORY_BUYING_SOURCES[filters.category] && <nav aria-label="Documentación técnica de referencia" className="mt-3 font-body text-sm">
@@ -163,12 +171,13 @@ export function SearchPageView({
               <p className="text-[12px] font-bold uppercase tracking-wide md:tracking-[0.2em] text-secondary mb-3">
                 Seguí comparando
               </p>
+              {/* En celular cada enlace toma su ancho (antes, uno por fila de 44 px). */}
               <div className="flex flex-wrap gap-2">
                 {categorySeoCopy.relatedLinks.map((relatedLink) => (
                   <Link
                     key={relatedLink.href}
                     href={relatedLink.href}
-                    className="min-h-11 w-full sm:w-auto inline-flex items-center border-2 border-border bg-background px-3 py-2 text-[12px] md:text-[12px] font-bold text-foreground hover:border-primary hover:text-primary transition-colors break-words"
+                    className="min-h-11 inline-flex max-w-full items-center border-2 border-border bg-background px-3 py-2 text-[12px] md:text-[12px] font-bold text-foreground hover:border-primary hover:text-primary transition-colors break-words"
                   >
                     {relatedLink.label} →
                   </Link>
@@ -177,20 +186,25 @@ export function SearchPageView({
             </nav>
           )}
           {categorySeoCopy.faqs && categorySeoCopy.faqs.length > 0 && (
-            <section aria-label="Preguntas frecuentes" className="mt-5 border-t-2 border-border pt-4 space-y-3">
+            <section aria-label="Preguntas frecuentes" className="mt-5 border-t-2 border-border pt-4">
               <h2 className="text-[12px] font-bold uppercase tracking-[0.2em] text-secondary">
                 Preguntas frecuentes
               </h2>
-              {categorySeoCopy.faqs.map((faq) => (
-                <div key={faq.question}>
-                  <h3 className="text-[12px] md:text-[12px] font-bold normal-case tracking-normal text-foreground font-mono">
-                    {faq.question}
-                  </h3>
-                  <p className="mt-1 text-[12px] md:text-[12px] leading-relaxed normal-case tracking-normal text-foreground/80 font-mono">
-                    {faq.answer}
-                  </p>
-                </div>
-              ))}
+              {/* Desplegables, como en las guías. Las respuestas siguen en el HTML y en el JSON-LD. */}
+              <div className="mt-3 divide-y-2 divide-border border-y-2 border-border">
+                {categorySeoCopy.faqs.map((faq) => (
+                  <details key={faq.question}>
+                    <summary className="min-h-11 cursor-pointer py-3 font-mono text-sm leading-5 text-secondary marker:text-secondary">
+                      <h3 className="inline text-[12px] md:text-[12px] font-bold normal-case tracking-normal text-foreground font-mono">
+                        {faq.question}
+                      </h3>
+                    </summary>
+                    <p className="pb-4 text-[12px] md:text-[12px] leading-relaxed normal-case tracking-normal text-foreground/80 font-mono">
+                      {faq.answer}
+                    </p>
+                  </details>
+                ))}
+              </div>
             </section>
           )}
         </section>
