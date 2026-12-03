@@ -7,10 +7,11 @@ import type { GuideReferenceOffer, ResolvedGuideComponent } from '@/lib/seo/budg
 import { GUIDE_SLOT_KEYS, GUIDE_SLOT_LABELS, type GuideSlotKey } from '@/lib/seo/budget-builder';
 import { OfferReportLink } from '@/components/commercial/OfferReportLink';
 import { withStoreReferral } from '@/lib/commercial';
+import { formatArgentinaDateTime } from '@/lib/argentina-date';
 
 function observationDate(value?: string | null): string {
   if (!value || !Number.isFinite(Date.parse(value))) return 'fecha no disponible';
-  return new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(value)) + ' (Argentina)';
+  return formatArgentinaDateTime(value) + ' (Argentina)';
 }
 
 export function GuideComponentRows({
