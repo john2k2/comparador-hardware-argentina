@@ -40,21 +40,79 @@ function stripBrandFromModel(model: string, brand: string): string {
 const PRODUCT_TITLE_INTENT = ': precios';
 const PRODUCT_TITLE_NAME_MAX = 46 - PRODUCT_TITLE_INTENT.length;
 
+// Las tiendas anteponen el tipo de pieza al modelo ("Micro", "Placa De Video", "Mother").
+// En el título sobra: marca y modelo ya dicen qué es, y ese texto le quitaba lugar al
+// modelo (auditoría SEO del 03/12/2026: "AMD Micro Ryzen 5 7600 5.1 Ghz AM5: precios").
+const TITLE_TYPE_PREFIXES: Partial<Record<Product['category'], RegExp>> = {
+  procesadores: /^(?:micro\s*procesador|procesador|micro|cpu)\b[\s:-]*/i,
+  'tarjetas-graficas': /^(?:placa\s+de\s+video|tarjeta\s+de\s+video|tarjeta\s+gr[aá]fica|placa\s+gr[aá]fica|video)\b[\s:-]*/i,
+  motherboards: /^(?:motherboard|mother|placa\s+madre|placa\s+base)\b[\s:-]*/i,
+};
+
+// La frecuencia del procesador no se busca y desplaza al socket o la generación.
+const CPU_CLOCK_PATTERN = /\s*\b\d+(?:[.,]\d+)?\s*ghz\b/gi;
+
+// Siglas que las tiendas escriben en "Title Case" ("Msi Rtx 5060 Oc 8Gb Gddr7").
+const HARDWARE_TOKEN_CASE: Record<string, string> = {
+  rtx: 'RTX', gtx: 'GTX', rx: 'RX', xt: 'XT', xtx: 'XTX', ti: 'Ti', oc: 'OC',
+  gddr5: 'GDDR5', gddr6: 'GDDR6', gddr6x: 'GDDR6X', gddr7: 'GDDR7',
+  ddr3: 'DDR3', ddr4: 'DDR4', ddr5: 'DDR5', ssd: 'SSD', hdd: 'HDD', nvme: 'NVMe', pcie: 'PCIe',
+  rgb: 'RGB', argb: 'ARGB', atx: 'ATX', itx: 'ITX', matx: 'mATX', am4: 'AM4', am5: 'AM5', lga: 'LGA',
+  usb: 'USB', hdmi: 'HDMI', wifi: 'WiFi', msi: 'MSI', amd: 'AMD', ghz: 'GHz', mhz: 'MHz',
+};
+const UNIT_TOKEN_PATTERN = /^(\d+(?:[.,]\d+)?)(gb|tb|mb|w|mhz|ghz)$/i;
+const UNIT_CASE: Record<string, string> = { gb: 'GB', tb: 'TB', mb: 'MB', w: 'W', mhz: 'MHz', ghz: 'GHz' };
+
+/** Corrige mayúsculas de siglas de hardware sin tocar el resto del texto. */
+export function formatHardwareTokens(value: string): string {
+  // Un número con decimales y su unidad ("2.5ghz") o una palabra; nunca la puntuación vecina.
+  return value.replace(/\d+(?:[.,]\d+)?[A-Za-z]*|[A-Za-z][A-Za-z0-9]*/g, (token) => {
+    const known = HARDWARE_TOKEN_CASE[token.toLowerCase()];
+    if (known) return known;
+    const unit = token.match(UNIT_TOKEN_PATTERN);
+    return unit ? `${unit[1]}${UNIT_CASE[unit[2].toLowerCase()]}` : token;
+  });
+}
+
+// Algunas fichas guardan "Generica" como marca (9 de 40 en una muestra del 03/12/2026).
+// No es una marca: en el título desplazaba al modelo y en el JSON-LD se publicaba como Brand.
+const PLACEHOLDER_BRAND = /^(?:gen[eé]ric[ao]s?|sin marca|otr[ao]s?|varios|n\/?a)$/i;
+
+/** Marca visible para metadatos; vacía cuando el dato es un relleno. */
+export function resolveMetadataBrand(brand: string | null | undefined): string {
+  const display = normalizeDisplayText(brand);
+  return PLACEHOLDER_BRAND.test(display) ? '' : display;
+}
+
+function stripTitleNoise(model: string, category: Product['category']): string {
+  const prefix = TITLE_TYPE_PREFIXES[category];
+  let cleaned = prefix ? model.replace(prefix, '') : model;
+  if (category === 'procesadores') cleaned = cleaned.replace(CPU_CLOCK_PATTERN, '');
+  cleaned = cleaned.replace(/\s{2,}/g, ' ').trim();
+  // Si el texto era sólo el tipo de pieza, conviene el modelo original.
+  return cleaned || model;
+}
+
 function truncateTitleName(value: string, maxLength: number): string {
   const normalized = value.replace(/\s+/g, ' ').trim();
   if (normalized.length <= maxLength) return normalized;
 
   const sliced = normalized.slice(0, maxLength).trimEnd();
+  // Si el corte cae justo en un espacio, la última palabra está completa y se conserva.
+  const endsOnWord = normalized[maxLength] === ' ' || normalized[maxLength - 1] === ' ';
   const lastSpace = sliced.lastIndexOf(' ');
-  return (lastSpace > maxLength * 0.55 ? sliced.slice(0, lastSpace) : sliced).trimEnd();
+  const cut = (endsOnWord || lastSpace <= maxLength * 0.55 ? sliced : sliced.slice(0, lastSpace)).trimEnd();
+  // Un corte dentro de un paréntesis ("1700 (Sin") deja un fragmento sin cerrar.
+  const open = cut.lastIndexOf('(');
+  return open > maxLength * 0.55 && cut.indexOf(')', open) === -1 ? cut.slice(0, open).trimEnd() : cut;
 }
 
 export function buildShortProductTitle(product: Product): string {
-  const brand = normalizeDisplayText(product.brand);
+  const brand = resolveMetadataBrand(product.brand);
   const rawModel = normalizeDisplayText(product.model);
-  const model = stripBrandFromModel(rawModel, brand);
+  const model = stripTitleNoise(stripBrandFromModel(rawModel, brand), product.category);
   const fallbackName = normalizeDisplayText(product.name);
-  const compact = [brand, model].filter(Boolean).join(' ').trim() || fallbackName;
+  const compact = formatHardwareTokens([brand, model].filter(Boolean).join(' ').trim() || fallbackName);
 
   return `${truncateTitleName(compact, PRODUCT_TITLE_NAME_MAX)}${PRODUCT_TITLE_INTENT}`;
 }
@@ -75,7 +133,7 @@ export function resolveProductImage(product: Product | null): string {
 }
 
 export function buildProductDescription(product: Product): string {
-  const name = normalizeDisplayText(product.name);
+  const name = formatHardwareTokens(normalizeDisplayText(product.name));
   const recentOffers = getRecentProductOffers(product);
   const storesCompared = recentOffers.length;
   const lowest = recentOffers[0]?.price ?? 0;
@@ -130,7 +188,10 @@ function readSchemaIdentifier(specs: Product['specs'], keys: string[], excludeWh
 export function buildProductJsonLd(product: Product, id: string) {
   const productUrl = buildCanonicalUrl(id);
   const displayName = normalizeDisplayText(product.name);
-  const displayBrand = normalizeDisplayText(product.brand || 'Generica');
+  // Sin marca conocida se omite: "Generica" no es una marca y Google la mostraría como tal.
+  const displayBrand = resolveMetadataBrand(product.brand);
+  // El nombre público de la categoría ("Placas de video"), no su id interno.
+  const categoryLabel = COMPARABLE_CATEGORIES.find((entry) => entry.id === product.category)?.label ?? product.category;
   const displayDescription = normalizeDisplayText(product.description || product.name);
   const displayModel = normalizeDisplayText(product.model);
   const sku = readSchemaIdentifier(product.specs, SKU_KEYS, true);
@@ -171,8 +232,7 @@ export function buildProductJsonLd(product: Product, id: string) {
     {
       '@type': 'ListItem',
       position: 2,
-      // El nombre público de la categoría ("Placas de video"), no su id interno.
-      name: COMPARABLE_CATEGORIES.find((entry) => entry.id === product.category)?.label ?? product.category,
+      name: categoryLabel,
       item: `${SITE_URL}${buildCategoryLandingPath(product.category)}`,
     },
     {
@@ -183,19 +243,13 @@ export function buildProductJsonLd(product: Product, id: string) {
     },
   ];
 
+  // La Organization del sitio ya sale en el layout de todas las páginas: repetirla
+  // en la ficha duplicaba el mismo @id con menos datos.
   return [
     {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: breadcrumbItems,
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'Organization',
-      '@id': `${SITE_URL}#organization`,
-      name: SITE_NAME,
-      url: SITE_URL,
-      logo: DEFAULT_SITE_OG_IMAGE,
     },
     ...(aggregateOffers ? [{
       '@context': 'https://schema.org',
@@ -208,11 +262,8 @@ export function buildProductJsonLd(product: Product, id: string) {
       ...(displayModel ? { model: displayModel } : {}),
       ...(sku ? { sku } : {}),
       ...(mpn ? { mpn } : {}),
-      category: product.category,
-      brand: {
-        '@type': 'Brand',
-        name: displayBrand,
-      },
+      category: categoryLabel,
+      ...(displayBrand ? { brand: { '@type': 'Brand', name: displayBrand } } : {}),
       offers: aggregateOffers,
     }] : []),
   ];

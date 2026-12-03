@@ -5,6 +5,8 @@ import {
   buildProductDescription,
   buildProductJsonLd,
   buildShortProductTitle,
+  formatHardwareTokens,
+  resolveMetadataBrand,
   stockToSchemaAvailability,
   truncateText,
 } from './product-page-metadata';
@@ -96,6 +98,35 @@ describe('buildShortProductTitle', () => {
     expect(PRODUCT_TITLE_SUFFIX).toContain('Comparador Hardware Argentina');
   });
 
+  // Casos reales de producción (auditoría SEO del 03/12/2026).
+  it.each([
+    ['procesadores', 'AMD', 'Micro Ryzen 5 7600 5.1 Ghz AM5', 'AMD Ryzen 5 7600 AM5: precios'],
+    ['procesadores', 'Intel', 'Procesador Core i5 12400F 4.4 Ghz Alder Lake 1700 (Sin Gpu)', 'Intel Core i5 12400F Alder Lake 1700: precios'],
+    ['tarjetas-graficas', 'MSI', 'Placa De Video Msi Rtx 5060 Cyclone Oc 8Gb Gddr7', 'MSI RTX 5060 Cyclone OC 8GB GDDR7: precios'],
+    ['motherboards', 'Gigabyte', 'MOTHER GIGABYTE (LGA1851) Z890 EAGLE', 'Gigabyte (LGA1851) Z890 EAGLE: precios'],
+  ] as const)('limpia el tipo de pieza y las siglas en %s: %s %s', (category, brand, model, expected) => {
+    const title = buildShortProductTitle(makeProduct({ category, brand, model }));
+    expect(title).toBe(expected);
+    expect(title.length).toBeLessThanOrEqual(46);
+  });
+
+  it('no pone "Generica" como marca al comienzo del título', () => {
+    expect(buildShortProductTitle(makeProduct({ category: 'almacenamiento', brand: 'Generica', model: 'DISCO SSD 2TB SANDISK PLUS' })))
+      .toBe('DISCO SSD 2TB SANDISK PLUS: precios');
+    expect(resolveMetadataBrand('Genérico')).toBe('');
+    expect(resolveMetadataBrand('Gigabyte')).toBe('Gigabyte');
+  });
+
+  it('conserva el modelo cuando sólo traía el tipo de pieza', () => {
+    expect(buildShortProductTitle(makeProduct({ category: 'procesadores', brand: '', model: 'Procesador', name: 'Procesador' })))
+      .toBe('Procesador: precios');
+  });
+
+  it('no quita la frecuencia fuera de procesadores ni toca palabras comunes', () => {
+    const title = buildShortProductTitle(makeProduct({ category: 'memoria-ram', brand: 'Kingston', model: 'Fury Beast 16Gb 3200mhz Ddr4 Con Disipador' }));
+    expect(title).toBe('Kingston Fury Beast 16GB 3200MHz DDR4: precios');
+  });
+
   it('orienta el snippet a comparar precios sin meter el importe en el title', () => {
     const title = buildShortProductTitle(makeProduct());
 
@@ -105,7 +136,21 @@ describe('buildShortProductTitle', () => {
   });
 });
 
+describe('formatHardwareTokens', () => {
+  it('corrige siglas y unidades sin tocar la puntuación ni los modelos', () => {
+    expect(formatHardwareTokens('Placa De Video Msi Rtx 5060 Ti Oc 8Gb Gddr7, Rgb'))
+      .toBe('Placa De Video MSI RTX 5060 Ti OC 8GB GDDR7, RGB');
+    expect(formatHardwareTokens('Core i5 12400F 2.5ghz Nvme 1tb 650w')).toBe('Core i5 12400F 2.5GHz NVMe 1TB 650W');
+    expect(formatHardwareTokens('Radeon Rx 9060 Xt')).toBe('Radeon RX 9060 XT');
+  });
+});
+
 describe('buildProductDescription', () => {
+  it('escribe las siglas del nombre en mayúsculas', () => {
+    expect(buildProductDescription(makeProduct({ name: 'Placa De Video Msi Rtx 5060 Oc 8Gb' })))
+      .toContain('Compará precios de Placa De Video MSI RTX 5060 OC 8GB en 2 tiendas');
+  });
+
   it('termina en una oracion completa, nunca cortada a mitad de palabra', () => {
     const product = makeProduct({
       name: 'MOTHERBOARD GIGABYTE ATX GAMING X870E AORUS ELITE WIFI7 DDR5 EXPANSION SLOTS PREMIUM EDITION',
@@ -192,12 +237,12 @@ describe('buildProductJsonLd', () => {
     expect(entry.offers.offers.map(offer => offer.url)).toEqual([product.prices[1].url]);
     expect(product.prices).toHaveLength(2); // La lectura no borra la observación histórica.
   });
-  it('genera BreadcrumbList, Organization y Product con offers reales', () => {
+  it('genera BreadcrumbList y Product con offers reales, sin repetir la Organization del layout', () => {
     const product = makeProduct();
     const jsonLd = buildProductJsonLd(product, product.id);
 
     const types = jsonLd.map((entry) => entry['@type']);
-    expect(types).toEqual(['BreadcrumbList', 'Organization', 'Product']);
+    expect(types).toEqual(['BreadcrumbList', 'Product']);
 
     const breadcrumb = jsonLd[0] as { itemListElement: Array<{ name: string; item: string }> };
     expect(breadcrumb.itemListElement[1]).toMatchObject({ name: 'Motherboards' });
@@ -221,6 +266,19 @@ describe('buildProductJsonLd', () => {
     expect(productEntry.offers.offerCount).toBe(2);
     expect(productEntry.offers.offers).toHaveLength(2);
     expect(productEntry.offers.offers[0].priceCurrency).toBe('ARS');
+  });
+
+  it('usa la categoría pública y omite una marca desconocida en lugar de inventar "Generica"', () => {
+    const withBrand = buildProductJsonLd(makeProduct({ category: 'tarjetas-graficas' }), 'gpu')
+      .find((entry) => entry['@type'] === 'Product') as { category: string; brand?: { name: string } };
+    expect(withBrand.category).toBe('Placas de video');
+    expect(withBrand.brand).toEqual({ '@type': 'Brand', name: 'Gigabyte' });
+
+    const withoutBrand = buildProductJsonLd(makeProduct({ brand: '' }), 'sin-marca')
+      .find((entry) => entry['@type'] === 'Product') as { brand?: unknown };
+    expect(withoutBrand).toBeDefined();
+    expect(withoutBrand.brand).toBeUndefined();
+    expect(JSON.stringify(buildProductJsonLd(makeProduct({ brand: 'Generica' }), 'sin-marca'))).not.toContain('Generica');
   });
 
   it('publica identificadores comerciales solo cuando vienen de especificaciones confiables', () => {
@@ -285,7 +343,7 @@ describe('buildProductJsonLd', () => {
       ],
     });
     const jsonLd = buildProductJsonLd(product, product.id);
-    expect(jsonLd.map((entry) => entry['@type'])).toEqual(['BreadcrumbList', 'Organization']);
+    expect(jsonLd.map((entry) => entry['@type'])).toEqual(['BreadcrumbList']);
   });
 
   it('no publica como oferta comparable una tienda agotada', () => {
@@ -308,13 +366,13 @@ describe('buildProductJsonLd', () => {
     const jsonLd = buildProductJsonLd(product, product.id);
     expect(buildProductDescription(product)).not.toContain('Mejor precio relevado');
     expect(buildProductDescription(product)).not.toContain('$');
-    expect(jsonLd.map((entry) => entry['@type'])).toEqual(['BreadcrumbList', 'Organization']);
+    expect(jsonLd.map((entry) => entry['@type'])).toEqual(['BreadcrumbList']);
   });
 
   it('omite Product cuando todas las tiendas están agotadas', () => {
     const product = makeProduct({ prices: makeProduct().prices.map((offer) => ({ ...offer, stock: 'out-of-stock' as const })) });
     const jsonLd = buildProductJsonLd(product, product.id);
 
-    expect(jsonLd.map((entry) => entry['@type'])).toEqual(['BreadcrumbList', 'Organization']);
+    expect(jsonLd.map((entry) => entry['@type'])).toEqual(['BreadcrumbList']);
   });
 });
