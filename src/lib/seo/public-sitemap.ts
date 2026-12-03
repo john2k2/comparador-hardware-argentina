@@ -4,10 +4,12 @@ import { toAbsoluteUrl } from '@/lib/seo/url-utils';
 import { buildCategoryLandingPath } from '@/lib/seo/category-landing-routes';
 import { COMPARISONS } from '@/lib/seo/comparisons-data';
 import { BUDGET_GUIDES } from '@/lib/seo/budget-guides-data';
-import { EDITORIAL_UPDATED_AT } from '@/lib/seo/editorial-freshness';
 import { getEditorialReviewDate, getLatestEditorialReviewDate } from '@/lib/seo/editorial-dates';
 
-const EDITORIAL_LAST_MODIFIED = new Date(`${EDITORIAL_UPDATED_AT}T00:00:00.000Z`);
+// lastmod sólo con una fecha de revisión editorial verificable (editorial-dates.ts): guías,
+// comparativas y sus índices. Las categorías y el armador muestran ofertas que cambian cada hora
+// y no tienen fecha de revisión propia: antes heredaban la fecha general (2026-09-02) y Google
+// sólo usa lastmod si coincide con los cambios de la página. Sin fecha es mejor que una falsa.
 
 export function buildPublicSitemapEntries(): MetadataRoute.Sitemap {
   const staticEntries: MetadataRoute.Sitemap = [
@@ -60,7 +62,6 @@ export function buildPublicSitemapEntries(): MetadataRoute.Sitemap {
     },
     {
       url: toAbsoluteUrl('/guia/armar'),
-      lastModified: EDITORIAL_LAST_MODIFIED,
       changeFrequency: 'daily',
       priority: 0.85,
     },
@@ -68,7 +69,6 @@ export function buildPublicSitemapEntries(): MetadataRoute.Sitemap {
 
   const categoryEntries: MetadataRoute.Sitemap = categories.map((category) => ({
     url: toAbsoluteUrl(buildCategoryLandingPath(category.id)),
-    lastModified: EDITORIAL_LAST_MODIFIED,
     changeFrequency: 'hourly',
     priority: 0.8,
   }));
