@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { loadGuideCatalogSnapshot } from '@/lib/seo/guide-catalog';
+import { resolveCanonicalProductIds } from '@/lib/seo/canonical-product-links';
 import { formatPriceARS } from '@/lib/price-utils';
 import { GUIDE_SLOT_KEYS, GUIDE_SLOT_LABELS, publishedGuideBudgetLimit, resolveLiveGuideSlots } from '@/lib/seo/budget-builder';
 import { getBudgetGuideBySlug } from '@/lib/seo/budget-guides-data';
@@ -53,6 +54,8 @@ export default async function BudgetGuidePage({ params }: Props) {
   const hasReadErrors = unavailableSlots.length > 0;
   const nonce = (await headers()).get('x-content-security-policy-nonce') ?? undefined;
   const resolved = resolveLiveGuideSlots(guide, catalogProducts);
+  // «Comparar tiendas» va a la ficha agrupada a la que redirigiría la oferta elegida.
+  const canonicalProductIds = await resolveCanonicalProductIds(GUIDE_SLOT_KEYS.map((key) => resolved[key].productId));
   const refreshGroups = GUIDE_SLOT_KEYS.flatMap((key): RefreshTarget[][] => {
     const current = resolved[key];
     const offer = current.offers[0];
@@ -172,6 +175,8 @@ export default async function BudgetGuidePage({ params }: Props) {
                     <Link
                       href={{ pathname: '/search', query: { q: spec.exactPartNumber || spec.searchTerms[0] || spec.name, category: spec.category } }}
                       prefetch={false}
+                      // La búsqueda es noindex: para Google ya está «Ver alternativas», la categoría indexable.
+                      rel="nofollow"
                       aria-label={`Buscar este modelo: ${spec.name}`}
                       className="inline-flex min-h-11 items-center border-2 border-secondary px-3 py-2 font-body text-sm font-bold text-secondary hover:bg-secondary hover:text-secondary-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
                     >
@@ -200,7 +205,7 @@ export default async function BudgetGuidePage({ params }: Props) {
         </h2>
         
         {resolved.fitsBudget && resolved.inStockSlots > 0 ? (
-          <GuideComponentRows slots={resolved} buyableOnly />
+          <GuideComponentRows slots={resolved} buyableOnly canonicalProductIds={canonicalProductIds} />
         ) : (
           <p className="font-body text-sm leading-relaxed">
             Este presupuesto está en preparación. Mientras buscamos una selección disponible dentro del máximo, podés{' '}

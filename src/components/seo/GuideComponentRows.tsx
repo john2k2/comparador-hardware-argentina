@@ -19,11 +19,14 @@ export function GuideComponentRows({
   references = {},
   surface = 'budget_guide',
   buyableOnly = false,
+  canonicalProductIds = {},
 }: {
   slots: Record<GuideSlotKey, ResolvedGuideComponent>;
   references?: Partial<Record<GuideSlotKey, GuideReferenceOffer | null>>;
   surface?: 'budget_guide' | 'budget_builder';
   buyableOnly?: boolean;
+  /** Id de la oferta → ficha agrupada a la que redirige; el enlace va directo ahí (sin 308 ni noindex). */
+  canonicalProductIds?: Readonly<Record<string, string>>;
 }) {
   return (
     <div className="space-y-4">
@@ -32,7 +35,8 @@ export function GuideComponentRows({
         El precio de cada oferta puede depender del medio de pago y no incluye necesariamente el envío. Confirmá el precio final y el stock en la tienda.
       </p>
       {GUIDE_SLOT_KEYS.filter((key) => !buyableOnly || (slots[key].priceSource === 'catalog' && slots[key].price > 0 && slots[key].offers.length > 0)).map((key) => (
-        <ComponentRow key={key} slotKey={key} label={GUIDE_SLOT_LABELS[key]} item={slots[key]} reference={references[key]} surface={surface} />
+        <ComponentRow key={key} slotKey={key} label={GUIDE_SLOT_LABELS[key]} item={slots[key]} reference={references[key]} surface={surface}
+          canonicalProductIds={canonicalProductIds} />
       ))}
     </div>
   );
@@ -44,12 +48,14 @@ function ComponentRow({
   item,
   reference,
   surface,
+  canonicalProductIds,
 }: {
   label: string;
   slotKey: GuideSlotKey;
   item: ResolvedGuideComponent;
   reference?: GuideReferenceOffer | null;
   surface: 'budget_guide' | 'budget_builder';
+  canonicalProductIds: Readonly<Record<string, string>>;
 }) {
   const extraOffers = item.offers.slice(1, 3);
   const isCatalog = item.priceSource === 'catalog';
@@ -136,7 +142,7 @@ function ComponentRow({
           )}
           {item.productId && (
             <Link
-              href={`/product/${item.productId}`}
+              href={`/product/${canonicalProductIds[item.productId] ?? item.productId}`}
               className="inline-flex min-h-11 items-center text-[12px] text-primary hover:underline"
             >
               Comparar tiendas →
