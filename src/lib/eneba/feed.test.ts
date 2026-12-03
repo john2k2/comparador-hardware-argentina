@@ -8,9 +8,10 @@ import {
   readEnebaSnapshot,
 } from './pilot';
 import { parseEnebaFeed, validateEnebaProductUrl } from './feed';
+import { reviewClockIso } from './test-review-clock';
 
-const NOW = '2026-11-29T18:00:00.000Z';
-const OBSERVED_AT = '2026-11-29T17:30:00.000Z';
+const NOW = reviewClockIso('2026-11-29T18:00:00.000Z');
+const OBSERVED_AT = reviewClockIso('2026-11-29T17:30:00.000Z');
 const NOW_MS = Date.parse(NOW);
 
 type SyntheticItem = {
@@ -96,7 +97,7 @@ describe('Eneba XML v3 feed', () => {
       expect(offer.url).toContain(`af_id=${ENEBA_AFFILIATE_ID}`);
       expect(new URL(offer.url).searchParams.getAll('af_id')).toEqual([ENEBA_AFFILIATE_ID]);
       expect(offer.observedAt).toBe(OBSERVED_AT);
-      expect(offer.reviewedAt).toBe('2026-11-28T22:30:00.000Z');
+      expect(offer.reviewedAt).toBe(ENEBA_REVIEWED_GAMES.find(({ id }) => id === offer.id)!.reviewedAt);
     }
   });
 
@@ -170,13 +171,23 @@ describe('Eneba XML v3 feed', () => {
   });
 
   it.each([
-    ['precio con seis horas exactas', '2026-11-29T12:00:00.000Z', NOW],
-    ['precio futuro', '2026-11-29T18:00:01.000Z', NOW],
-    ['revisión con más de siete días', NOW, '2026-11-30T18:00:00.001Z'],
+    ['precio con seis horas exactas', reviewClockIso('2026-11-29T12:00:00.000Z'), NOW],
+    ['precio futuro', reviewClockIso('2026-11-29T18:00:01.000Z'), NOW],
+    // Precio de 30 minutos: estas ofertas quedan afuera sólo por la edad de su revisión.
+    ['revisión con siete días exactos', reviewClockIso('2026-12-05T22:00:00.000Z'), reviewClockIso('2026-12-05T22:30:00.000Z')],
+    ['revisión con más de siete días', reviewClockIso('2026-12-05T22:00:00.000Z'), reviewClockIso('2026-12-05T22:30:00.001Z')],
+    ['revisión futura', reviewClockIso('2026-11-28T22:00:00.000Z'), reviewClockIso('2026-11-28T22:29:59.999Z')],
   ])('excluye una oferta por %s', (_reason, observedAt, now) => {
     const [game] = ENEBA_REVIEWED_GAMES;
 
     expect(parseEnebaFeed(feedXml([itemXml({ id: game.id })]), observedAt, Date.parse(now))).toEqual([]);
+  });
+
+  it('conserva la oferta hasta un instante antes de que la revisión cumpla siete días', () => {
+    const [game] = ENEBA_REVIEWED_GAMES;
+
+    expect(parseEnebaFeed(feedXml([itemXml({ id: game.id })]), reviewClockIso('2026-12-05T22:00:00.000Z'),
+      Date.parse(reviewClockIso('2026-12-05T22:29:59.999Z')))).toHaveLength(1);
   });
 });
 

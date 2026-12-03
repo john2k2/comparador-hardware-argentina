@@ -1,8 +1,9 @@
 import { expect, test } from './fixtures/deterministic.fixture';
 import { ENEBA_REVIEWED_GAMES, ENEBA_PRICE_MAX_AGE_MS, type EnebaSnapshot } from '../src/lib/eneba/pilot';
+import { reviewClock, reviewClockIso } from '../src/lib/eneba/test-review-clock';
 
 // Datos sintéticos: verifican comportamiento, no disponibilidad comercial.
-const now = new Date('2026-11-29T18:00:00.000Z');
+const now = reviewClock('2026-11-29T18:00:00.000Z');
 const snapshot: EnebaSnapshot = {
   status: 'ready', fetchedAt: now.toISOString(), feedUpdatedAt: now.toISOString(),
   offers: ENEBA_REVIEWED_GAMES.map((game, index) => ({ ...game, price: 1000 + index, currency: 'ARS',
@@ -114,7 +115,7 @@ for (const scenario of ['feed-error', 'old', 'network', 'malformed', 'invalid-of
       if (scenario === 'network') return route.abort();
       if (scenario === 'malformed') return route.fulfill({ body: 'not json', contentType: 'application/json' });
       if (scenario === 'invalid-offer') return route.fulfill({ json: { ...snapshot, offers: [null, { ...snapshot.offers[0], sku: 'incorrect' }] } });
-      const data = scenario === 'old' ? { ...snapshot, offers: snapshot.offers.map((offer) => ({ ...offer, observedAt: '2026-11-21T12:00:00Z' })) }
+      const data = scenario === 'old' ? { ...snapshot, offers: snapshot.offers.map((offer) => ({ ...offer, observedAt: reviewClockIso('2026-11-21T12:00:00Z') })) }
         : { status: scenario === 'empty' ? 'empty' : 'error', offers: [], fetchedAt: null, feedUpdatedAt: null };
       return route.fulfill({ json: data });
     });
