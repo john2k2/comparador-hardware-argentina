@@ -2,7 +2,9 @@ name: Verify application and catalog runners
 
 on:
   push:
-    branches: [main]
+    # automatico/**: commits de workflows que después adelantan main (eneba-review.yml). Su check
+    # cuenta para la regla de main porque viene de un push; uno de workflow_dispatch no contaría.
+    branches: [main, 'automatico/**']
   pull_request:
   workflow_dispatch:
 

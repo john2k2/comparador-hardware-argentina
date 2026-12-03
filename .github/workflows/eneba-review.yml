@@ -5,16 +5,19 @@ name: Eneba activation review
 # falla (aviso por mail) y la fecha no se renueva: la selección se oculta sola al vencer.
 #
 # main exige el check `verify` (regla del repositorio desde el 03/12/2026) y en un repositorio
-# personal no se puede exceptuar a GitHub Actions. Por eso el commit se prueba primero en una rama
-# y main avanza a ese mismo commit, que ya tiene `verify` en verde.
+# personal no se puede exceptuar a GitHub Actions. GitHub sólo cuenta los checks de workflows
+# disparados por push o pull_request (no por workflow_dispatch), y un push con GITHUB_TOKEN no
+# dispara workflows. Por eso el commit se sube a una rama con una clave de deploy
+# (secreto ENEBA_DEPLOY_KEY): ese push dispara verify.yml, y main avanza a ese mismo commit, que ya
+# tiene `verify` en verde.
 on:
   schedule:
     - cron: '23 7 */3 * *'
   workflow_dispatch:
 permissions:
   contents: write
-  # Lanzar verify.yml sobre la rama del commit y seguir esa corrida.
-  actions: write
+  # Seguir la corrida de verify que dispara el push de la rama.
+  actions: read
 concurrency:
   group: eneba-activation-review
   cancel-in-progress: false
@@ -49,23 +52,31 @@ jobs:
           git add src/lib/eneba/pilot.ts
           git commit -m "Renovar la revisión de activación de Eneba (revisión automática)"
           echo "changed=true" >> "$GITHUB_OUTPUT"
-      # Un push con GITHUB_TOKEN no dispara workflows, pero workflow_dispatch sí: verify corre sobre
-      # la rama y deja su check en el commit. Si main avanzó mientras tanto, el commit se rehace
-      # sobre main y necesita su propio verify.
+      # El push de la rama con la clave de deploy dispara verify (push con GITHUB_TOKEN no lo haría)
+      # y su check queda en el commit. main avanza con GITHUB_TOKEN a ese mismo commit. Si main avanzó
+      # mientras tanto, el commit se rehace sobre main y necesita su propio verify.
       - name: Verify the commit and move main to it
         if: steps.commit.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          DEPLOY_KEY: ${{ secrets.ENEBA_DEPLOY_KEY }}
           BRANCH: automatico/eneba-revision
         run: |
           set -euo pipefail
+          [ -n "$DEPLOY_KEY" ] || { echo "Falta el secreto ENEBA_DEPLOY_KEY: la fecha no se renueva" >&2; exit 1; }
+          # Claves de host de GitHub tomadas de su API, no de la primera conexión.
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          # tr: el secreto pudo guardarse desde Windows con fin de línea CRLF.
+          printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > ~/.ssh/eneba_deploy && chmod 600 ~/.ssh/eneba_deploy
+          gh api meta --jq '.ssh_keys[]' | sed 's/^/github.com /' > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/eneba_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          branch_remote="git@github.com:$GITHUB_REPOSITORY.git"
           for attempt in 1 2 3; do
             sha=$(git rev-parse HEAD)
-            git push --force origin "HEAD:refs/heads/$BRANCH"
-            gh workflow run verify.yml --ref "$BRANCH"
+            git push --force "$branch_remote" "HEAD:refs/heads/$BRANCH"
             run_id=""
             for _ in $(seq 1 30); do
-              run_id=$(gh run list --workflow verify.yml --branch "$BRANCH" --event workflow_dispatch --limit 10 \
+              run_id=$(gh run list --workflow verify.yml --branch "$BRANCH" --event push --limit 10 \
                 --json databaseId,headSha --jq "map(select(.headSha == \"$sha\")) | .[0].databaseId // empty" || true)
               [ -n "$run_id" ] && break
               sleep 10
