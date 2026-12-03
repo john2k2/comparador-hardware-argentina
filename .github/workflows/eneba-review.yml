@@ -3,12 +3,18 @@ name: Eneba activation review
 # (src/lib/eneba/pilot.ts). Cada 3 días se revisa cada ficha en Eneba con Chrome real y, si todas
 # siguen activándose en Argentina, se renueva REVIEWED_AT en main. Si alguna falla, el workflow
 # falla (aviso por mail) y la fecha no se renueva: la selección se oculta sola al vencer.
+#
+# main exige el check `verify` (regla del repositorio desde el 03/12/2026) y en un repositorio
+# personal no se puede exceptuar a GitHub Actions. Por eso el commit se prueba primero en una rama
+# y main avanza a ese mismo commit, que ya tiene `verify` en verde.
 on:
   schedule:
     - cron: '23 7 */3 * *'
   workflow_dispatch:
 permissions:
   contents: write
+  # Lanzar verify.yml sobre la rama del commit y seguir esa corrida.
+  actions: write
 concurrency:
   group: eneba-activation-review
   cancel-in-progress: false
@@ -16,7 +22,8 @@ jobs:
   review:
     # Playwright 1.59 no soporta Ubuntu 26.04 (ubuntu-latest desde 12/2026): mismo runner que verify.yml.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # La revisión tarda ~2 min y cada corrida de verify ~7: alcanza para tres intentos.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,10 +41,50 @@ jobs:
       - name: Check the renewed selection
         run: npx vitest run src/lib/eneba
       - name: Commit the renewed review date
+        id: commit
         run: |
           if git diff --quiet -- src/lib/eneba/pilot.ts; then echo "Sin cambios"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src/lib/eneba/pilot.ts
           git commit -m "Renovar la revisión de activación de Eneba (revisión automática)"
-          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      # Un push con GITHUB_TOKEN no dispara workflows, pero workflow_dispatch sí: verify corre sobre
+      # la rama y deja su check en el commit. Si main avanzó mientras tanto, el commit se rehace
+      # sobre main y necesita su propio verify.
+      - name: Verify the commit and move main to it
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: automatico/eneba-revision
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            sha=$(git rev-parse HEAD)
+            git push --force origin "HEAD:refs/heads/$BRANCH"
+            gh workflow run verify.yml --ref "$BRANCH"
+            run_id=""
+            for _ in $(seq 1 30); do
+              run_id=$(gh run list --workflow verify.yml --branch "$BRANCH" --event workflow_dispatch --limit 10 \
+                --json databaseId,headSha --jq "map(select(.headSha == \"$sha\")) | .[0].databaseId // empty" || true)
+              [ -n "$run_id" ] && break
+              sleep 10
+            done
+            [ -n "$run_id" ] || { echo "verify no arrancó para $sha" >&2; exit 1; }
+            echo "Intento $attempt: verify en $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id"
+            gh run watch "$run_id" --exit-status --interval 30 > /dev/null || { echo "verify falló: la fecha no se renueva" >&2; exit 1; }
+            if git push origin HEAD:main; then
+              git push origin --delete "$BRANCH" || true
+              exit 0
+            fi
+            # main avanzó: el mismo cambio, sobre el main nuevo (el checkout es superficial, sin rebase).
+            mine=$(git rev-parse HEAD)
+            git fetch --depth=1 origin main
+            if [ "$(git rev-parse FETCH_HEAD)" = "$(git rev-parse "$mine^")" ]; then
+              echo "main rechazó el commit sin haber avanzado: revisar la regla de main" >&2; exit 1
+            fi
+            git reset --hard FETCH_HEAD
+            git cherry-pick "$mine"
+          done
+          echo "main siguió avanzando durante tres corridas de verify: la fecha no se renovó" >&2
+          exit 1
