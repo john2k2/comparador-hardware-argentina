@@ -32,4 +32,21 @@ describe('public sitemap surface', () => {
     expect(comparison?.lastModified).toEqual(new Date(`${getEditorialReviewDate('rtx-4060-vs-rx-7600')}T00:00:00.000Z`));
     expect(guide?.lastModified).toEqual(new Date(`${getEditorialReviewDate('pc-gamer-1-millon')}T00:00:00.000Z`));
   });
+
+  it('no declara lastmod en páginas sin fecha de revisión editorial propia', () => {
+    // Medido el 03/12/2026: las 10 categorías y el armador publicaban 2026-09-02 aunque sus ofertas cambian cada hora.
+    const entries = buildPublicSitemapEntries();
+    const undated = entries.filter((entry) => entry.url.includes('/comparar/') || entry.url.endsWith('/guia/armar'));
+    expect(undated.length).toBeGreaterThanOrEqual(11);
+    for (const entry of undated) expect(entry.lastModified, entry.url).toBeUndefined();
+  });
+
+  it('toda guía y comparativa conserva su fecha de revisión editorial', () => {
+    const editorial = buildPublicSitemapEntries().filter((entry) => /\/(?:guia\/pc-gamer-|comparativa\/(?!comparar))/.test(entry.url));
+    expect(editorial.length).toBe(10);
+    for (const entry of editorial) {
+      const slug = entry.url.split('/').pop()!;
+      expect(entry.lastModified, entry.url).toEqual(new Date(`${getEditorialReviewDate(slug)}T00:00:00.000Z`));
+    }
+  });
 });
