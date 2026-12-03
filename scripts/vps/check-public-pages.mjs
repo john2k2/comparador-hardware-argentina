@@ -22,8 +22,12 @@ const pages = ['/', '/juegos-digitales', '/guia/armar', '/comparativa/comparar',
 const ignoredError = message => /Content Security Policy|Loading the image|Failed to load resource/i.test(message);
 const host = new URL(base).hostname.replace(/^www\./, '');
 // Diferencias de hidratación (React #418/#419/#422/#423/#425): React vuelve a renderizar en el
-// navegador y la página funciona. Pasan cuando el HTML de ISR tiene hasta una hora y una oferta cruza
-// la ventana de frescura (01/12/2026). Se informan como aviso, sin contar como falla ni avisar.
+// navegador y la página funciona. Se informan como aviso, sin contar como falla ni avisar, pero cada
+// una es un texto distinto entre el HTML y el navegador que conviene buscar. El #418 de fichas y guías
+// en cada corrida hasta el 03/12/2026 no era la ventana de frescura, como se supuso el 01/12: eran
+// fechas con toLocaleString('es-AR'), que el ICU del Chromium de Playwright escribe con «p. m.» y
+// espacio duro, y el de Node 24 con espacio común (arreglo: formatArgentinaDateTime). Con Chrome no
+// aparece: un aviso que sólo da GitHub Actions se reproduce con CHECK_PAGES_CHANNEL=chromium.
 const hydrationWarning = message => /Minified React error #(418|419|422|423|425)\b|Hydration failed|hydrat/i.test(message);
 
 const channel = process.env.CHECK_PAGES_CHANNEL === 'chromium' ? undefined : 'chrome';
