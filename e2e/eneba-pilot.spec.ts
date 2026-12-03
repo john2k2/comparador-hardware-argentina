@@ -38,13 +38,19 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 360, height: 800
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Juegos digitales para Argentina');
       await expect(page.getByLabel('Aviso de afiliación')).toContainText('puede recibir una comisión');
       await expect(page.locator('article')).toHaveCount(ENEBA_REVIEWED_GAMES.length);
+      // El feed y la revisión de activación son comunes a la selección: se informan una vez arriba de la lista.
+      const dates = page.getByRole('region', { name: 'Selección de juegos' }).locator('p').first();
+      await expect(dates).toContainText('Precios «desde» según el feed de Eneba, actualizado el');
+      await expect(dates).toContainText('Activación en Argentina revisada el');
+      await expect(dates).toContainText('en todas las fichas');
       for (const game of snapshot.offers) {
         const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: game.name, exact: true }) });
-        await expect(card).toContainText('ARS');
+        await expect(card).toContainText('Desde ARS');
         await expect(card).toContainText(game.platform);
         await expect(card).toContainText(game.edition);
-        await expect(card).toContainText('Feed actualizado:');
-        await expect(card).toContainText('Activación en Argentina revisada');
+        await expect(card).toContainText(game.restrictions);
+        await expect(card).not.toContainText('Feed actualizado:');
+        await expect(card).not.toContainText('Activación en Argentina revisada');
         const link = card.getByRole('link', { name: `Ver ${game.name} en Eneba ↗`, exact: true });
         await expect(link).toHaveAttribute('href', game.url);
         await expect(link).toHaveAttribute('target', '_blank');
@@ -52,6 +58,11 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 360, height: 800
         const box = await link.boundingBox();
         expect(box!.height).toBeGreaterThanOrEqual(44);
         expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+        // En celular la portada va al costado del título; en escritorio, arriba y a todo el ancho.
+        const cover = await card.getByRole('img', { name: `Portada de ${game.name}`, exact: true }).boundingBox();
+        const heading = await card.getByRole('heading', { name: game.name, exact: true }).boundingBox();
+        if (viewport.width < 768) expect(cover!.x + cover!.width).toBeLessThanOrEqual(heading!.x);
+        else expect(cover!.y + cover!.height).toBeLessThanOrEqual(heading!.y);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       expect(reads).toBe(1);
