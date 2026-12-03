@@ -188,6 +188,7 @@ Tablas de usuario (`user_profiles`, `user_favorites`, `price_alerts`) tienen Row
 
 ### Juegos de Eneba
 - La selección (`src/lib/eneba/pilot.ts`) se muestra sólo con una revisión de activación de hasta 7 días. `.github/workflows/eneba-review.yml` la renueva cada 3 días con `scripts/eneba/review-activation.mjs --write` (Chrome real: título y Argentina en «List of allowed countries»). Si un juego falla, el workflow falla y la fecha no se renueva.
+- La muestra de precios no tiene que llevar la misma fecha de revisión que el código: `readEnebaSnapshot` toma la fecha y los textos de la ficha desplegada y cuenta los 7 días desde ahí. Exigir la misma fecha ocultaba los juegos entre el deploy de cada renovación y la muestra siguiente (03/12/2026). La muestra la escriben `measurement-snapshot.yml` (el Worker la despacha cada hora; renueva cuando faltan 75 min para las 6 h, unas 4 h 45 min después de la anterior) y `eneba-pilot.yml` (cron cada 4 h; en la práctica, de una a tres veces por día). Si la revisión llega a vencer antes de renovarse, la muestra se guarda vacía y la página sigue sin juegos hasta la próxima renovación de la muestra.
 
 ### GitHub Actions
 - Workflow: `.github/workflows/catalog-refresh.yml`.
