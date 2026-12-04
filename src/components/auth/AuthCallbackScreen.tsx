@@ -6,6 +6,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { resolveSafeNextPath } from '@/lib/client/auth';
 import { syncServerSession } from '@/lib/client/session-sync';
+import { AUTH_UNAVAILABLE } from '@/lib/auth/auth-messages';
+
+// Textos de Crecimiento (04/12/2026). Los errores de Supabase no se muestran crudos.
+const CONFIRM_FAILED = 'No pudimos confirmar tu ingreso. Probá de nuevo.';
 
 export function AuthCallbackScreen() {
   const router = useRouter();
@@ -15,8 +19,8 @@ export function AuthCallbackScreen() {
     () => resolveSafeNextPath(searchParams.get('next'), '/'),
     [searchParams],
   );
-  const [statusText, setStatusText] = useState(() => (supabase ? 'Validando sesion...' : ''));
-  const [errorText, setErrorText] = useState(() => (supabase ? '' : 'Supabase no esta configurado.'));
+  const [statusText, setStatusText] = useState(() => (supabase ? 'Confirmando tu ingreso…' : ''));
+  const [errorText, setErrorText] = useState(() => (supabase ? '' : AUTH_UNAVAILABLE));
 
   useEffect(() => {
     let active = true;
@@ -34,7 +38,7 @@ export function AuthCallbackScreen() {
         if (code) {
           const { error: exchangeError } = await supabaseClient.auth.exchangeCodeForSession(code);
           if (exchangeError) {
-            setErrorText(exchangeError.message);
+            setErrorText(CONFIRM_FAILED);
             setStatusText('');
             return;
           }
@@ -42,7 +46,7 @@ export function AuthCallbackScreen() {
 
         const { data, error } = await supabaseClient.auth.getSession();
         if (error) {
-          setErrorText(error.message);
+          setErrorText(CONFIRM_FAILED);
           setStatusText('');
           return;
         }
@@ -53,10 +57,9 @@ export function AuthCallbackScreen() {
           return;
         }
 
-        setStatusText('Esperando confirmacion de login...');
-      } catch (caughtError) {
-        const messageText = caughtError instanceof Error ? caughtError.message : 'Error inesperado al procesar login.';
-        setErrorText(messageText);
+        setStatusText('Confirmando tu ingreso…');
+      } catch {
+        setErrorText(CONFIRM_FAILED);
         setStatusText('');
       }
     };
@@ -72,7 +75,7 @@ export function AuthCallbackScreen() {
 
     const timeoutId = window.setTimeout(() => {
       if (!active) return;
-      setErrorText('No se pudo confirmar la sesion. Reintenta el login.');
+      setErrorText('No pudimos confirmar tu ingreso. Volvé a intentarlo.');
       setStatusText('');
     }, 6000);
 
@@ -87,13 +90,13 @@ export function AuthCallbackScreen() {
     <section className="w-full max-w-xl mx-auto py-12 px-4">
       <div className="border-4 border-border bg-card p-6 pixel-shadow text-center">
         {statusText ? (
-          <p className="text-[10px] uppercase text-muted-foreground">{statusText}</p>
+          <p role="status" className="font-body text-sm text-muted-foreground">{statusText}</p>
         ) : null}
         {errorText ? (
           <>
-            <p className="text-[10px] uppercase text-primary mb-5">{errorText}</p>
-            <Link href={`/auth?next=${encodeURIComponent(nextPath)}`} className="pixel-button text-[10px] inline-block">
-              VOLVER A AUTH
+            <p role="alert" className="font-body text-sm text-primary mb-5">{errorText}</p>
+            <Link href={`/auth?next=${encodeURIComponent(nextPath)}`} className="pixel-button min-h-11 font-body text-sm font-bold">
+              Volver a ingresar
             </Link>
           </>
         ) : null}

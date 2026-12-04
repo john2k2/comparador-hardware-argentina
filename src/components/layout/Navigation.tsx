@@ -1,14 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { ChevronDown, LogIn, LogOut, Moon, Sun, UserRound } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { ChevronDown, LogOut, Moon, Sun, UserRound } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { supabase } from '@/lib/supabase';
 import { getUserDisplayName } from '@/lib/client/auth';
 import { syncServerSession } from '@/lib/client/session-sync';
 import { hasAdminRole } from '@/lib/server/admin-role';
+import { markPasswordRecovery, NEW_PASSWORD_PATH } from '@/lib/auth/password-recovery';
 import { getPrimaryNavLinks, isNavLinkActive, SECONDARY_NAV_LINKS } from '@/lib/seo/primary-nav-links';
 
 function subscribeToThemeChanges(callback: () => void) {
@@ -43,6 +44,7 @@ function getServerThemeSnapshot() {
 
 export function Navigation({ showGames = false }: { showGames?: boolean } = {}) {
   const pathname = usePathname();
+  const router = useRouter();
   const isDark = useSyncExternalStore(
     subscribeToThemeChanges,
     getThemeSnapshot,
@@ -78,18 +80,24 @@ export function Navigation({ showGames = false }: { showGames?: boolean } = {}) 
       void syncServerSession(data.session ?? null);
     });
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
       setAuthUser(session?.user ?? null);
       setIsAuthLoading(false);
       void syncServerSession(session ?? null);
+      // Enlace de «Olvidé mi contraseña»: si Supabase lo devolvió a otra página (por ejemplo, la URL del
+      // sitio cuando el destino no está permitido), igual se llega al formulario de contraseña nueva.
+      if (event === 'PASSWORD_RECOVERY') {
+        markPasswordRecovery();
+        if (window.location.pathname !== NEW_PASSWORD_PATH) router.replace(NEW_PASSWORD_PATH);
+      }
     });
 
     return () => {
       mounted = false;
       authListener.subscription.unsubscribe();
     };
-  }, []);
+  }, [router]);
 
   const toggleTheme = () => {
     const newTheme = !isDark;
@@ -210,11 +218,9 @@ export function Navigation({ showGames = false }: { showGames?: boolean } = {}) 
                 </span>
               </button>
 
-              {isAuthLoading ? (
-                <div className="hidden sm:block px-3 py-2 border-2 border-border font-mono! text-xs font-bold text-secondary">
-                  Cargando…
-                </div>
-              ) : authUser ? (
+              {/* Sin marcador de «Cargando…»: quien no ingresó (casi todos) no ve nada en este lugar, y el
+                  marcador aparecía y se iba moviendo el botón del tema. */}
+              {!isAuthLoading && authUser ? (
                 <>
                   <Link
                     href={isAdmin ? '/admin/seguimiento' : '/auth'}
@@ -234,16 +240,9 @@ export function Navigation({ showGames = false }: { showGames?: boolean } = {}) 
                     <span className="hidden sm:inline">Salir</span>
                   </button>
                 </>
-              ) : (
-                <Link
-                  href="/auth"
-                  prefetch={false}
-                  className="hidden md:inline-flex min-h-11 min-w-11 px-3 py-2 border-2 border-border bg-card font-mono! text-xs font-bold text-secondary items-center gap-2 hover:bg-muted transition-colors"
-                >
-                  <LogIn className="w-3 h-3" aria-hidden="true" />
-                  <span>Ingresar</span>
-                </Link>
-              )}
+              ) : null}
+              {/* Sin «Ingresar» público (decisión de Jonathan, 04/12/2026): la cuenta todavía no le da nada a
+                  quien no administra el sitio y las alertas no la necesitan. /auth sigue existiendo para el admin. */}
 
               <button
                 onClick={toggleTheme}
@@ -285,14 +284,16 @@ export function Navigation({ showGames = false }: { showGames?: boolean } = {}) 
                     Panel admin
                   </Link>
                 ) : null}
-                <Link
-                  href="/auth"
-                  prefetch={false}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="min-h-11 px-4 py-3 font-mono! text-base font-bold text-secondary hover:text-primary hover:bg-muted transition-colors"
-                >
-                  {authUser ? 'Mi cuenta' : 'Iniciar sesion'}
-                </Link>
+                {authUser ? (
+                  <Link
+                    href="/auth"
+                    prefetch={false}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="min-h-11 px-4 py-3 font-mono! text-base font-bold text-secondary hover:text-primary hover:bg-muted transition-colors"
+                  >
+                    Mi cuenta
+                  </Link>
+                ) : null}
               </nav>
           </div>
         </div>

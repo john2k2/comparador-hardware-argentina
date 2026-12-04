@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForHydration } from './fixtures/hydration';
 
 test('CSP permite hidratar Next.js y cambiar el formulario de cuenta', async ({ page }) => {
   await page.addInitScript(() => {
@@ -12,6 +13,8 @@ test('CSP permite hidratar Next.js y cambiar el formulario de cuenta', async ({ 
   });
 
   const response = await page.goto('/auth');
+  // /auth se renderiza en el servidor: esperar a React antes de interactuar.
+  await waitForHydration(page.locator('form button[type="submit"]'));
   const policy = response?.headers()['content-security-policy'];
   const nonce = policy?.match(/'nonce-([^']+)'/)?.[1];
   expect(nonce).toBeTruthy();
@@ -26,8 +29,8 @@ test('CSP permite hidratar Next.js y cambiar el formulario de cuenta', async ({ 
   expect(flightNonces.length).toBeGreaterThan(0);
   expect(flightNonces.every((value) => value === nonce)).toBe(true);
 
-  await page.getByRole('button', { name: 'CREAR CUENTA', exact: true }).click();
-  await expect(page.locator('button[type="submit"]')).toHaveText('CREAR CUENTA');
+  await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
+  await expect(page.locator('button[type="submit"]')).toHaveText('Crear cuenta');
   await expect(page.locator('input[type="password"]')).toHaveAttribute('autocomplete', 'new-password');
   expect(await page.evaluate(() => Reflect.get(window, 'scriptCspViolations'))).toEqual([]);
 });

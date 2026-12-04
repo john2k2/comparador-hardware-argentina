@@ -437,11 +437,13 @@ describe('frontend interaction regressions', () => {
   it('releases both authentication buttons after a resolved OAuth error and allows retry', async () => {
     const page = await open('auth');
     try {
-      const google = page.getByRole('button', { name: 'CONTINUAR CON GOOGLE' });
+      const google = page.getByRole('button', { name: 'Continuar con Google' });
       await google.click();
-      await expect.poll(() => page.getByText('OAuth unavailable').count()).toBe(1);
+      // El error de Supabase se muestra traducido (04/12/2026), no el mensaje crudo en inglés.
+      await expect.poll(() => page.getByText('No pudimos ingresar con Google. Probá de nuevo.').count()).toBe(1);
+      expect(await page.getByText('OAuth unavailable').count()).toBe(0);
       expect(await google.isEnabled()).toBe(true);
-      expect(await page.getByRole('button', { name: 'INGRESAR', exact: true }).isEnabled()).toBe(true);
+      expect(await page.locator('form').getByRole('button', { name: 'Ingresar', exact: true }).isEnabled()).toBe(true);
       await google.click();
       expect(await page.evaluate(() => (window as unknown as { oauthCalls: number }).oauthCalls)).toBe(2);
     } finally { await page.close(); }
