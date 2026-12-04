@@ -337,3 +337,18 @@ describe('source-http', () => {
     expect(sourceBlockedUntil('mexx')).toBe(0);
   });
 });
+
+describe('sourceTransportFailure', () => {
+  it('reconoce los cortes reales de fetch y deja afuera errores del código y el presupuesto vencido', async () => {
+    const { sourceTransportFailure } = await import('./source-http');
+    const refused = await fetch('http://127.0.0.1:9/').catch((error: unknown) => error);
+    expect(sourceTransportFailure(refused)).toBe('network');
+    const timedOut = await new Promise(resolve => { const signal = AbortSignal.timeout(1); signal.onabort = () => resolve(signal.reason); });
+    expect(sourceTransportFailure(timedOut)).toBe('timeout');
+    expect(sourceTransportFailure(new TypeError('terminated'))).toBe('network');
+    expect(sourceTransportFailure(new TypeError("Cannot read properties of undefined (reading 'prices')"))).toBeNull();
+    expect(sourceTransportFailure(new SyntaxError('Unexpected token < in JSON'))).toBeNull();
+    const budget = new AbortController(); budget.abort();
+    expect(sourceTransportFailure(timedOut, budget.signal)).toBeNull();
+  });
+});

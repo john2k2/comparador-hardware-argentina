@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { getServerSupabaseServiceClient } from '@/lib/server/supabase-server';
 import { fetchSourceInventory, QLOUD_INVENTORY_STORES, WOO_INVENTORY_STORES } from '@/lib/scrapers/source-inventory';
 import { listingReference } from '@/lib/scrapers/listing-reference';
-import { SourceHttpError } from '@/lib/scrapers/source-http';
+import { SourceHttpError, sourceTransportFailure } from '@/lib/scrapers/source-http';
 import { persistProductsSnapshot } from '@/lib/persistence/product-catalog';
 import type { Product } from '@/lib/types';
 
@@ -108,8 +108,11 @@ export async function runInventoryDiscovery() {
         imported, migratedUrls: plan.migratedUrls, historicalOffersAbsent: saved.filter(item => !refs.has(listingReference(storeId, item.url))).length };
       success = true;
     } catch (error) {
-      const code = error instanceof SourceHttpError ? error.reason : error instanceof Error && /^REFRESH_[A-Z_]+$/.test(error.message) ? error.message : 'REFRESH_INVENTORY_FAILED';
-      summary = { ...summary, code, failureScope: error instanceof SourceHttpError ? 'source' : 'internal', finishedAt: new Date().toISOString() };
+      // Un corte de transporte de la tienda es de la fuente: no tira la corrida entera (adaptive-refresh).
+      const transport = sourceTransportFailure(error, signal);
+      const code = error instanceof SourceHttpError ? error.reason : transport
+        ?? (error instanceof Error && /^REFRESH_[A-Z_]+$/.test(error.message) ? error.message : 'REFRESH_INVENTORY_FAILED');
+      summary = { ...summary, code, failureScope: error instanceof SourceHttpError || transport ? 'source' : 'internal', finishedAt: new Date().toISOString() };
     }
     const complete = () => client.rpc('finish_catalog_inventory', { p_store_id: storeId, p_token: token, p_success: success, p_summary: summary });
     let finished = await complete();

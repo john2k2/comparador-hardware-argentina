@@ -43,6 +43,19 @@ it('no confirma inventario completo si falla el registro posterior a una observa
   expect(mocks.rpc.mock.calls.find(([name]) => name === 'finish_catalog_inventory')?.[1].p_success).toBe(false);
   expect(mocks.persist.mock.calls[0][0][0].prices[0].lastUpdated).toEqual(new Date('2026-10-02T00:30:00Z'));
 });
+it('un corte de transporte de la tienda es falla de la fuente; un error del código sigue siendo interno', async () => {
+  mocks.client.mockReturnValue({ rpc: mocks.rpc });
+  mocks.rpc.mockImplementation(async (name, args) => ({ data: name === 'claim_catalog_inventory' ? ['maxtecno', 'katech', 'diamond'].includes(args.p_store_id) : name === 'finish_catalog_inventory', error: null }));
+  const timeout = Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' });
+  mocks.fetch.mockImplementation(async (storeId: string) => {
+    throw storeId === 'maxtecno' ? new TypeError('fetch failed') : storeId === 'katech' ? timeout : new TypeError("Cannot read properties of undefined (reading 'prices')");
+  });
+  const results = await runInventoryDiscovery();
+  expect(results.find(item => item.storeId === 'maxtecno')).toMatchObject({ status: 'failed', code: 'network', failureScope: 'source' });
+  expect(results.find(item => item.storeId === 'katech')).toMatchObject({ status: 'failed', code: 'timeout', failureScope: 'source' });
+  expect(results.find(item => item.storeId === 'diamond')).toMatchObject({ status: 'failed', code: 'REFRESH_INVENTORY_FAILED', failureScope: 'internal' });
+  expect(mocks.rpc.mock.calls.filter(([name]) => name === 'finish_catalog_inventory').every(([, args]) => args.p_success === false)).toBe(true);
+});
 
 it('no programa el inventario de Golden Tech y conserva el resto de las fuentes', () => {
   expect(inventoryDiscoveryStores(['maxtecno', 'dinobyte', 'goldentechstore', 'katech']))
