@@ -17,7 +17,6 @@ import { fetchCompugardenProducts } from '@/lib/scrapers/compugarden';
 import { fetchAllFoxtiendaCategory, fetchAllFoxtiendaSearch } from '@/lib/scrapers/foxtienda';
 import { fetchFullh4rdProducts } from '@/lib/scrapers/fullh4rd';
 import { fetchGamingCityProducts, getGamingCityCategoryUrl } from '@/lib/scrapers/gamingcity';
-import { fetchGezatekProducts } from '@/lib/scrapers/gezatek';
 import { fetchLoggProducts } from '@/lib/scrapers/logg';
 import { fetchMaximusProducts } from '@/lib/scrapers/maximus';
 import { fetchMexxProducts } from '@/lib/scrapers/mexx';
@@ -80,7 +79,6 @@ export async function resolveLiveProductsList(
     observeSource('fullh4rd', 'FullH4rd', (signal) => fetchFullh4rdProducts(fullh4rdUrl, categorySlug, signal)),
     observeSource('maximus', 'Maximus', (signal) => fetchMaximusProducts(nonWooQuery, categorySlug, signal)),
     observeSource('gamingcity', 'Gaming City', (signal) => fetchGamingCityProducts(query || gamingCityUrl, categorySlug, signal)),
-    observeSource('gezatek', 'Gezatek', (signal) => fetchGezatekProducts(nonWooQuery, categorySlug, signal)),
     observeSource('compugarden', 'Compugarden', (signal) => fetchCompugardenProducts(nonWooQuery, categorySlug, signal)),
     observeSource('logg', 'Logg', (signal) => fetchLoggProducts(query || '', categorySlug, signal)),
     observeSource('compragamer', 'CompraGamer', (signal) => searchCompraGamerProducts(nonWooQuery, categorySlug, signal)),

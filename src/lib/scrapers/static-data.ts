@@ -24,7 +24,7 @@ export const stores: Store[] = [
   { id: 'compragamer', name: 'CompraGamer', logo: '/pixel-box.svg', url: 'https://www.compragamer.com', color: '#06b6d4' },
   { id: 'maximus', name: 'Maximus', logo: '/pixel-box.svg', url: 'https://www.maximus.com.ar', color: '#3b82f6' },
   { id: 'gamingcity', name: 'Gaming City', logo: '/pixel-box.svg', url: 'https://www.gamingcity.com.ar', color: '#0ea5e9' },
-  { id: 'gezatek', name: 'Gezatek', logo: '/pixel-box.svg', url: 'https://www.gezatek.com.ar', color: '#14b8a6' },
+  { id: 'gezatek', name: 'Gezatek', logo: '/pixel-box.svg', url: 'https://gezatek.com.ar', color: '#14b8a6' },
   { id: 'compugarden', name: 'Compugarden', logo: '/pixel-box.svg', url: 'https://www.compugarden.com.ar', color: '#16a34a' },
   { id: 'logg', name: 'Logg', logo: '/pixel-box.svg', url: 'https://logg.com.ar', color: '#f97316' },
   { id: 'katech', name: 'Katech', logo: '/pixel-box.svg', url: 'https://katech.com.ar', color: '#64748b' },
@@ -48,6 +48,9 @@ export const stores: Store[] = [
   { id: 'vertexretail', name: 'Vertex Retail', logo: '/pixel-box.svg', url: 'https://vrx.com.ar', color: '#0284c7' },
   { id: 'wiztech', name: 'WizTech', logo: '/pixel-box.svg', url: 'https://wiztech.com.ar', color: '#14b8a6' },
   { id: 'xtpc', name: 'Xt-PC', logo: '/pixel-box.svg', url: 'https://www.xt-pc.com.ar', color: '#2563eb' },
+  { id: 'auragamer', name: 'AuraGamer', logo: '/pixel-box.svg', url: 'https://auragamer.com.ar', color: '#a855f7' },
+  { id: 'bithard', name: 'BitHard', logo: '/pixel-box.svg', url: 'https://bithard.com.ar', color: '#22d3ee' },
+  { id: 'gamingpoint', name: 'Gaming Point', logo: '/pixel-box.svg', url: 'https://gamingpoint.com.ar', color: '#16a34a' },
 ];
 
 export const categories: CategoryConfig[] = [
