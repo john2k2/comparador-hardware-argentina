@@ -7,6 +7,20 @@ export type SourceFailure = 'not-found' | 'rate-limited' | 'blocked' | 'maintena
 export class SourceHttpError extends Error {
   constructor(public readonly reason: SourceFailure, public readonly status?: number) { super(reason); }
 }
+
+/**
+ * Corte de transporte de un pedido a la fuente que `sourceFetch` re-lanza crudo: la conexión cortada
+ * (TypeError «fetch failed» o «terminated» de undici) o el límite de 25 s por pedido (TimeoutError).
+ * Es un problema de la tienda o de la red, no del código. Con `budget` vencido, el corte es del
+ * presupuesto de la corrida y no cuenta. El 04/12/2026 un `network` en la página ~5 del inventario
+ * de MaxTecno, desde el VPS, tiró la corrida entera a failed como si fuera un error interno.
+ */
+export function sourceTransportFailure(error: unknown, budget?: AbortSignal): 'network' | 'timeout' | null {
+  if (budget?.aborted || !error || typeof error !== 'object') return null;
+  const { name, message } = error as { name?: unknown; message?: unknown };
+  if (name === 'TimeoutError') return 'timeout';
+  return name === 'TypeError' && (message === 'fetch failed' || message === 'terminated') ? 'network' : null;
+}
 type Metric = { requests: number; bytes: number; durationMs: number; conditionalHits: number; backoffSkips: number; failures: number; failureReasons: Record<string,number>; httpStatusCounts: Partial<Record<number, number>> };
 const metrics = new Map<string, Metric>();
 const state = new Map<string, { tail: Promise<void>; nextAt: number; blockedUntil: number; consecutiveFailures: number }>();
