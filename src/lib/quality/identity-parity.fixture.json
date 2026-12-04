@@ -1018,6 +1018,66 @@
    "category": "almacenamiento",
    "title": "Disco Rigido Externo Adata 1tb Hv300 Slim Usb 3.1 Azul Azul",
    "expected": null
+  },
+  {
+   "category": "procesadores",
+   "title": "Micro Intel I3-12100 4.3 Ghz 12Mb S.1700",
+   "expected": {
+    "family": "corei3",
+    "model": "12100",
+    "suffixes": "",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Micro Intel I5-14600KF 5.3Ghz 24Mb S.1700",
+   "expected": {
+    "family": "corei5",
+    "model": "14600",
+    "suffixes": "kf",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Micro Intel I7-14700K 5.6Ghz 33Mb S.1700",
+   "expected": {
+    "family": "corei7",
+    "model": "14700",
+    "suffixes": "k",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Micro Intel I5-12400 Tray Sin Cooler 4.4 Ghz 18Mb S.1700",
+   "expected": {
+    "family": "corei5",
+    "model": "12400",
+    "suffixes": "",
+    "packaging": "tray",
+    "cooler": "excluded",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "MICRO INTEL CORE I7 14700K C/VIDEO S/COOLER BOX S1700",
+   "expected": {
+    "family": "corei7",
+    "model": "14700",
+    "suffixes": "k",
+    "packaging": "box",
+    "cooler": "excluded",
+    "condition": ""
+   }
   }
  ]
 }
