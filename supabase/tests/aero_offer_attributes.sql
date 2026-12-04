@@ -7,7 +7,8 @@ declare
   listing_url text := 'https://goldentechstore.com.ar/producto/placa-de-video-gigabyte-rtx-5070-aero-oc-12gb/';
   source_identity jsonb;
   review jsonb;
-  expected jsonb := '{"family":"rtx","model":"5070","suffixes":"","memory":"12","brand":"gigabyte","series":"aero","edition":"aero","fans":"","color":"","memoryType":"","clock":"oc"}';
+  -- memoryType gddr7: implícito por el chip desde 20261204050000 (RTX 5070 sin tipo escrito).
+  expected jsonb := '{"family":"rtx","model":"5070","suffixes":"","memory":"12","brand":"gigabyte","series":"aero","edition":"aero","fans":"","color":"","memoryType":"gddr7","clock":"oc"}';
   candidate text;
 begin
   if public.catalog_exact_offer_attributes(target_name,'tarjetas-graficas') is distinct from expected

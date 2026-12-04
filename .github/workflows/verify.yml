@@ -94,6 +94,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/tests/woo_shared_feed_new_stores.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/clickgaming_inventory.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/shared_feed_refresh_policy.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/gpu_implied_memory_type.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/catalog_product_prefilter.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/catalog_current_seed.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/catalog_search_lookup.sql
