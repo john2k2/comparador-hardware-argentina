@@ -334,6 +334,19 @@ describe('/api/search route', () => {
     expect(mockResolveLiveProductsList).not.toHaveBeenCalled();
   });
 
+  it('el modo estable no aplica el límite por IP; fuera de él, sí', async () => {
+    mockCheckRateLimit.mockResolvedValue({ allowed: false, limit: 30, remaining: 0, resetAtMs: Date.now() + 30_000, retryAfterSeconds: 30 });
+    const { GET } = await import('./route');
+    // Sin E2E_STABLE_MODE ni CI_E2E (como en producción) el límite de 30 por minuto por IP sigue activo.
+    vi.stubEnv('E2E_STABLE_MODE', ''); vi.stubEnv('CI_E2E', '');
+    expect((await GET(new NextRequest('http://localhost/api/search?q=ryzen'))).status).toBe(429);
+    expect(mockCheckRateLimit).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/search:/), { limit: 30, windowMs: 60_000 });
+    vi.stubEnv('E2E_STABLE_MODE', '1');
+    mockCheckRateLimit.mockClear();
+    expect((await GET(new NextRequest('http://localhost/api/search?q=ryzen'))).status).toBe(200);
+    expect(mockCheckRateLimit).not.toHaveBeenCalled();
+  });
+
   function cachedMouse(otherCurrentOffer = false): Product {
     const now = new Date('2026-10-07T18:00:00Z');
     const cheap = { storeId: 'mexx', storeName: 'Mexx', price: 100, stock: 'in-stock' as const,

@@ -123,8 +123,10 @@ test.describe('Home Page', () => {
     await page.goto('/');
     await expect(page.getByRole('region', { name: 'Últimas ofertas', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: /ÚLTIMAS OFERTAS/i })).toBeVisible();
+    // Desde 447ff51 la navegación principal lleva a /ofertas («Bajas de precio») en lugar del ancla
+    // de la portada (src/lib/seo/primary-nav-links.ts). La sección de la portada sigue arriba.
     await expect(page.getByRole('navigation', { name: 'Navegación principal', exact: true })
-      .getByRole('link', { name: 'Últimas ofertas', exact: true })).toHaveAttribute('href', '/#ultimas-ofertas');
+      .getByRole('link', { name: 'Bajas de precio', exact: true })).toHaveAttribute('href', '/ofertas');
   });
 
   test('navega a la metodología desde el footer de home', async ({ page }) => {
