@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { enabledChannels, sendEmail, sendTelegram } from './channels';
 import { confirmationEmail, priceAlertEmail, priceAlertTelegram } from './messages';
-import { ensureTelegramWebhook, runPriceAlerts } from './notifier';
+import { ensureTelegramWebhook, runPriceAlerts, telegramStatus } from './notifier';
 
 const product = { id: 'agrupado-cpu', name: 'Procesador AMD Ryzen 7 7700X <oferta>' };
 const token = '11111111-2222-3333-4444-555555555555';
@@ -69,14 +69,38 @@ describe('envío de alertas', () => {
 });
 
 describe('webhook del bot', () => {
+  const env = { TELEGRAM_BOT_TOKEN: 't', TELEGRAM_WEBHOOK_SECRET: 'secreto', TELEGRAM_BOT_USERNAME: 'AlertasHardwareBot' };
+  const siteHook = 'https://www.comparador-hardware.com.ar/api/telegram/webhook';
+  const telegram = (webhookUrl: string, username = 'AlertasHardwareBot') => vi.fn<typeof fetch>(async (url) => {
+    const value = String(url);
+    if (value.endsWith('/getMe')) return Response.json({ result: { username } });
+    if (value.endsWith('/getWebhookInfo')) {
+      return Response.json({ result: { url: webhookUrl, pending_update_count: 2, last_error_date: 1764700000, last_error_message: 'Wrong response from the webhook: 401 Unauthorized' } });
+    }
+    return Response.json({ ok: true });
+  });
+  const calledSetWebhook = (fetcher: ReturnType<typeof telegram>) => fetcher.mock.calls.find(([url]) => String(url).endsWith('/setWebhook'));
+
   it('lo registra con el secreto si no apunta al sitio, y no hace nada si ya está', async () => {
-    const env = { TELEGRAM_BOT_TOKEN: 't', TELEGRAM_WEBHOOK_SECRET: 'secreto' };
-    const unset = vi.fn(async (url: string | URL) => String(url).includes('getWebhookInfo') ? Response.json({ result: { url: '' } }) : Response.json({ ok: true }));
+    const unset = telegram('');
     await expect(ensureTelegramWebhook(env, unset)).resolves.toBe('set');
-    expect(JSON.parse(String(unset.mock.calls[1][1]?.body))).toMatchObject({ url: 'https://www.comparador-hardware.com.ar/api/telegram/webhook', secret_token: 'secreto' });
-    const ready = vi.fn(async () => Response.json({ result: { url: 'https://www.comparador-hardware.com.ar/api/telegram/webhook' } }));
+    expect(JSON.parse(String(calledSetWebhook(unset)?.[1]?.body))).toMatchObject({ url: siteHook, secret_token: 'secreto' });
+    const ready = telegram(siteHook);
     await expect(ensureTelegramWebhook(env, ready)).resolves.toBe('ok');
-    expect(ready).toHaveBeenCalledTimes(1);
+    expect(calledSetWebhook(ready)).toBeUndefined();
     await expect(ensureTelegramWebhook({ TELEGRAM_BOT_TOKEN: 't' }, vi.fn())).resolves.toBe('skipped');
+  });
+
+  it('no toca nada si el token es de otro bot', async () => {
+    const other = telegram('https://otro.example/hook', 'OtroBot');
+    await expect(ensureTelegramWebhook(env, other)).resolves.toBe('mismatch');
+    expect(other.mock.calls.map(([url]) => String(url))).toEqual(['https://api.telegram.org/bott/getMe']);
+    await expect(telegramStatus(env, other)).resolves.toMatchObject({ bot: 'OtroBot', matchesUsername: false, webhook: null });
+  });
+
+  it('el diagnóstico informa el webhook y nunca el secreto', async () => {
+    const status = await telegramStatus(env, telegram(siteHook));
+    expect(status).toMatchObject({ bot: 'AlertasHardwareBot', matchesUsername: true, webhook: { url: siteHook, pendingUpdates: 2, lastError: expect.stringContaining('401') } });
+    expect(JSON.stringify(status)).not.toContain('secreto');
   });
 });

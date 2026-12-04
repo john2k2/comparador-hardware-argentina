@@ -13,12 +13,29 @@ type DueRow = { id: string; channel: 'email' | 'telegram'; destination: string; 
 const MAX_PER_RUN = 60;
 const toNumber = (value: number | string | null) => value === null ? null : Number(value);
 
-/** Registra el webhook del bot si no apunta al sitio. Idempotente: así nadie maneja el token a mano. */
-export async function ensureTelegramWebhook(env: NotifierEnv, fetcher: typeof fetch = fetch): Promise<'ok' | 'set' | 'skipped' | 'failed'> {
+export const TELEGRAM_WEBHOOK_URL = `${SITE_URL}/api/telegram/webhook`;
+
+/** Usuario del bot dueño del token (getMe). null si el token no es válido o Telegram no responde. */
+async function telegramBotUsername(token: string, fetcher: typeof fetch): Promise<string | null> {
+  const me = await fetcher(`https://api.telegram.org/bot${token}/getMe`, { signal: AbortSignal.timeout(8000) });
+  if (!me.ok) return null;
+  return ((await me.json()) as { result?: { username?: string } }).result?.username ?? null;
+}
+
+/**
+ * Registra el webhook del bot si no apunta al sitio. Idempotente: así nadie maneja el token a mano.
+ * Antes confirma con getMe que el token es del bot configurado: un token de otro bot pegado por error
+ * no debe redirigir el webhook de ese otro bot hacia este sitio ('mismatch').
+ */
+export async function ensureTelegramWebhook(env: NotifierEnv, fetcher: typeof fetch = fetch): Promise<'ok' | 'set' | 'skipped' | 'failed' | 'mismatch'> {
   const token = env.TELEGRAM_BOT_TOKEN?.trim(), secret = env.TELEGRAM_WEBHOOK_SECRET?.trim();
-  if (!token || !secret) return 'skipped';
-  const url = `${SITE_URL}/api/telegram/webhook`;
+  const expected = enabledChannels(env).telegramUsername;
+  if (!token || !secret || !expected) return 'skipped';
+  const url = TELEGRAM_WEBHOOK_URL;
   try {
+    const username = await telegramBotUsername(token, fetcher);
+    if (!username) return 'failed';
+    if (username.toLowerCase() !== expected.toLowerCase()) return 'mismatch';
     const info = await fetcher(`https://api.telegram.org/bot${token}/getWebhookInfo`, { signal: AbortSignal.timeout(8000) });
     const current = info.ok ? ((await info.json()) as { result?: { url?: string } }).result?.url : undefined;
     if (current === url) return 'ok';
@@ -30,6 +47,42 @@ export async function ensureTelegramWebhook(env: NotifierEnv, fetcher: typeof fe
   } catch {
     return 'failed';
   }
+}
+
+export type TelegramStatus = {
+  configured: { token: boolean; webhookSecret: boolean; username: string | null };
+  bot: string | null;
+  matchesUsername: boolean;
+  webhook: { url: string | null; expectedUrl: string; pendingUpdates: number | null; lastErrorAt: string | null; lastError: string | null } | null;
+};
+
+/** Diagnóstico para el panel admin. Nunca devuelve el token ni el secreto del webhook. */
+export async function telegramStatus(env: NotifierEnv, fetcher: typeof fetch = fetch): Promise<TelegramStatus> {
+  const token = env.TELEGRAM_BOT_TOKEN?.trim();
+  const expected = enabledChannels(env).telegramUsername;
+  const status: TelegramStatus = {
+    configured: { token: Boolean(token), webhookSecret: Boolean(env.TELEGRAM_WEBHOOK_SECRET?.trim()), username: expected },
+    bot: null, matchesUsername: false, webhook: null,
+  };
+  if (!token) return status;
+  try {
+    status.bot = await telegramBotUsername(token, fetcher);
+    status.matchesUsername = Boolean(status.bot && expected && status.bot.toLowerCase() === expected.toLowerCase());
+    // Sólo se lee el webhook del bot configurado: si el token es de otro bot, no se toca nada suyo.
+    if (!status.matchesUsername) return status;
+    const info = await fetcher(`https://api.telegram.org/bot${token}/getWebhookInfo`, { signal: AbortSignal.timeout(8000) });
+    if (!info.ok) return status;
+    const result = ((await info.json()) as { result?: { url?: string; pending_update_count?: number; last_error_date?: number; last_error_message?: string } }).result ?? {};
+    status.webhook = {
+      url: result.url || null, expectedUrl: TELEGRAM_WEBHOOK_URL,
+      pendingUpdates: typeof result.pending_update_count === 'number' ? result.pending_update_count : null,
+      lastErrorAt: result.last_error_date ? new Date(result.last_error_date * 1000).toISOString() : null,
+      lastError: result.last_error_message ?? null,
+    };
+  } catch {
+    // Telegram caído: el diagnóstico devuelve lo que llegó a saber.
+  }
+  return status;
 }
 
 export async function runPriceAlerts(env: NotifierEnv, fetcher: typeof fetch = fetch): Promise<{ sent: number; failed: number; skipped?: string; webhook?: string }> {
