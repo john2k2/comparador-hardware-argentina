@@ -7,7 +7,7 @@ import { BUDGET_GUIDES } from '../../src/lib/seo/budget-guides-data';
 // fichas sintéticas. No intenta recorrer cada publicación del catálogo real.
 export const publicRoutes = [...new Set([
   '/', '/search', '/search?q=ryzen', '/comparativa/comparar', '/comparativa', '/guia', '/guia/armar',
-  '/juegos-digitales', '/acerca', '/contacto', '/privacidad', '/terminos', '/auth', '/about',
+  '/juegos-digitales', '/ofertas', '/acerca', '/contacto', '/privacidad', '/terminos', '/auth', '/about',
   ...categories.map(category => buildCategoryLandingPath(category.id)),
   ...COMPARISONS.map(comparison => `/comparativa/${comparison.slug}`),
   ...BUDGET_GUIDES.map(guide => `/guia/${guide.slug}`),

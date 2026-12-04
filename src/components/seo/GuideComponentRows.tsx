@@ -7,10 +7,11 @@ import type { GuideReferenceOffer, ResolvedGuideComponent } from '@/lib/seo/budg
 import { GUIDE_SLOT_KEYS, GUIDE_SLOT_LABELS, type GuideSlotKey } from '@/lib/seo/budget-builder';
 import { OfferReportLink } from '@/components/commercial/OfferReportLink';
 import { withStoreReferral } from '@/lib/commercial';
+import { formatArgentinaDateTime } from '@/lib/argentina-date';
 
 function observationDate(value?: string | null): string {
   if (!value || !Number.isFinite(Date.parse(value))) return 'fecha no disponible';
-  return new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(value)) + ' (Argentina)';
+  return formatArgentinaDateTime(value) + ' (Argentina)';
 }
 
 export function GuideComponentRows({
@@ -18,16 +19,24 @@ export function GuideComponentRows({
   references = {},
   surface = 'budget_guide',
   buyableOnly = false,
+  canonicalProductIds = {},
 }: {
   slots: Record<GuideSlotKey, ResolvedGuideComponent>;
   references?: Partial<Record<GuideSlotKey, GuideReferenceOffer | null>>;
   surface?: 'budget_guide' | 'budget_builder';
   buyableOnly?: boolean;
+  /** Id de la oferta → ficha agrupada a la que redirige; el enlace va directo ahí (sin 308 ni noindex). */
+  canonicalProductIds?: Readonly<Record<string, string>>;
 }) {
   return (
     <div className="space-y-4">
+      {/* Condición común a todas las ofertas: repetida en cada tarjeta ocupaba cuatro líneas por pieza en celular. */}
+      <p className="font-body text-xs leading-relaxed text-muted-foreground">
+        El precio de cada oferta puede depender del medio de pago y no incluye necesariamente el envío. Confirmá el precio final y el stock en la tienda.
+      </p>
       {GUIDE_SLOT_KEYS.filter((key) => !buyableOnly || (slots[key].priceSource === 'catalog' && slots[key].price > 0 && slots[key].offers.length > 0)).map((key) => (
-        <ComponentRow key={key} slotKey={key} label={GUIDE_SLOT_LABELS[key]} item={slots[key]} reference={references[key]} surface={surface} />
+        <ComponentRow key={key} slotKey={key} label={GUIDE_SLOT_LABELS[key]} item={slots[key]} reference={references[key]} surface={surface}
+          canonicalProductIds={canonicalProductIds} />
       ))}
     </div>
   );
@@ -39,12 +48,14 @@ function ComponentRow({
   item,
   reference,
   surface,
+  canonicalProductIds,
 }: {
   label: string;
   slotKey: GuideSlotKey;
   item: ResolvedGuideComponent;
   reference?: GuideReferenceOffer | null;
   surface: 'budget_guide' | 'budget_builder';
+  canonicalProductIds: Readonly<Record<string, string>>;
 }) {
   const extraOffers = item.offers.slice(1, 3);
   const isCatalog = item.priceSource === 'catalog';
@@ -69,7 +80,7 @@ function ComponentRow({
         {isCatalog && item.bestStoreName && (
           <div className="mt-2">
             <p className="text-[12px] uppercase text-accent font-bold break-words">{`Menor precio observado (no garantizado): @${item.bestStoreName}`}</p>
-            <p className="font-body text-xs mt-1">Última observación: {observationDate(item.offers[0]?.lastUpdated)}. El precio puede depender del medio de pago y no incluye necesariamente envío; confirmá precio final y stock en la tienda.</p>
+            <p className="font-body text-xs mt-1">Última observación: {observationDate(item.offers[0]?.lastUpdated)}.</p>
           </div>
         )}
         {extraOffers.length > 0 && (
@@ -99,8 +110,9 @@ function ComponentRow({
         ) : (
           <div className="text-[12px] uppercase text-muted-foreground">Sin oferta observada en las últimas 3 h. No inferimos un precio de compra.</div>
         )}
-        <div className="flex flex-col md:items-end gap-1 mt-1">
-          {(item.productId || reference) && <OfferReportLink context={reportContext} />}
+        {/* En celular las acciones van en fila (antes, tres enlaces de 44 px apilados) y primero las de compra.
+            El margen negativo descuenta el aire que ya traen los enlaces del relleno de la tarjeta. */}
+        <div className="-mb-3 mt-1 flex flex-wrap gap-x-4 md:mb-0 md:flex-col md:items-end md:gap-1">
           {item.bestStoreUrl && (
             <a
               href={item.bestStoreUrl}
@@ -130,7 +142,7 @@ function ComponentRow({
           )}
           {item.productId && (
             <Link
-              href={`/product/${item.productId}`}
+              href={`/product/${canonicalProductIds[item.productId] ?? item.productId}`}
               className="inline-flex min-h-11 items-center text-[12px] text-primary hover:underline"
             >
               Comparar tiendas →
@@ -159,6 +171,7 @@ function ComponentRow({
               Revisar publicación anterior →
             </a>
           )}
+          {(item.productId || reference) && <OfferReportLink context={reportContext} />}
         </div>
       </div>
     </div>

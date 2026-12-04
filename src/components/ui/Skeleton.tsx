@@ -50,7 +50,28 @@ Skeleton.displayName = 'Skeleton';
 
 // Skeleton para ProductGrid: en celular imita la tarjeta horizontal (foto de 80-96 px a la
 // izquierda) para que el alto no salte al llegar los resultados.
-export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
+export function ProductGridSkeleton({ count = 8, layout = 'card' }: { count?: number; layout?: 'card' | 'row' }) {
+  if (layout === 'row') {
+    // Lista de filas en celular, como ProductGrid en modo «row»; desde 640 px, las mismas tarjetas
+    // que el esqueleto normal (pixel-shadow mide 8 px desde 640 px).
+    return (
+      <div className="flex flex-col gap-[3px] max-sm:border-[3px] max-sm:border-border max-sm:bg-border max-sm:shadow-[6px_6px_0px_0px_var(--color-primary)] sm:grid sm:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] sm:gap-5 lg:gap-6">
+        {Array.from({ length: count }).map((_, i) => (
+          <div key={i} className="bg-card p-3 grid grid-cols-[88px_minmax(0,1fr)] gap-3 sm:p-4 sm:flex sm:flex-col sm:border-4 sm:border-border sm:shadow-[8px_8px_0px_0px_rgba(0,0,0,0.8)]">
+            <Skeleton variant="rectangular" className="aspect-square sm:aspect-auto sm:h-40" />
+            <div className="min-w-0 space-y-3">
+              <Skeleton variant="text" width="80%" height={20} />
+              <Skeleton variant="text" width="60%" height={16} />
+              <div className="flex justify-between pt-2">
+                <Skeleton variant="text" width="40%" height={24} />
+                <Skeleton variant="circular" width={32} height={32} />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-4 sm:gap-5 lg:gap-6">
       {Array.from({ length: count }).map((_, i) => (

@@ -1,8 +1,9 @@
 import { expect, test } from './fixtures/deterministic.fixture';
 import { ENEBA_REVIEWED_GAMES, ENEBA_PRICE_MAX_AGE_MS, type EnebaSnapshot } from '../src/lib/eneba/pilot';
+import { reviewClock, reviewClockIso } from '../src/lib/eneba/test-review-clock';
 
 // Datos sintéticos: verifican comportamiento, no disponibilidad comercial.
-const now = new Date('2026-11-29T18:00:00.000Z');
+const now = reviewClock('2026-11-29T18:00:00.000Z');
 const snapshot: EnebaSnapshot = {
   status: 'ready', fetchedAt: now.toISOString(), feedUpdatedAt: now.toISOString(),
   offers: ENEBA_REVIEWED_GAMES.map((game, index) => ({ ...game, price: 1000 + index, currency: 'ARS',
@@ -38,13 +39,19 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 360, height: 800
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Juegos digitales para Argentina');
       await expect(page.getByLabel('Aviso de afiliación')).toContainText('puede recibir una comisión');
       await expect(page.locator('article')).toHaveCount(ENEBA_REVIEWED_GAMES.length);
+      // El feed y la revisión de activación son comunes a la selección: se informan una vez arriba de la lista.
+      const dates = page.getByRole('region', { name: 'Selección de juegos' }).locator('p').first();
+      await expect(dates).toContainText('Precios «desde» según el feed de Eneba, actualizado el');
+      await expect(dates).toContainText('Activación en Argentina revisada el');
+      await expect(dates).toContainText('en todas las fichas');
       for (const game of snapshot.offers) {
         const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: game.name, exact: true }) });
-        await expect(card).toContainText('ARS');
+        await expect(card).toContainText('Desde ARS');
         await expect(card).toContainText(game.platform);
         await expect(card).toContainText(game.edition);
-        await expect(card).toContainText('Feed actualizado:');
-        await expect(card).toContainText('Activación en Argentina revisada');
+        await expect(card).toContainText(game.restrictions);
+        await expect(card).not.toContainText('Feed actualizado:');
+        await expect(card).not.toContainText('Activación en Argentina revisada');
         const link = card.getByRole('link', { name: `Ver ${game.name} en Eneba ↗`, exact: true });
         await expect(link).toHaveAttribute('href', game.url);
         await expect(link).toHaveAttribute('target', '_blank');
@@ -52,6 +59,11 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 360, height: 800
         const box = await link.boundingBox();
         expect(box!.height).toBeGreaterThanOrEqual(44);
         expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+        // En celular la portada va al costado del título; en escritorio, arriba y a todo el ancho.
+        const cover = await card.getByRole('img', { name: `Portada de ${game.name}`, exact: true }).boundingBox();
+        const heading = await card.getByRole('heading', { name: game.name, exact: true }).boundingBox();
+        if (viewport.width < 768) expect(cover!.x + cover!.width).toBeLessThanOrEqual(heading!.x);
+        else expect(cover!.y + cover!.height).toBeLessThanOrEqual(heading!.y);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       expect(reads).toBe(1);
@@ -72,6 +84,20 @@ test('un precio que vence con la pestaña abierta desaparece sin volver a consul
   await expect(page.locator('article')).toHaveCount(0);
   await expect(page.getByText('Precios sin verificar', { exact: true })).toBeVisible();
   expect(reads).toBe(1);
+});
+
+test('una muestra guardada con otra revisión muestra los juegos con la revisión de esta versión', async ({ page }) => {
+  // eneba-review.yml renueva la fecha y la muestra siguiente puede llegar horas después del deploy; una
+  // pestaña abierta antes del deploy recibe, al revés, una muestra con una revisión posterior a la de su JS.
+  await page.clock.setFixedTime(now);
+  const mixed = { ...snapshot, offers: snapshot.offers.map((offer, index) => ({ ...offer,
+    reviewedAt: reviewClockIso(index % 2 ? '2026-11-25T22:30:00.000Z' : '2026-11-29T17:00:00.000Z') })) };
+  await page.route('**/api/juegos-digitales', (route) => route.fulfill({ json: mixed }));
+  await page.goto('/juegos-digitales');
+  await expect(page.locator('article')).toHaveCount(ENEBA_REVIEWED_GAMES.length);
+  const dates = page.getByRole('region', { name: 'Selección de juegos' }).locator('p').first();
+  await expect(dates).toContainText('en todas las fichas');
+  await expect(dates.locator(`time[datetime="${ENEBA_REVIEWED_GAMES[0].reviewedAt}"]`)).toHaveCount(1);
 });
 
 test('mide el bloque sólo cuando entra en pantalla y separa el clic interno de las salidas', async ({ page }) => {
@@ -103,7 +129,7 @@ for (const scenario of ['feed-error', 'old', 'network', 'malformed', 'invalid-of
       if (scenario === 'network') return route.abort();
       if (scenario === 'malformed') return route.fulfill({ body: 'not json', contentType: 'application/json' });
       if (scenario === 'invalid-offer') return route.fulfill({ json: { ...snapshot, offers: [null, { ...snapshot.offers[0], sku: 'incorrect' }] } });
-      const data = scenario === 'old' ? { ...snapshot, offers: snapshot.offers.map((offer) => ({ ...offer, observedAt: '2026-11-21T12:00:00Z' })) }
+      const data = scenario === 'old' ? { ...snapshot, offers: snapshot.offers.map((offer) => ({ ...offer, observedAt: reviewClockIso('2026-11-21T12:00:00Z') })) }
         : { status: scenario === 'empty' ? 'empty' : 'error', offers: [], fetchedAt: null, feedUpdatedAt: null };
       return route.fulfill({ json: data });
     });

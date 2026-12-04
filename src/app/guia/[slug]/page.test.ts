@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   snapshot: vi.fn(),
   refreshPanel: vi.fn<(props: { groups: RefreshTarget[][] }) => null>(() => null),
   rpc: vi.fn(),
+  canonicalIds: vi.fn(async (): Promise<Record<string, string>> => ({})),
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
@@ -20,11 +21,12 @@ vi.mock('@/lib/seo/guide-catalog', () => ({ loadGuideCatalogSnapshot: mocks.snap
 vi.mock('@/components/seo/GuideRefreshPanel', () => ({ GuideRefreshPanel: mocks.refreshPanel }));
 vi.mock('@/lib/server/supabase-server', () => ({ getServerSupabaseServiceClient: () => ({ rpc: mocks.rpc }) }));
 vi.mock('@/lib/catalog/on-demand/dispatch', () => ({ dispatchRequestedRefresh: async () => 'deferred' }));
+vi.mock('@/lib/seo/canonical-product-links', () => ({ resolveCanonicalProductIds: mocks.canonicalIds }));
 
 import BudgetGuidePage from './page';
 import { POST } from '@/lib/catalog/on-demand/route-handler';
 
-afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
+afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); mocks.canonicalIds.mockResolvedValue({}); });
 
 describe('botón de comprobación de la guía', () => {
   it('usa la URL observada en el POST aunque el enlace de compra tenga el slug descriptivo', async () => {
@@ -100,5 +102,50 @@ describe('continuar una guía incompleta', () => {
     const search = new URL(storage.find('a').first().attr('href')!, 'https://example.test');
     expect(search.searchParams.get('q')).toBe('adata 512gb su650ss');
     expect(search.searchParams.get('category')).toBe('almacenamiento');
+  });
+});
+
+describe('ruta de navegación de la guía', () => {
+  it('publica en BreadcrumbList los mismos pasos que muestra el breadcrumb visible', async () => {
+    mocks.snapshot.mockResolvedValue({ products: [], unavailableSlots: [] });
+    const markup = renderToStaticMarkup(await BudgetGuidePage({ params: Promise.resolve({ slug: 'pc-gamer-2-millones' }) }));
+    const $ = cheerio.load(markup);
+    const visible = $('nav[aria-label="Ruta de navegación"]').children('a, span:not(.mx-2)').map((_, node) => $(node).text()).get();
+    const graph = $('script[type="application/ld+json"]').map((_, node) => JSON.parse($(node).text())['@graph'] ?? []).get().flat();
+    const breadcrumb = graph.find((node: { '@type': string }) => node['@type'] === 'BreadcrumbList');
+    expect(visible).toEqual(['Inicio', 'Guías', 'PC Gamer de $2M']);
+    expect(breadcrumb.itemListElement.map((item: { name: string }) => item.name)).toEqual(visible);
+    expect(breadcrumb.itemListElement.at(-1).item).toMatch(/\/guia\/pc-gamer-2-millones$/);
+  });
+});
+
+describe('enlaces de la guía para Google', () => {
+  it('«Comparar tiendas» va a la ficha agrupada canónica y «Buscar este modelo» no se sigue', async () => {
+    const name = 'Procesador AMD Ryzen 5 7600 5.1GHz Turbo AM5 + Wraith Stealth Cooler';
+    const url = 'https://compragamer.com/producto/14309';
+    const sourceIdentity = { title: name, listingRef: 'compragamer:id:14309', storeSku: '100-100001015BOX' };
+    const observedAt = new Date();
+    const product: Product = {
+      id: 'cg-14309', name, category: 'procesadores', brand: 'AMD', model: name, specs: {},
+      lowestPrice: 362_500, highestPrice: 362_500, averagePrice: 362_500, createdAt: observedAt, updatedAt: observedAt,
+      prices: [{ storeId: 'compragamer', storeName: 'CompraGamer', price: 362_500, url, stock: 'in-stock',
+        installment: null, lastUpdated: observedAt, sourceIdentity,
+        identityReview: { version: 1, status: 'consistent', reason: 'exact-attributes', reviewedAt: observedAt.toISOString(),
+          model: null, confidence: null, sourceIdentity, subject: { name: normalizeIdentityText(name), category: 'procesadores', url },
+          proof: proveOfferAttributes(name, 'procesadores', name)! } }],
+    };
+    mocks.snapshot.mockResolvedValue({ products: [product], unavailableSlots: [] });
+    // cg-14309 es una ficha no agrupada (noindex) que redirige con 308 a su agrupado.
+    mocks.canonicalIds.mockResolvedValue({ 'cg-14309': 'agrupado-procesadores-amd-ryzen-5-7600-am5' });
+    const $ = cheerio.load(renderToStaticMarkup(await BudgetGuidePage({ params: Promise.resolve({ slug: 'pc-gamer-3-millones' }) })));
+    expect(mocks.canonicalIds).toHaveBeenCalledWith(expect.arrayContaining(['cg-14309']));
+    const compare = $('a').filter((_, node) => $(node).text().includes('Comparar tiendas'));
+    expect(compare.map((_, node) => $(node).attr('href')).get()).toEqual(['/product/agrupado-procesadores-amd-ryzen-5-7600-am5']);
+    expect($('a[href^="/product/cg-14309"]')).toHaveLength(0);
+    const searches = $('a[href^="/search?"]');
+    expect(searches.length).toBeGreaterThan(0);
+    searches.each((_, node) => { expect($(node).attr('rel')).toBe('nofollow'); });
+    // La alternativa indexable (la categoría) sigue enlazada sin nofollow.
+    expect($('a[href^="/comparar/"]').first().attr('rel')).toBeUndefined();
   });
 });

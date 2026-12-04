@@ -31,6 +31,11 @@ export interface ProductCardProps {
   position?: number;
   /** high: candidata a LCP; eager: visible al cargar; lazy: debajo del pliegue. */
   imageLoading?: 'high' | 'eager' | 'lazy';
+  /**
+   * row: en celular (< 640 px) la tarjeta es una fila de una lista continua, sin borde ni sombra
+   * propios, y «Reportar precio o enlace» queda en la ficha. Desde 640 px es la tarjeta de siempre.
+   */
+  layout?: 'card' | 'row';
 }
 
 const subscribeNever = () => () => {};
@@ -60,7 +65,10 @@ export const ProductCard = React.memo(function ProductCard({
   surface,
   position,
   imageLoading = 'lazy',
+  layout = 'card',
 }: ProductCardProps) {
+  // La fila también sirve para la tarjeta compacta (portada): desde 640 px sigue siendo compacta.
+  const row = layout === 'row';
   const {
     bestPrice,
     comparableStoreCount,
@@ -131,7 +139,10 @@ export const ProductCard = React.memo(function ProductCard({
     <Link
       href={productHref}
       prefetch={false}
-      className="block group flex-1 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
+      // En la fila hay 3 px entre resultados: el contorno de foco va hacia adentro para que la
+      // fila vecina no lo tape.
+      className={cn('block group flex-1 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary',
+        row && 'max-sm:focus-visible:outline-offset-[-4px]')}
       onClick={() => {
         if (!surface || !position) return;
         trackProductSelection({
@@ -148,11 +159,20 @@ export const ProductCard = React.memo(function ProductCard({
       {/* La tarjeta normal es horizontal en celular (< 640 px): vertical medía 560 px y en
           la búsqueda no entraba ni un resultado completo en la primera pantalla (01/12/2026).
           Desde 640 px vuelve a la grilla vertical. Las alturas fijas del título y la etiqueta
-          sólo alinean tarjetas vecinas, así que rigen cuando hay más de una columna. */}
-      <article className={cn('h-full bg-card border-[3px] border-border p-3 sm:p-3.5 pixel-shadow-primary transition-transform motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:translate-x-1',
-        compact
-          ? 'grid grid-cols-[80px_minmax(0,1fr)] sm:grid-cols-[120px_minmax(0,1fr)] gap-3'
-          : 'grid grid-cols-[80px_minmax(0,1fr)] min-[380px]:grid-cols-[96px_minmax(0,1fr)] gap-3 sm:flex sm:flex-col sm:gap-0')}>
+          sólo alinean tarjetas vecinas, así que rigen cuando hay más de una columna.
+          En la fila (layout «row», 03/12/2026) la lista pone los bordes: cada resultado medía
+          273-315 px a 390 de ancho y la búsqueda mostraba uno entero en la primera pantalla.
+          Desde 640 px las clases sm: repiten las de la tarjeta normal. */}
+      <article className={cn('h-full bg-card p-3 sm:p-3.5 transition-transform',
+        row
+          // 88 px: el rótulo «COMPARADO» debajo de la foto no entra en menos con el piso de 14 px.
+          // La flecha es la tercera columna: nada posicionado tapa el contorno de foco.
+          ? cn('grid grid-cols-[88px_minmax(0,1fr)_20px] gap-3 sm:border-[3px] sm:border-border sm:shadow-[6px_6px_0px_0px_var(--color-primary)] sm:motion-safe:group-hover:-translate-y-1 sm:motion-safe:group-hover:translate-x-1',
+            compact ? 'sm:grid-cols-[120px_minmax(0,1fr)]' : 'sm:flex sm:flex-col sm:gap-0')
+          : cn('border-[3px] border-border pixel-shadow-primary motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:translate-x-1',
+            compact
+              ? 'grid grid-cols-[80px_minmax(0,1fr)] sm:grid-cols-[120px_minmax(0,1fr)] gap-3'
+              : 'grid grid-cols-[80px_minmax(0,1fr)] min-[380px]:grid-cols-[96px_minmax(0,1fr)] gap-3 sm:flex sm:flex-col sm:gap-0'))}>
         <div className={cn('relative min-w-0 self-start overflow-hidden', !compact && 'sm:self-stretch sm:mb-3')}>
           {/* w-full: sin ancho explícito, max-h-56 se trasladaba al ancho por la proporción cuadrada. */}
           <div className={cn('relative w-full border-2 border-border bg-background overflow-hidden aspect-square', !compact && 'sm:max-h-56')}>
@@ -166,7 +186,8 @@ export const ProductCard = React.memo(function ProductCard({
             />
             {/* En la tarjeta horizontal la foto mide 80-96 px: el descuento queda en el
                 precio tachado con su porcentaje, sin tapar la foto. */}
-            {hasPriceDrop && <p className={cn('absolute bottom-0 inset-x-0 bg-primary text-primary-foreground px-2 py-1 text-sm font-bold line-clamp-2', !compact && 'hidden sm:block')}
+            {/* La fila (compacta o no) sigue la regla de la tarjeta horizontal en celular. */}
+            {hasPriceDrop && <p className={cn('absolute bottom-0 inset-x-0 bg-primary text-primary-foreground px-2 py-1 text-sm font-bold line-clamp-2', (!compact || row) && 'hidden sm:block')}
               title={`Descuento informado: ${formatPriceARS(priceDropAmount)} (${priceDropPercent}%)`}>
               {`Descuento informado: ${formatPriceARS(priceDropAmount)} (${priceDropPercent}%)`}
             </p>}
@@ -175,7 +196,7 @@ export const ProductCard = React.memo(function ProductCard({
           {/* Sobre la foto en la grilla; debajo de la foto en la tarjeta horizontal. */}
           {freshStoreCount > 1 && (
             <div className={cn('bg-secondary text-secondary-foreground px-2 py-1 text-[12px] uppercase font-bold border-border left-[2px] border-r-2',
-              compact ? 'absolute top-[2px] border-b-2 max-sm:px-1 max-sm:font-mono' : 'max-sm:mt-1.5 max-sm:border-2 max-sm:px-1 max-sm:text-center max-sm:font-mono sm:absolute sm:top-[2px] sm:border-b-2')}>
+              compact && !row ? 'absolute top-[2px] border-b-2 max-sm:px-1 max-sm:font-mono' : 'max-sm:mt-1.5 max-sm:border-2 max-sm:px-1 max-sm:text-center max-sm:font-mono sm:absolute sm:top-[2px] sm:border-b-2')}>
               COMPARADO
             </div>
           )}
@@ -183,7 +204,7 @@ export const ProductCard = React.memo(function ProductCard({
           {/* En la tarjeta horizontal el porcentaje ya aparece junto al precio tachado. */}
           {hasDiscount && (
             <div className={cn('bg-primary text-primary-foreground px-2 py-1 text-[12px] uppercase font-bold border-border right-[2px] border-l-2',
-              compact ? 'absolute top-[2px] border-b-2' : 'max-sm:hidden sm:absolute sm:top-[2px] sm:border-b-2')}>
+              compact && !row ? 'absolute top-[2px] border-b-2' : 'max-sm:hidden sm:absolute sm:top-[2px] sm:border-b-2')}>
               -{discountPercent}%
             </div>
           )}
@@ -202,20 +223,28 @@ export const ProductCard = React.memo(function ProductCard({
           {/* El título identifica la variante (Ti, GB, OC): en la columna angosta del celular
               entra en cuatro líneas en lugar de cortarse en tres. */}
           <h3 className={cn('font-body text-[15px] normal-case tracking-normal leading-snug mb-2 text-foreground font-bold',
-            compact ? 'line-clamp-3 md:h-[4.25rem]' : 'line-clamp-4 sm:line-clamp-3 sm:h-[4.25rem]')}>
+            compact ? cn('line-clamp-3 md:h-[4.25rem]', row && 'max-sm:mb-1 max-sm:text-sm max-sm:line-clamp-4')
+              : row ? 'max-sm:mb-1 max-sm:text-sm line-clamp-4 sm:line-clamp-3 sm:h-[4.25rem]'
+                : 'line-clamp-4 sm:line-clamp-3 sm:h-[4.25rem]')}>
             {displayName}
           </h3>
 
-          <div className="mt-auto pt-2 sm:pt-3 border-t-2 border-muted">
+          <div className={cn('mt-auto sm:pt-3', row ? 'pt-1 sm:border-t-2 sm:border-muted' : 'pt-2 border-t-2 border-muted')}>
             {bestPrice ? (
               <>
-                <p className={cn('text-[12px] uppercase leading-snug text-foreground/80 mb-1', compact ? 'md:min-h-[2lh]' : 'sm:min-h-[2lh]')}>{hasFreshPrice ? 'MEJOR PRECIO REGISTRADO' : 'ÚLTIMO PRECIO RELEVADO · PENDIENTE DE ACTUALIZAR'}</p>
+                {/* En la fila el rótulo del precio vigente queda para lectores de pantalla; el de
+                    una referencia vieja se sigue viendo porque cambia lo que significa el número. */}
+                <p className={cn('text-[12px] uppercase leading-snug text-foreground/80 mb-1', compact ? 'md:min-h-[2lh]' : 'sm:min-h-[2lh]',
+                  row && hasFreshPrice && 'max-sm:sr-only')}>{hasFreshPrice ? 'MEJOR PRECIO REGISTRADO' : 'ÚLTIMO PRECIO RELEVADO · PENDIENTE DE ACTUALIZAR'}</p>
                 <PriceDisplay
                   price={lowestComparablePrice}
                   originalPrice={hasDiscount ? bestPrice.originalPrice : undefined}
                   size="md"
                   isReference={!hasFreshPrice}
-                  className="tabular-nums [&>div:last-child_span]:text-2xl [&>div:last-child_span]:leading-tight"
+                  // Desde 640 px, las mismas clases que la tarjeta normal; la fila sólo achica el
+                  // precio en celular (con text-xl de base y sm:text-2xl la tarjeta medía 2 px más).
+                  className={cn('tabular-nums [&>div:last-child_span]:text-2xl [&>div:last-child_span]:leading-tight',
+                    row && 'max-sm:[&>div:last-child_span]:text-xl')}
                 />
                 <p className="mt-1 flex min-w-0 items-baseline gap-1 text-[12px] uppercase text-foreground/75" title={freshness}>
                   {showStore && <>
@@ -233,13 +262,17 @@ export const ProductCard = React.memo(function ProductCard({
             )}
           </div>
 
-          <span className="mt-2 self-start max-w-full font-mono text-[12px] uppercase text-secondary font-bold tracking-normal border border-transparent px-1 py-0.5 transition-colors group-hover:border-secondary">
+          {/* En la fila toda la tarjeta es el enlace y la flecha de la derecha lo indica. */}
+          <span className={cn('mt-2 self-start max-w-full font-mono text-[12px] uppercase text-secondary font-bold tracking-normal border border-transparent px-1 py-0.5 transition-colors group-hover:border-secondary',
+            row && 'max-sm:hidden')}>
             {hasFreshPrice ? 'COMPARAR TIENDAS >' : 'VER FICHA Y REFERENCIAS >'}
           </span>
         </div>
+        {row && <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}
+          className="size-5 self-center text-foreground sm:hidden"><path d="m9 6 6 6-6 6" /></svg>}
       </article>
     </Link>
-    <OfferReportLink className="self-end text-[11px] text-foreground/75 decoration-dotted" context={{ productId: product.id, productName: displayName,
+    <OfferReportLink className={cn('self-end text-[11px] text-foreground/75 decoration-dotted', row && 'max-sm:hidden')} context={{ productId: product.id, productName: displayName,
       storeId: bestPrice?.storeId, storeName: bestPrice?.storeName, offerUrl: bestPrice?.url }} />
     </div>
   );

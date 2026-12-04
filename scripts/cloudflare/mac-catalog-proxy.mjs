@@ -156,6 +156,89 @@ async function cachedDocument(cached, method, render) {
 }
 const defaultDocumentCache = () => globalThis.caches?.default;
 
+// Sitemaps (03/12/2026). Google pide cada página del sitemap pocas veces y un 503 le cuesta
+// rastreo: el 02/12 `/product-sitemap/0.xml` respondió 503 en frío y Search Console marcó el
+// host con problemas. Se guarda la última copia buena con una clave sin la versión del Worker:
+// las URLs no dependen del build y la copia tiene que sobrevivir a un despliegue. Fresca 10 min
+// sin consultar el VPS; después se pide al VPS y, si falla o no responde, se sirve la copia hasta
+// 7 días. Es XML sin scripts: el CSP con el nonce del render se cambia por uno que no permite
+// ninguno, así no se repite ningún nonce. La Cache API es de cada centro de datos y puede
+// descartar copias poco pedidas: no reemplaza una lectura rápida en el VPS.
+export const SITEMAP_FRESH_MS = 600_000, SITEMAP_STALE_IF_ERROR_MS = 7 * 24 * 3_600_000;
+// Las páginas de fichas pasan por el filtro de indexables del VPS (`X-Comparador-Sitemap-Filter`).
+// Si no terminó (`skipped`: sin filtrar; `partial`: a medias) la página es válida pero peor: no
+// reemplaza una copia filtrada de menos de 7 días, y la propia copia a medias vale sólo 1 minuto
+// para que el próximo pedido vuelva a intentar. El 03/12/2026 `product-sitemap/1.xml` quedó
+// `skipped` con 1.000 URLs en el borde porque el primer pedido tras el despliegue llegó en frío.
+export const SITEMAP_DEGRADED_FRESH_MS = 60_000;
+const degradedSitemap = headers => /^\s*(?:skipped|partial)\b/i.test(headers.get('x-comparador-sitemap-filter') ?? '');
+const SITEMAP_CACHE_PREFIX = '/__catalog-sitemap-cache/', SITEMAP_MAX_CHARS = 10_000_000;
+const SITEMAP_CSP = "default-src 'none'; frame-ancestors 'none'";
+const sitemapDocument = /^\s*(?:<\?xml[^>]*\?>\s*)?<(?:urlset|sitemapindex)[\s>]/;
+const sitemapDroppedHeaders = ['content-length', 'content-encoding', 'etag', 'last-modified', 'age', 'set-cookie', 'vary',
+  'location', 'cache-control', 'cdn-cache-control', 'cloudflare-cdn-cache-control', 'x-content-security-policy-nonce',
+  'x-comparador-cached-at', 'x-comparador-render', originHeader, pilotHeader];
+
+export function sitemapCacheEligible(request, url) {
+  return ['GET', 'HEAD'].includes(request.method) && url.search === ''
+    && (url.pathname === '/sitemap-index.xml' || /^\/product-sitemap\/\d+(?:\.xml)?$/.test(url.pathname));
+}
+function validSitemap(headers, body) {
+  return Boolean(headers.get('content-type')?.includes('xml')) && body.length <= SITEMAP_MAX_CHARS
+    && sitemapDocument.test(body) && body.includes('<loc>');
+}
+function sitemapHeaders(source, render) {
+  const headers = new Headers(source);
+  for (const name of sitemapDroppedHeaders) headers.delete(name);
+  headers.set('content-type', 'application/xml; charset=utf-8');
+  headers.set('content-security-policy', SITEMAP_CSP);
+  // La copia vencida o sin filtrar se ofrece por poco tiempo: el próximo pedido vuelve a intentar con el VPS.
+  const short = render === 'sitemap-stale' || degradedSitemap(headers);
+  headers.set('cache-control', short ? `public, max-age=${SITEMAP_DEGRADED_FRESH_MS / 1000}` : `public, max-age=${SITEMAP_FRESH_MS / 1000}`);
+  headers.set('x-comparador-render', render);
+  return headers;
+}
+async function serveSitemap({ request, url, target, env, context, cache, fetcher, clock, signal }) {
+  const key = cache && new Request(url.origin + SITEMAP_CACHE_PREFIX + url.pathname.slice(1));
+  let copy = null;
+  if (cache) {
+    try {
+      const cached = await cache.match(key);
+      if (cached) copy = { cachedAt: Number(cached.headers.get('x-comparador-cached-at')), headers: cached.headers,
+        body: await cached.text(), degraded: degradedSitemap(cached.headers) };
+    } catch { copy = null; }
+  }
+  const age = copy ? clock() - copy.cachedAt : NaN;
+  const respond = (headers, body, render) => new Response(request.method === 'HEAD' ? null : body, { status: 200, headers: sitemapHeaders(headers, render) });
+  if (copy && age >= 0 && age < (copy.degraded ? SITEMAP_DEGRADED_FRESH_MS : SITEMAP_FRESH_MS)) return respond(copy.headers, copy.body, 'sitemap-cache');
+  const fallback = () => copy && age >= 0 && age < SITEMAP_STALE_IF_ERROR_MS
+    ? respond(copy.headers, copy.body, 'sitemap-stale') : failure(503, 'catalog_temporarily_unavailable');
+  let upstream, body;
+  try {
+    // Siempre GET: un HEAD sin copia también deja guardada la respuesta para el próximo pedido.
+    upstream = await fetcher(new Request(target, { method: 'GET', headers: macHeaders(request, env.MAC_ORIGIN_TOKEN),
+      redirect: 'manual', signal }), { redirect: 'manual', signal });
+    if (upstream.status >= 500) { void upstream.body?.cancel().catch(() => {}); return fallback(); }
+    // 404 (página que dejó de existir), redirecciones y 4xx siguen el camino de siempre.
+    if (upstream.status !== 200) return wrapResponse(upstream, 'catalog', request.method);
+    body = await upstream.text();
+  } catch { return fallback(); }
+  if (!validSitemap(upstream.headers, body)) {
+    if (copy && age >= 0 && age < SITEMAP_STALE_IF_ERROR_MS) return fallback();
+    return wrapResponse(new Response(body, { status: upstream.status, statusText: upstream.statusText, headers: upstream.headers }), 'catalog', request.method);
+  }
+  // Una página sin filtrar no pisa la última copia filtrada: se sirve esa y se reintenta en el próximo pedido.
+  if (degradedSitemap(upstream.headers) && copy && !copy.degraded && age >= 0 && age < SITEMAP_STALE_IF_ERROR_MS) return fallback();
+  if (cache) {
+    const headers = sitemapHeaders(upstream.headers, 'sitemap-origin');
+    headers.delete('x-comparador-render'); headers.set('x-comparador-cached-at', String(clock()));
+    headers.set('cache-control', `public, max-age=${SITEMAP_STALE_IF_ERROR_MS / 1000}`);
+    const stored = cache.put(key, new Response(body, { status: 200, headers })).catch(() => {});
+    if (context) context.waitUntil(stored); else await stored;
+  }
+  return respond(upstream.headers, body, 'sitemap-origin');
+}
+
 export function createMacCatalogProxy({ fetch: fetcher = globalThis.fetch, clock = Date.now,
   timeoutMs = 15000, signalFactory = AbortSignal.timeout, cacheFactory = defaultDocumentCache } = {}) {
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 15000) throw Error('MAC_PROXY_TIMEOUT_CONFIGURATION');
@@ -189,6 +272,10 @@ export function createMacCatalogProxy({ fetch: fetcher = globalThis.fetch, clock
         return wrapResponse(fallback, kind, request.method);
       }
       const target = MAC_ORIGIN + url.pathname + url.search;
+      if (sitemapCacheEligible(request, url)) {
+        let cache; try { cache = cacheFactory(); } catch { cache = undefined; }
+        return await serveSitemap({ request, url, target, env, context, cache, fetcher, clock, signal });
+      }
       // La versión del Worker cambia en cada despliegue del catálogo: nunca mezcla HTML de builds distintos.
       const version = env.CF_VERSION_METADATA?.id;
       const cache = typeof version === 'string' && version && documentCacheEligible(request, url) ? cacheFactory() : undefined;

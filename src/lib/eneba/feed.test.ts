@@ -8,9 +8,10 @@ import {
   readEnebaSnapshot,
 } from './pilot';
 import { parseEnebaFeed, validateEnebaProductUrl } from './feed';
+import { reviewClockIso } from './test-review-clock';
 
-const NOW = '2026-11-29T18:00:00.000Z';
-const OBSERVED_AT = '2026-11-29T17:30:00.000Z';
+const NOW = reviewClockIso('2026-11-29T18:00:00.000Z');
+const OBSERVED_AT = reviewClockIso('2026-11-29T17:30:00.000Z');
 const NOW_MS = Date.parse(NOW);
 
 type SyntheticItem = {
@@ -96,7 +97,7 @@ describe('Eneba XML v3 feed', () => {
       expect(offer.url).toContain(`af_id=${ENEBA_AFFILIATE_ID}`);
       expect(new URL(offer.url).searchParams.getAll('af_id')).toEqual([ENEBA_AFFILIATE_ID]);
       expect(offer.observedAt).toBe(OBSERVED_AT);
-      expect(offer.reviewedAt).toBe('2026-11-28T22:30:00.000Z');
+      expect(offer.reviewedAt).toBe(ENEBA_REVIEWED_GAMES.find(({ id }) => id === offer.id)!.reviewedAt);
     }
   });
 
@@ -170,13 +171,23 @@ describe('Eneba XML v3 feed', () => {
   });
 
   it.each([
-    ['precio con seis horas exactas', '2026-11-29T12:00:00.000Z', NOW],
-    ['precio futuro', '2026-11-29T18:00:01.000Z', NOW],
-    ['revisión con más de siete días', NOW, '2026-11-30T18:00:00.001Z'],
+    ['precio con seis horas exactas', reviewClockIso('2026-11-29T12:00:00.000Z'), NOW],
+    ['precio futuro', reviewClockIso('2026-11-29T18:00:01.000Z'), NOW],
+    // Precio de 30 minutos: estas ofertas quedan afuera sólo por la edad de su revisión.
+    ['revisión con siete días exactos', reviewClockIso('2026-12-05T22:00:00.000Z'), reviewClockIso('2026-12-05T22:30:00.000Z')],
+    ['revisión con más de siete días', reviewClockIso('2026-12-05T22:00:00.000Z'), reviewClockIso('2026-12-05T22:30:00.001Z')],
+    ['revisión futura', reviewClockIso('2026-11-28T22:00:00.000Z'), reviewClockIso('2026-11-28T22:29:59.999Z')],
   ])('excluye una oferta por %s', (_reason, observedAt, now) => {
     const [game] = ENEBA_REVIEWED_GAMES;
 
     expect(parseEnebaFeed(feedXml([itemXml({ id: game.id })]), observedAt, Date.parse(now))).toEqual([]);
+  });
+
+  it('conserva la oferta hasta un instante antes de que la revisión cumpla siete días', () => {
+    const [game] = ENEBA_REVIEWED_GAMES;
+
+    expect(parseEnebaFeed(feedXml([itemXml({ id: game.id })]), reviewClockIso('2026-12-05T22:00:00.000Z'),
+      Date.parse(reviewClockIso('2026-12-05T22:29:59.999Z')))).toHaveLength(1);
   });
 });
 
@@ -190,7 +201,42 @@ describe('contrato del snapshot público', () => {
     const read = readEnebaSnapshot({ ...snapshot, offers: [null, { ...offer, sku: 'WRONG' },
       { ...offer, url: 'https://invalid.example' }, offer] }, NOW_MS);
     expect(read?.offers).toEqual([offer]);
-    expect(readEnebaSnapshot({ ...snapshot, offers: [{ ...offer, reviewedAt: NOW }] }, NOW_MS)?.offers).toEqual([]);
+    const withoutReview: Record<string, unknown> = { ...offer };
+    delete withoutReview.reviewedAt;
+    for (const altered of [{ ...offer, reviewedAt: 'sin fecha' }, { ...offer, reviewedAt: Date.parse(game.reviewedAt) }, withoutReview]) {
+      expect(readEnebaSnapshot({ ...snapshot, offers: [altered] }, NOW_MS)?.offers).toEqual([]);
+    }
+  });
+
+  it('descarta una oferta fuera de la selección o con otro título o región aunque su destino sea válido', () => {
+    const outsiderId = 'steam-juego-fuera-de-la-seleccion-steam-key-global';
+    const outsider = { ...offer, id: outsiderId,
+      url: `https://www.eneba.com/latam/${outsiderId}?af_id=${ENEBA_AFFILIATE_ID}&currency=ARS` };
+    for (const altered of [outsider, { ...offer, feedTitle: `${game.feedTitle} Deluxe` }, { ...offer, region: 'europe' }]) {
+      expect(readEnebaSnapshot({ ...snapshot, offers: [altered] }, NOW_MS)?.offers).toEqual([]);
+    }
+  });
+
+  // eneba-review.yml renueva la revisión cada 3 días y la muestra se renueva horas después del deploy:
+  // entre ambos, o en una pestaña con el JS anterior, las fechas no coinciden. La de la muestra no cuenta.
+  it.each([
+    ['una revisión vencida hace un día', reviewClockIso('2026-11-21T17:00:00.000Z')],
+    ['la revisión anterior', reviewClockIso('2026-11-25T22:30:00.000Z')],
+    ['una revisión posterior a la del código', reviewClockIso('2026-11-29T17:00:00.000Z')],
+  ])('acepta una muestra guardada con %s y muestra la revisión del código desplegado', (_case, reviewedAt) => {
+    const read = readEnebaSnapshot({ ...snapshot, offers: [{ ...offer, reviewedAt }] }, NOW_MS);
+    expect(read?.status).toBe('ready');
+    expect(read?.offers).toEqual([offer]);
+    expect(read?.offers[0].reviewedAt).toBe(game.reviewedAt);
+  });
+
+  it('una muestra con revisión posterior no extiende los siete días de la revisión del código', () => {
+    const observedAt = reviewClockIso('2026-12-05T22:00:00.000Z');
+    const later = { ...snapshot, fetchedAt: observedAt, feedUpdatedAt: observedAt,
+      offers: [{ ...offer, observedAt, reviewedAt: reviewClockIso('2026-12-05T20:00:00.000Z') }] };
+    expect(readEnebaSnapshot(later, Date.parse(reviewClockIso('2026-12-05T22:30:00.000Z')))).toMatchObject({ status: 'empty', offers: [] });
+    expect(readEnebaSnapshot(later, Date.parse(reviewClockIso('2026-12-05T22:29:59.999Z')))?.offers)
+      .toEqual([{ ...offer, observedAt }]);
   });
 
   it('no conserva precios en una respuesta de error ni renueva la fecha al leer', () => {

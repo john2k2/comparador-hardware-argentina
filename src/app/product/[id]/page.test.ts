@@ -37,6 +37,11 @@ vi.mock('@/lib/persistence/product-price-history', () => ({
   readProductPriceHistory: vi.fn(async () => null),
 }));
 
+vi.mock('@/components/product/PriceAlertForm', () => ({
+  PriceAlertForm: () => null,
+}));
+
+import { renderToStaticMarkup } from 'react-dom/server';
 import ProductDetailPage from './page';
 
 describe('product canonical redirects', () => {
@@ -118,5 +123,28 @@ describe('product canonical redirects', () => {
       params: Promise.resolve({ id: 'unknown-fixture' }),
     })).rejects.toThrow('NOT_FOUND');
     expect(readProductByIdFromDatabaseMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('enlaces relacionados de la ficha', () => {
+  it('enlaza la categoría y la comparativa del modelo desde la ficha', async () => {
+    readProductByIdFromDatabaseMock.mockResolvedValue({
+      id: 'agrupado-tarjetas-graficas-sapphire-rx-7600-pulse-8gb',
+      name: 'VIDEO RADEON RX 7600 8GB SAPPHIRE PULSE OC',
+      category: 'tarjetas-graficas',
+      brand: 'Sapphire',
+      model: 'RX 7600 Pulse',
+      canonicalProductKey: null,
+      specs: {},
+      prices: [],
+    });
+    const markup = renderToStaticMarkup(await ProductDetailPage({
+      params: Promise.resolve({ id: 'agrupado-tarjetas-graficas-sapphire-rx-7600-pulse-8gb' }),
+    }));
+    const nav = markup.slice(markup.indexOf('aria-labelledby="product-related-title"'));
+    expect(nav).toContain('Seguí comparando');
+    expect(nav).toContain('href="/comparar/placas-de-video"');
+    expect(nav).toContain('href="/comparativa/rtx-4060-vs-rx-7600"');
+    expect(nav).toContain('href="/guia/armar"');
   });
 });

@@ -12,6 +12,7 @@ import { needsIdentityReview } from '@/lib/quality/offer-identity';
 import { buildOfferPresentation } from '@/lib/product/offer-presentation';
 import { listingReference } from '@/lib/scrapers/listing-reference';
 import { isCatalogOfferFresh } from '@/lib/price-freshness';
+import { formatArgentinaDateTime } from '@/lib/argentina-date';
 import { OfferReportLink } from '@/components/commercial/OfferReportLink';
 
 type StoresListProps = {
@@ -84,7 +85,7 @@ export function StoresList({ product, merchantPrices, now }: StoresListProps) {
                   <p>
                     {/* nowrap: la fecha y la hora no se cortan en «a. / m.»; el espacio siguiente deja
                         cortar antes de « · hace X», que también va entero. */}
-                    Precio relevado: <time dateTime={observedAt.toISOString()} className="whitespace-nowrap">{observedAt.toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', dateStyle: 'short', timeStyle: 'short' })}</time>{' '}
+                    Precio relevado: <time dateTime={observedAt.toISOString()} className="whitespace-nowrap">{formatArgentinaDateTime(observedAt)}</time>{' '}
                     <ObservedAgo observedAt={observedAt} />
                   </p>
                 )}

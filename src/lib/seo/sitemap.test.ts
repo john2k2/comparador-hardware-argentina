@@ -12,7 +12,16 @@ vi.mock('@/lib/server/supabase-server', () => ({
   getServerSupabaseReadClient: getServerSupabaseReadClientMock,
 }));
 
-import { countIndexedProducts, readIndexedProductCount, readProductSitemapPage } from './sitemap';
+import {
+  countIndexedProducts,
+  PRODUCT_COUNT_MAX_ATTEMPTS,
+  readIndexedProductCount,
+  readProductSitemapPage,
+  SITEMAP_READ_TIMEOUT_MS,
+} from './sitemap';
+
+// Plazo del Worker del catálogo hacia el VPS (scripts/cloudflare/mac-catalog-proxy.mjs).
+const CATALOG_WORKER_TIMEOUT_MS = 15_000;
 
 describe('product sitemap reads', () => {
   beforeEach(() => {
@@ -20,6 +29,12 @@ describe('product sitemap reads', () => {
     sqlEnabled.mockReturnValue(false);
     getServerSupabaseReadClientMock.mockReturnValue({ rpc: rpcMock });
     rpcMock.mockImplementation(() => ({ abortSignal: abortSignalMock }));
+  });
+
+  it('waits for a slow cold read but answers before the catalog Worker gives up', async () => {
+    // Con 2,5 s el primer pedido en frío (2,9 s el 02/12/2026) terminaba en 503.
+    expect(SITEMAP_READ_TIMEOUT_MS).toBeGreaterThanOrEqual(5_000);
+    expect(SITEMAP_READ_TIMEOUT_MS * PRODUCT_COUNT_MAX_ATTEMPTS).toBeLessThan(CATALOG_WORKER_TIMEOUT_MS - 1_000);
   });
 
   it('asks PostgreSQL for the count without loading catalog rows', async () => {

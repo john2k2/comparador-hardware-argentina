@@ -14,6 +14,9 @@ export default function robots(): MetadataRoute.Robots {
           '/api/',
           '/auth',
           '/auth/',
+          // Reportes de oferta: una URL de contacto por oferta (con canonical a /contacto). En robots.txt
+          // `?` es literal: bloquea /contacto con cualquier query y deja rastrear /contacto.
+          '/contacto?',
         ],
       },
     ],

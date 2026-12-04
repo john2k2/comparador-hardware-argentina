@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { loadGuideCatalogSnapshot } from '@/lib/seo/guide-catalog';
+import { resolveCanonicalProductIds } from '@/lib/seo/canonical-product-links';
 import { formatPriceARS } from '@/lib/price-utils';
 import { GUIDE_SLOT_KEYS, GUIDE_SLOT_LABELS, publishedGuideBudgetLimit, resolveLiveGuideSlots } from '@/lib/seo/budget-builder';
 import { getBudgetGuideBySlug } from '@/lib/seo/budget-guides-data';
@@ -24,6 +25,8 @@ import { getEditorialMethodology } from '@/lib/seo/editorial-methodology';
 import { EditorialMethodology } from '@/components/seo/EditorialMethodology';
 import { EditorialAdPreview } from '@/components/adsense/EditorialAdPreview';
 import { buildCategoryLandingPath } from '@/lib/seo/category-landing-routes';
+import { buildBreadcrumbListNode, buildGuideBreadcrumbs } from '@/lib/seo/page-breadcrumbs';
+import { Fragment } from 'react';
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -53,6 +56,8 @@ export default async function BudgetGuidePage({ params }: Props) {
   const hasReadErrors = unavailableSlots.length > 0;
   const nonce = (await headers()).get('x-content-security-policy-nonce') ?? undefined;
   const resolved = resolveLiveGuideSlots(guide, catalogProducts);
+  // «Comparar tiendas» va a la ficha agrupada a la que redirigiría la oferta elegida.
+  const canonicalProductIds = await resolveCanonicalProductIds(GUIDE_SLOT_KEYS.map((key) => resolved[key].productId));
   const refreshGroups = GUIDE_SLOT_KEYS.flatMap((key): RefreshTarget[][] => {
     const current = resolved[key];
     const offer = current.offers[0];
@@ -70,16 +75,20 @@ export default async function BudgetGuidePage({ params }: Props) {
   });
   const methodology = getEditorialMethodology(slug);
   const editorialDate = methodology?.updatedAt ?? EDITORIAL_UPDATED_AT;
+  const breadcrumbs = buildGuideBreadcrumbs(guide);
 
   return (
     <div className="container mx-auto px-4 py-8">
-      {/* Breadcrumb */}
-      <nav className="text-[12px] md:text-[12px] text-muted-foreground mb-6 font-mono flex flex-wrap gap-x-1 break-words">
-        <Link href="/" className="inline-flex min-h-11 items-center hover:text-primary transition-colors">Inicio</Link>
-        <span className="mx-2">/</span>
-        <Link href="/guia" className="inline-flex min-h-11 items-center hover:text-primary transition-colors">Guías</Link>
-        <span className="mx-2">/</span>
-        <span className="text-foreground">PC Gamer de ${(guide.budget / 1000000).toFixed(0)}M</span>
+      {/* Breadcrumb: los enlaces miden 44 px; sin centrar, las barras y la página actual quedaban arriba. */}
+      <nav aria-label="Ruta de navegación" className="text-[12px] md:text-[12px] text-muted-foreground mb-6 font-mono flex flex-wrap items-center gap-x-1 break-words">
+        {breadcrumbs.map((crumb, index) => index < breadcrumbs.length - 1 ? (
+          <Fragment key={crumb.path}>
+            <Link href={crumb.path} className="inline-flex min-h-11 items-center hover:text-primary transition-colors">{crumb.name}</Link>
+            <span className="mx-2">/</span>
+          </Fragment>
+        ) : (
+          <span key={crumb.path} className="text-foreground">{crumb.name}</span>
+        ))}
       </nav>
 
       {/* Header */}
@@ -147,9 +156,12 @@ export default async function BudgetGuidePage({ params }: Props) {
           <h2 id="guide-missing-title" className="font-mono! text-base font-bold text-primary">
             Qué falta para completar esta PC
           </h2>
+          {/* La condición común va una sola vez: repetida en cada pieza sumaba unos 60 px por pieza en celular. */}
           <p className="mt-3 max-w-prose font-body text-sm leading-relaxed">
-            {missingSlots.length === 1 ? 'Esta pieza todavía no tiene una oferta válida para la guía.' : 'Estas piezas todavía no tienen una oferta válida para la guía.'}
-            {' '}Podés buscar el modelo elegido o explorar otras opciones. Si cambiás una pieza, revisá la compatibilidad y el total del armado.
+            {missingSlots.length === 1
+              ? 'Esta pieza todavía no tiene una oferta observada en las últimas 3 horas que cumpla los controles de la guía.'
+              : 'Estas piezas todavía no tienen una oferta observada en las últimas 3 horas que cumpla los controles de la guía.'}
+            {' '}Esto no confirma agotamiento. Podés buscar el modelo elegido o explorar otras opciones. Si cambiás una pieza, revisá la compatibilidad y el total del armado.
           </p>
           <ul className="mt-2 divide-y-2 divide-border">
             {missingSlots.map((key) => {
@@ -159,16 +171,18 @@ export default async function BudgetGuidePage({ params }: Props) {
                   <div className="min-w-0">
                     <h3 className="font-body text-sm font-bold">{GUIDE_SLOT_LABELS[key]}</h3>
                     <p className="mt-1 break-words font-body text-sm">{spec.name}</p>
-                    <p className="mt-1 font-body text-sm text-muted-foreground">
-                      {unavailableSlots.includes(key)
-                        ? 'No pudimos consultar esta pieza. Volvé a consultar la guía o buscá el modelo.'
-                        : 'Sin oferta observada que cumpla los controles de la guía en las últimas 3 horas. Esto no confirma agotamiento.'}
-                    </p>
+                    {unavailableSlots.includes(key) && (
+                      <p className="mt-1 font-body text-sm text-muted-foreground">
+                        No pudimos consultar esta pieza. Volvé a consultar la guía o buscá el modelo.
+                      </p>
+                    )}
                   </div>
                   <div className="flex min-w-0 flex-wrap gap-3 md:flex-col md:items-start">
                     <Link
                       href={{ pathname: '/search', query: { q: spec.exactPartNumber || spec.searchTerms[0] || spec.name, category: spec.category } }}
                       prefetch={false}
+                      // La búsqueda es noindex: para Google ya está «Ver alternativas», la categoría indexable.
+                      rel="nofollow"
                       aria-label={`Buscar este modelo: ${spec.name}`}
                       className="inline-flex min-h-11 items-center border-2 border-secondary px-3 py-2 font-body text-sm font-bold text-secondary hover:bg-secondary hover:text-secondary-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
                     >
@@ -197,7 +211,7 @@ export default async function BudgetGuidePage({ params }: Props) {
         </h2>
         
         {resolved.fitsBudget && resolved.inStockSlots > 0 ? (
-          <GuideComponentRows slots={resolved} buyableOnly />
+          <GuideComponentRows slots={resolved} buyableOnly canonicalProductIds={canonicalProductIds} />
         ) : (
           <p className="font-body text-sm leading-relaxed">
             Este presupuesto está en preparación. Mientras buscamos una selección disponible dentro del máximo, podés{' '}
@@ -266,16 +280,19 @@ export default async function BudgetGuidePage({ params }: Props) {
           <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
             [ PREGUNTAS FRECUENTES ]
           </h2>
-          <div className="space-y-4">
+          {/* Desplegables: se leen todas las preguntas de un vistazo. Las respuestas siguen en el HTML y en el JSON-LD. */}
+          <div className="divide-y-2 divide-border border-y-2 border-border">
             {faqs.map((faq) => (
-              <div key={faq.question}>
-                <h3 className="text-[12px] md:text-[12px] font-bold normal-case tracking-normal text-foreground font-mono">
-                  {faq.question}
-                </h3>
-                <p className="mt-1 text-[12px] md:text-[12px] leading-relaxed normal-case tracking-normal text-foreground/85 font-mono">
+              <details key={faq.question}>
+                <summary className="min-h-11 cursor-pointer py-3 font-mono text-sm leading-5 text-secondary marker:text-secondary">
+                  <h3 className="inline text-[12px] font-bold normal-case tracking-normal text-foreground font-mono">
+                    {faq.question}
+                  </h3>
+                </summary>
+                <p className="pb-4 text-[12px] leading-relaxed normal-case tracking-normal text-foreground/85 font-mono">
                   {faq.answer}
                 </p>
-              </div>
+              </details>
             ))}
           </div>
         </section>
@@ -301,6 +318,7 @@ export default async function BudgetGuidePage({ params }: Props) {
                 publisher: { '@id': `${SITE_URL}#organization` },
                 image: DEFAULT_OG_IMAGE,
               },
+              buildBreadcrumbListNode(breadcrumbs),
               {
                 '@type': 'FAQPage',
                 mainEntity: faqs.map(faq => ({

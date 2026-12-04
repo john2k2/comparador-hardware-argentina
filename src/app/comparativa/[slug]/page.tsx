@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { readProductsFromDatabase } from '@/lib/persistence/product-read';
+import { resolveCanonicalProductIds } from '@/lib/seo/canonical-product-links';
 import { formatPriceARS } from '@/lib/price-utils';
 import { resolveComparisonPricing } from '@/lib/seo/comparison-pricing';
 import { resolveComparisonPageMetadata } from '@/lib/seo/landing-metadata';
@@ -17,9 +18,10 @@ import { ComparisonBenchSources } from '@/components/seo/ComparisonBenchSources'
 import { BuilderCta } from '@/components/seo/BuilderCta';
 import { EditorialUpdatedStamp } from '@/components/seo/EditorialUpdatedStamp';
 import Link from 'next/link';
-import type { HardwareCategory, Product } from '@/lib/types';
-import { getCategoryLabel } from '@/lib/search/search-seo';
+import type { Product } from '@/lib/types';
 import { buildCategoryLandingPath } from '@/lib/seo/category-landing-routes';
+import { buildBreadcrumbListNode, buildComparisonBreadcrumbs } from '@/lib/seo/page-breadcrumbs';
+import { Fragment } from 'react';
 import { DEFAULT_OG_IMAGE } from '@/lib/seo/metadata';
 import { getEditorialMethodology } from '@/lib/seo/editorial-methodology';
 import { EditorialMethodology } from '@/components/seo/EditorialMethodology';
@@ -64,6 +66,8 @@ export default async function ComparisonPage({ params }: Props) {
   const nonce = (await headers()).get('x-content-security-policy-nonce') ?? undefined;
 
   const { product1, product2 } = findProductInComparison(comparison, allProducts);
+  // «VER DETALLES» va a la ficha agrupada a la que redirigiría el producto encontrado (sin 308 ni noindex).
+  const canonicalProductIds = await resolveCanonicalProductIds([product1?.id, product2?.id]);
   const pricing = resolveComparisonPricing({
     product1Name: comparison.product1.name,
     product2Name: comparison.product2.name,
@@ -78,23 +82,20 @@ export default async function ComparisonPage({ params }: Props) {
   const p2BestPrice = pricing.side2.bestPrice ?? 0;
   const methodology = getEditorialMethodology(slug);
   const editorialDate = getEditorialReviewDate(slug);
+  const breadcrumbs = buildComparisonBreadcrumbs(comparison);
 
   return (
     <div className="container mx-auto px-4 py-8">
       {/* Breadcrumb */}
-      <nav className="text-[12px] md:text-[12px] text-muted-foreground mb-6 font-mono flex flex-wrap gap-x-1 break-words">
-        <Link href="/" className="inline-flex min-h-11 items-center hover:text-primary transition-colors">Inicio</Link>
-        <span className="mx-2">/</span>
-        <Link href="/comparativa" className="inline-flex min-h-11 items-center hover:text-primary transition-colors">Comparativas</Link>
-        <span className="mx-2">/</span>
-        <Link
-          href={buildCategoryLandingPath(comparison.product1.category)}
-          className="inline-flex min-h-11 items-center hover:text-primary transition-colors"
-        >
-          {comparison.product1.category === 'procesadores' ? 'Comparar procesadores' : (getCategoryLabel(comparison.product1.category as HardwareCategory) ?? comparison.product1.category)}
-        </Link>
-        <span className="mx-2">/</span>
-        <span className="text-foreground">{comparison.product1.name} vs {comparison.product2.name}</span>
+      <nav aria-label="Ruta de navegación" className="text-[12px] md:text-[12px] text-muted-foreground mb-6 font-mono flex flex-wrap gap-x-1 break-words">
+        {breadcrumbs.map((crumb, index) => index < breadcrumbs.length - 1 ? (
+          <Fragment key={crumb.path}>
+            <Link href={crumb.path} className="inline-flex min-h-11 items-center hover:text-primary transition-colors">{crumb.name}</Link>
+            <span className="mx-2">/</span>
+          </Fragment>
+        ) : (
+          <span key={crumb.path} className="text-foreground">{crumb.name}</span>
+        ))}
       </nav>
 
       {/* Header */}
@@ -145,6 +146,7 @@ export default async function ComparisonPage({ params }: Props) {
           <ProductCard 
             product={comparison.product1}
             realProduct={product1}
+            canonicalProductIds={canonicalProductIds}
             prices={p1Prices}
             bestPrice={p1BestPrice}
           />
@@ -153,6 +155,7 @@ export default async function ComparisonPage({ params }: Props) {
           <ProductCard 
             product={comparison.product2}
             realProduct={product2}
+            canonicalProductIds={canonicalProductIds}
             prices={p2Prices}
             bestPrice={p2BestPrice}
           />
@@ -332,6 +335,7 @@ export default async function ComparisonPage({ params }: Props) {
                 publisher: { '@id': `${SITE_URL}#organization` },
                 image: DEFAULT_OG_IMAGE,
               },
+              buildBreadcrumbListNode(breadcrumbs),
               {
                 '@type': 'FAQPage',
                 mainEntity: comparison.faqs.map(faq => ({
@@ -355,12 +359,14 @@ function ProductCard({
   product, 
   realProduct, 
   prices, 
-  bestPrice 
+  bestPrice,
+  canonicalProductIds = {},
 }: { 
   product: ComparisonDefinition['product1'];
   realProduct?: Product;
   prices: Product['prices'];
   bestPrice: number;
+  canonicalProductIds?: Readonly<Record<string, string>>;
 }) {
   const bestOffer = prices[0];
   const bestStoreUrl = bestOffer ? safeStoreUrl(bestOffer.url) : null;
@@ -389,7 +395,7 @@ function ProductCard({
         storeName: bestOffer?.storeName, offerUrl: bestStoreUrl ?? undefined }} />
       {realProduct && (
         <Link 
-          href={`/product/${realProduct.id}`}
+          href={`/product/${canonicalProductIds[realProduct.id] ?? realProduct.id}`}
           className="inline-flex min-h-11 items-center mt-3 text-[12px] bg-primary text-primary-foreground px-3 py-2 hover:bg-primary/90 transition-colors"
         >
           VER DETALLES →

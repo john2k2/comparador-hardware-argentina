@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ENEBA_REVIEWED_GAMES, ENEBA_PRICE_MAX_AGE_MS, type EnebaSnapshot } from './pilot';
+import { reviewClock, reviewClockIso } from './test-review-clock';
 
 const db = vi.hoisted(() => ({ from: vi.fn(), select: vi.fn(), eq: vi.fn(), read: vi.fn(), client: vi.fn() }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/supabase-server', () => ({ getServerSupabaseServiceClient: db.client }));
-const now = new Date('2026-11-29T18:00:00.000Z');
-const modified = new Date('2026-11-29T17:55:00.000Z');
+const now = reviewClock('2026-11-29T18:00:00.000Z');
+const modified = reviewClock('2026-11-29T17:55:00.000Z');
 const game = ENEBA_REVIEWED_GAMES[0];
 const snapshot: EnebaSnapshot = { status: 'ready', fetchedAt: now.toISOString(), feedUpdatedAt: modified.toISOString(),
   offers: [{ ...game, price: 1000.5, currency: 'ARS', observedAt: modified.toISOString(),
@@ -75,7 +76,7 @@ describe('lector público de la muestra Eneba', () => {
 
   it('revalida la edad dentro del minuto aunque una fila declare una expiración más larga', async () => {
     vi.setSystemTime(new Date(modified.getTime() + ENEBA_PRICE_MAX_AGE_MS - 10_000));
-    db.read.mockResolvedValue({ data: { payload: snapshot, expires_at: '2026-11-30T00:00:00Z' }, error: null });
+    db.read.mockResolvedValue({ data: { payload: snapshot, expires_at: reviewClockIso('2026-11-30T00:00:00Z') }, error: null });
     const { handleEnebaGamesGet } = await import('./server');
     expect((await (await handleEnebaGamesGet()).json()).offers).toHaveLength(1);
     vi.advanceTimersByTime(10_000);

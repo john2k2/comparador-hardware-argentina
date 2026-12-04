@@ -4,6 +4,7 @@ import { ExternalLink } from 'lucide-react';
 import { PriceDisplay, InstallmentPicker } from '@/components/functional';
 import { ObservedAgo } from '@/components/functional/ObservedAgo';
 import { formatPriceARS } from '@/lib/price-utils';
+import { formatArgentinaDateTime } from '@/lib/argentina-date';
 import { buildOfferPresentation } from '@/lib/product/offer-presentation';
 import { describeUnavailableOffers } from '@/lib/product/unavailable-offer-summary';
 import { trackStoreClick } from '@/lib/analytics';
@@ -31,7 +32,7 @@ export function PriceSummary({ product, merchantPrices, selectedInstallment, onS
         <h2 className="text-base text-accent mb-3">{unavailable.heading}</h2>
         {unavailable.reasons.map((reason) => <p key={reason} className="font-body text-base leading-relaxed mt-2">{reason}</p>)}
         {unavailable.latestObservedAt && <p className="mt-3 font-body text-sm text-muted-foreground">
-          Último precio relevado: {unavailable.latestObservedAt.toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', dateStyle: 'short', timeStyle: 'short' })}
+          Último precio relevado: {formatArgentinaDateTime(unavailable.latestObservedAt)}
         </p>}
         <a href="#ofertas-por-tienda" className="mt-4 inline-flex min-h-11 items-center text-sm text-secondary underline underline-offset-4">Revisar publicaciones</a>
       </section>
@@ -56,7 +57,7 @@ export function PriceSummary({ product, merchantPrices, selectedInstallment, onS
           originalPrice={currentInstallment ? undefined : bestPrice.originalPrice} size="lg" />
         <p className="font-body text-base mt-2">En <strong>{normalizeDisplayText(bestPrice.storeName)}</strong>{linkType === 'sponsored' && <span className="ml-2 text-primary text-sm">Patrocinado</span>}</p>
         <p className="font-body text-sm text-muted-foreground mt-1">
-          Precio relevado: {new Date(bestPrice.lastUpdated).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', dateStyle: 'short', timeStyle: 'short' })}
+          Precio relevado: {formatArgentinaDateTime(bestPrice.lastUpdated)}
           <ObservedAgo observedAt={bestPrice.lastUpdated} />
         </p>
         {referencePrices.some((price) => Number.isFinite(price.price) && price.price > 0 && price.price < bestPrice.price)

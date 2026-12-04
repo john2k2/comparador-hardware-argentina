@@ -24,7 +24,7 @@ export type ReviewedGame = {
 // Revisión del 28/11/2026 (la anterior, del 08/10/2026, venció el 15/10 y la página quedó sin juegos):
 // las 11 fichas cargan en Eneba con el mismo título, y en «Check region restrictions» Argentina figura
 // en «List of allowed countries for this product version». Vence a los 7 días: renovarla cada semana.
-const REVIEWED_AT = '2026-11-28T22:30:00.000Z';
+const REVIEWED_AT = '2026-12-03T19:45:07.000Z';
 
 // Fichas revisadas en Eneba: Argentina figura en la lista de países permitidos.
 // El título exacto y el SKU fijan la edición; no se deducen de la moneda ni del publisher.
@@ -234,8 +234,15 @@ export function readEnebaSnapshot(raw: unknown, now = Date.now()): EnebaSnapshot
   for (const rawOffer of data.status === 'ready' ? data.offers : []) {
     if (!rawOffer || typeof rawOffer !== 'object') continue;
     const review = ENEBA_REVIEWED_GAMES.find((game) => game.id === rawOffer.id);
+    // La revisión vigente es la del código desplegado: la oferta toma de `review` su fecha y sus textos,
+    // y los 7 días se cuentan desde ahí. La muestra aporta precio, destino y hora del feed, y puede venir
+    // de otra revisión: la fecha se renueva cada 3 días y la muestra unas 4 h 45 min después de la
+    // anterior (measurement-snapshot.yml) o con eneba-pilot.yml. Exigir la misma fecha ocultaba los
+    // juegos entre el deploy de cada renovación y la muestra siguiente. De su `reviewedAt` sólo se
+    // controla la forma.
     if (!review || seen.has(review.id) || rawOffer.sku !== review.sku || rawOffer.feedTitle !== review.feedTitle
-      || rawOffer.region !== review.region || rawOffer.reviewedAt !== review.reviewedAt
+      || rawOffer.region !== review.region
+      || typeof rawOffer.reviewedAt !== 'string' || !Number.isFinite(Date.parse(rawOffer.reviewedAt))
       || rawOffer.activationCountry !== 'AR' || rawOffer.currency !== 'ARS'
       || typeof rawOffer.price !== 'number' || typeof rawOffer.url !== 'string'
       || rawOffer.observedAt !== data.feedUpdatedAt) continue;

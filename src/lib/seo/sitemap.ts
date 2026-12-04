@@ -19,9 +19,12 @@ export type ProductSitemapCountResult = {
   source: 'database' | 'memory' | 'unavailable';
 };
 
-const PRODUCT_COUNT_MAX_ATTEMPTS = 2;
+export const PRODUCT_COUNT_MAX_ATTEMPTS = 2;
 const PRODUCT_COUNT_RETRY_DELAY_MS = 75;
-const SITEMAP_READ_TIMEOUT_MS = 2_500;
+// Las RPC agregan todo el catálogo indexable en cada pedido: en producción la página tardó 1,1–2,9 s
+// (02/12/2026) y con 2,5 s el primer pedido en frío terminaba en 503. Desde el VPS el Worker del
+// catálogo espera hasta 15 s: dos intentos de conteo deben entrar holgados en ese plazo.
+export const SITEMAP_READ_TIMEOUT_MS = 6_000;
 
 export type ProductSitemapPageResult =
   | { status: 'available'; rows: ProductSitemapRow[] }

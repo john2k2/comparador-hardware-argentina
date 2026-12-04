@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ENEBA_REVIEWED_GAMES, ENEBA_PRICE_MAX_AGE_MS, ENEBA_SAMPLE_SIZE } from './pilot';
 vi.mock('server-only', () => ({}));
 import { ENEBA_MAX_FEED_BYTES, fetchEnebaSnapshot } from './fetch';
-const now = new Date('2026-11-29T18:00:00.000Z'), modified = new Date('2026-11-29T17:55:00.000Z');
+import { reviewClock } from './test-review-clock';
+const now = reviewClock('2026-11-29T18:00:00.000Z'), modified = reviewClock('2026-11-29T17:55:00.000Z');
 const fetchMock = vi.fn(), game = ENEBA_REVIEWED_GAMES[0];
 const xml = `<rss><channel><item><g:id>${game.id}</g:id><sku>${game.sku}</sku><title>${game.feedTitle}</title>
   <region>${game.region}</region><g:availability>in stock</g:availability><g:price>1000.50 ARS</g:price>
