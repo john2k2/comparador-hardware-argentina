@@ -17,4 +17,18 @@ describe('GuiasIndexPage', () => {
     expect(markup).toContain('/guia/armar');
     expect(markup).toContain(`Actualizado: ${getLatestEditorialReviewDate(BUDGET_GUIDES.map((guide) => guide.slug))}`);
   });
+
+  it('junta el armador y las comparaciones en una sola lista de enlaces', () => {
+    const markup = renderToStaticMarkup(createElement(GuiasIndexPage));
+    const list = markup.match(/<ul[^>]*aria-label="Armar o comparar"[^>]*>(.*?)<\/ul>/)?.[1] ?? '';
+
+    expect([...list.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual([
+      '/guia/armar',
+      '/comparativa/comparar',
+      '/comparar/procesadores',
+      '/comparar/placas-de-video',
+    ]);
+    expect(markup).not.toContain('COMPARA ANTES DE ELEGIR');
+    expect(markup).not.toContain('ARMA CON TU PRESUPUESTO');
+  });
 });
