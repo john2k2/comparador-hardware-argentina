@@ -15,7 +15,6 @@ import { fetchVenexProducts } from '@/lib/scrapers/venex';
 import { fetchFullh4rdProducts } from '@/lib/scrapers/fullh4rd';
 import { fetchMaximusProducts } from '@/lib/scrapers/maximus';
 import { fetchGamingCityProducts } from '@/lib/scrapers/gamingcity';
-import { fetchGezatekProducts } from '@/lib/scrapers/gezatek';
 import { fetchCompugardenProducts } from '@/lib/scrapers/compugarden';
 import { fetchAllFoxtiendaSearch, fetchFoxtiendaProductById } from '@/lib/scrapers/foxtienda';
 import { fetchLoggProducts } from '@/lib/scrapers/logg';
@@ -116,13 +115,11 @@ export async function resolveLiveProductDetail(
     searchPromises.push(observeSource('maximus', 'Maximus', (signal) => fetchMaximusProducts(searchQuery, fallbackCategory, signal)));
   } else if (storePrefix === 'gamingcity') {
     searchPromises.push(observeSource('gamingcity', 'Gaming City', (signal) => fetchGamingCityProducts(cleanQuery || searchQuery, fallbackCategory, signal)));
-  } else if (storePrefix === 'gezatek') {
-    searchPromises.push(observeSource('gezatek', 'Gezatek', (signal) => fetchGezatekProducts(searchQuery, fallbackCategory, signal)));
   } else if (storePrefix === 'compugarden') {
     searchPromises.push(observeSource('compugarden', 'Compugarden', (signal) => fetchCompugardenProducts(searchQuery, fallbackCategory, signal)));
   } else if (storePrefix === 'logg') {
     searchPromises.push(observeSource('logg', 'Logg', (signal) => fetchLoggProducts(cleanQuery || searchQuery, fallbackCategory, signal)));
-  } else if (['clickgaming', 'hypergaming', 'megasoft', 'noxie', 'rockethard', 'black', 'crosshair', 'netgaming', 'bracatech', 'mymcomputacion', 'compel'].includes(storePrefix)) {
+  } else if (['hypergaming', 'megasoft', 'noxie', 'rockethard', 'black', 'crosshair', 'netgaming', 'bracatech', 'mymcomputacion', 'compel', 'gezatek', 'gamingpoint'].includes(storePrefix)) {
     searchPromises.push(
       withAbortTimeout(
         (signal) => fetchAllQloudSearch(searchQuery, fallbackCategory, '/api/products', [storePrefix], { signal }),
@@ -161,7 +158,6 @@ export async function resolveLiveProductDetail(
       observeSource('fullh4rd', 'FullH4rd', (signal) => fetchFullh4rdProducts(fullh4rdSearchUrl, fallbackCategory, signal)),
       observeSource('maximus', 'Maximus', (signal) => fetchMaximusProducts(searchQuery, fallbackCategory, signal)),
       observeSource('gamingcity', 'Gaming City', (signal) => fetchGamingCityProducts(cleanQuery || searchQuery, fallbackCategory, signal)),
-      observeSource('gezatek', 'Gezatek', (signal) => fetchGezatekProducts(searchQuery, fallbackCategory, signal)),
       observeSource('compugarden', 'Compugarden', (signal) => fetchCompugardenProducts(searchQuery, fallbackCategory, signal)),
       observeSource('logg', 'Logg', (signal) => fetchLoggProducts(cleanQuery || searchQuery, fallbackCategory, signal)),
       observeSource('compragamer', 'CompraGamer', (signal) => fetchCompraGamerByQuery(searchQuery, fallbackCategory, signal)),

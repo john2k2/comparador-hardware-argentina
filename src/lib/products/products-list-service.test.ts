@@ -115,7 +115,7 @@ describe('resolveLiveProductsList', () => {
     await resolveLiveProductsList('procesadores', undefined, observe, false, new Set());
 
     expect(observedStoreIds).toEqual([
-      'mexx', 'venex', 'fullh4rd', 'maximus', 'gamingcity', 'gezatek',
+      'mexx', 'venex', 'fullh4rd', 'maximus', 'gamingcity',
       'compugarden', 'logg', 'compragamer', 'portaltech', 'wiztech', 'xtpc',
     ]);
     for (const aggregator of [

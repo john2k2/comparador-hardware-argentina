@@ -14,7 +14,6 @@ export interface QloudStore {
 }
 
 export const QLOUD_STORES: QloudStore[] = [
-  { id: 'clickgaming', name: 'Click Gaming', baseUrl: 'https://clickgaming.com.ar' },
   { id: 'hypergaming', name: 'Hyper Gaming', baseUrl: 'https://hypergaming.com.ar' },
   { id: 'megasoft', name: 'Megasoft', baseUrl: 'https://megasoftargentina.com.ar' },
   { id: 'noxie', name: 'Noxie Store', baseUrl: 'https://noxiestore.com' },
@@ -26,6 +25,10 @@ export const QLOUD_STORES: QloudStore[] = [
   { id: 'bracatech', name: 'BracaTech', baseUrl: 'https://bracatech.com.ar' },
   { id: 'mymcomputacion', name: 'MyM Computación', baseUrl: 'https://mymcomputacion.com' },
   { id: 'compel', name: 'Compel', baseUrl: 'https://compel.com.ar' },
+  // 04/12/2026: Gezatek dejó su sitio propio por Qloud (www.gezatek.com.ar redirige y sus URLs viejas dan 404).
+  // Click Gaming salió de esta lista: pasó a WooCommerce.
+  { id: 'gezatek', name: 'Gezatek', baseUrl: 'https://gezatek.com.ar' },
+  { id: 'gamingpoint', name: 'Gaming Point', baseUrl: 'https://gamingpoint.com.ar' },
 ];
 
 const SCRAPE_HEADERS = {

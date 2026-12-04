@@ -41,6 +41,10 @@ export const WOOCOMMERCE_STORES: WooStore[] = [
   { id: 'thegamershop', name: 'TheGamerShop', baseUrl: 'https://www.thegamershop.com.ar' },
   { id: 'hardcore', name: 'Hardcore', baseUrl: 'https://hardcorecomputacion.com.ar' },
   { id: 'goldentechstore', name: 'Golden Tech', baseUrl: 'https://www.goldentechstore.com.ar' },
+  // 04/12/2026: las lista HardGamers y no las teníamos (Store API pública, robots.txt sin restricciones).
+  // Prueba en vivo: lote Store API con control HTML aprobado e inventario completo.
+  { id: 'auragamer', name: 'AuraGamer', baseUrl: 'https://auragamer.com.ar' },
+  { id: 'bithard', name: 'BitHard', baseUrl: 'https://bithard.com.ar' },
 ];
 
 export const SCRAPE_HEADERS = {

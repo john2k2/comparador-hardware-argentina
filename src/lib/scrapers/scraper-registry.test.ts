@@ -75,12 +75,13 @@ describe('scraper-registry', () => {
   });
 
   describe('consistencia global', () => {
-    it('cada tienda directa usa el host declarado y Woo conserva sus once fuentes públicas', () => {
+    it('cada tienda directa usa el host declarado y Woo conserva sus fuentes públicas', () => {
       for (const scraper of STORE_SCRAPERS) {
         expect(new URL(scraper.baseUrl).hostname.replace(/^www\./, '')).toBe(sourceContract(scraper.id)?.host);
       }
-      expect(stores).toHaveLength(43);
-      expect(new Set(stores.map(store => store.id)).size).toBe(43);
+      // 04/12/2026: +AuraGamer, BitHard (WooCommerce) y Gaming Point (Qloud).
+      expect(stores).toHaveLength(46);
+      expect(new Set(stores.map(store => store.id)).size).toBe(46);
       // Cada tienda Qloud (incluidas las seis sumadas el 28/11/2026) está registrada con su mismo dominio.
       for (const qloud of QLOUD_STORES) {
         const store = stores.find(item => item.id === qloud.id);
