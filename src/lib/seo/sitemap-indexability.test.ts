@@ -214,6 +214,16 @@ describe('lectura en lote del sitemap', () => {
     expect(report).toMatchObject({ relatedRows: 2000, largestGroup: 1000, largestGroupKey: keys[1] });
   });
 
+  it('el filtro de la página devuelve la clave del agrupado sólo cuando pasa las 200 filas', async () => {
+    const big = row('agrupado-a', ['tienda-a', 'tienda-b']);
+    const crowd = Array.from({ length: 201 }, (_, index) => row(`cg-${index}`, []));
+    readClient.mockReturnValue(fakeSupabase([big, ...crowd]).client);
+    const result = await keepIndexableSitemapRows([{ id: 'agrupado-a' }]);
+    expect(result.reads).toMatchObject({ largestGroup: 202, largestGroupKey: KEY });
+    readClient.mockReturnValue(fakeSupabase([big]).client);
+    expect((await keepIndexableSitemapRows([{ id: 'agrupado-a' }])).reads?.largestGroupKey).toBeUndefined();
+  });
+
   it('las filas de una clave vienen juntas aunque sus ids se intercalen con otra: ninguna queda cortada', async () => {
     const keyA = 'perifericos::a', keyB = 'perifericos::b';
     const baseA = row('agrupado-a', ['tienda-a', 'tienda-b'], { canonical_product_key: keyA, name: 'Mouse Logitech G203' });
@@ -317,5 +327,8 @@ describe('plazo del filtro', () => {
     const reads = { idsMs: 1_200.4, keysMs: 3_800.6, keyCount: 640, relatedRows: 2_950, largestGroup: 187 };
     expect(sitemapFilterHeader({ ...base, filter: 'applied', reads }))
       .toBe('applied; dropped=194; undecided=0; ms=2346; idsMs=1200; keysMs=3801; keyCount=640; relatedRows=2950; largestGroup=187');
+    // Un agrupado de más de 200 filas muestra su clave, codificada para que la cabecera quede en ASCII.
+    expect(sitemapFilterHeader({ ...base, filter: 'applied', reads: { ...reads, largestGroup: 640, largestGroupKey: 'memoria-ram::name:fury; ddr4 ñ' } }))
+      .toMatch(/; largestGroup=640; largestGroupKey=memoria-ram%3A%3Aname%3Afury%3B%20ddr4%20%C3%B1$/);
   });
 });

@@ -309,7 +309,11 @@ export type IndexableSitemapRows<T extends { id: string }> = {
   reads?: SitemapReadPhases;
 };
 
-export type SitemapReadPhases = { idsMs: number; keysMs: number; keyCount: number; relatedRows: number; largestGroup: number };
+export type SitemapReadPhases = {
+  idsMs: number; keysMs: number; keyCount: number; relatedRows: number; largestGroup: number;
+  /** Sólo cuando el agrupado pasa las 200 filas de la ficha: la clave a revisar en el emparejamiento. */
+  largestGroupKey?: string;
+};
 
 /**
  * Deja en la página del sitemap sólo las fichas que la ficha misma declararía indexables.
@@ -345,9 +349,10 @@ export async function keepIndexableSitemapRows<T extends { id: string }>(
   const reads: SitemapReadPhases | undefined = report.idsMs === undefined ? undefined : {
     idsMs: report.idsMs, keysMs: report.keysMs ?? 0, keyCount: report.keyCount ?? 0, relatedRows: report.relatedRows ?? 0,
     largestGroup: report.largestGroup ?? 0,
+    ...((report.largestGroup ?? 0) > DETAIL_RELATED_LIMIT && report.largestGroupKey ? { largestGroupKey: report.largestGroupKey } : {}),
   };
   // Un agrupado con más filas que las que la ficha arma suele ser una clave mal emparejada: queda en el
-  // registro del servidor para la sesión de catálogo (el sitemap sólo lo deja afuera).
+  // registro del servidor y en la cabecera (nadie lee el registro sin acceso al VPS). El sitemap sólo lo deja afuera.
   if ((report.largestGroup ?? 0) > DETAIL_RELATED_LIMIT) {
     logger.warn('Agrupado grande en el sitemap', { key: report.largestGroupKey, rows: report.largestGroup });
   }
@@ -364,6 +369,8 @@ export function sitemapFilterHeader({ filter, dropped, undecided, elapsedMs, rea
   const ms = `ms=${Math.round(elapsedMs)}`;
   if (filter === 'skipped') return `skipped; ${ms}`;
   const phases = reads ? `; idsMs=${Math.round(reads.idsMs)}; keysMs=${Math.round(reads.keysMs)}`
-    + `; keyCount=${reads.keyCount}; relatedRows=${reads.relatedRows}; largestGroup=${reads.largestGroup}` : '';
+    + `; keyCount=${reads.keyCount}; relatedRows=${reads.relatedRows}; largestGroup=${reads.largestGroup}`
+    // La clave va codificada: una cabecera sólo admite ASCII y la clave puede traer `;` o acentos.
+    + (reads.largestGroupKey ? `; largestGroupKey=${encodeURIComponent(reads.largestGroupKey)}` : '') : '';
   return `${filter}; dropped=${dropped}; undecided=${undecided}; ${ms}${phases}`;
 }
