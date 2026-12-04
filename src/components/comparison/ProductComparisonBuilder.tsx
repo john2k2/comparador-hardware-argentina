@@ -89,7 +89,9 @@ function ProductFinder({ category, side, selected, onSelect, onInteract }: {
   }
 
   return (
-    <section className="border-2 border-border p-4 bg-background">
+    // min-w-0: como ítem de grilla su ancho mínimo era el del buscador (input + «Buscar»), y a 320 px
+    // la caja medía 323 px y desbordaba la página 19 px.
+    <section className="min-w-0 border-2 border-border p-4 bg-background">
       <h2 className="text-[12px] font-bold text-primary mb-3">{side === 'left' ? 'PRODUCTO A' : 'PRODUCTO B'}</h2>
       {selected ? (
         <div>

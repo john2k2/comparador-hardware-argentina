@@ -16,6 +16,23 @@ async function openComparison(page: Page) {
 const tops = (section: ReturnType<Page['locator']>) => section.locator(':scope > div > div')
   .evaluateAll((cards) => cards.map((card) => Math.round(card.getBoundingClientRect().top)));
 
+// Comparar dos productos a 320 px (auditoría del 04/12/2026): las cajas «Producto A» y «Producto B»
+// medían 323 px y la página se desplazaba 19 px de costado.
+test.describe('comparar dos productos en un celular chico', () => {
+  test.use({ viewport: { width: 320, height: 800 }, isMobile: true, hasTouch: true });
+
+  test('las cajas de producto entran sin desplazamiento lateral', async ({ page }) => {
+    await page.goto('/comparativa/comparar');
+    const boxes = page.locator('section', { has: page.getByRole('heading', { name: /^PRODUCTO [AB]$/ }) });
+    await expect(boxes).toHaveCount(2);
+    for (const box of await boxes.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().right))) {
+      expect(box).toBeLessThanOrEqual(320);
+    }
+    await expect(page.getByRole('button', { name: 'BUSCAR' }).first()).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
+});
+
 test.describe('comparativa en celular', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
