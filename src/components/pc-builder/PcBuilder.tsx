@@ -18,6 +18,7 @@ import { MotherboardMemorySupport } from '@/components/product/MotherboardMemory
 import { RefreshOffersButton } from './RefreshOffersButton';
 import { OfferReportLink } from '@/components/commercial/OfferReportLink';
 import { withStoreReferral } from '@/lib/commercial';
+import { cn } from '@/lib/utils';
 
 const control = 'min-h-11 w-full min-w-0 border-2 border-border bg-background px-3 py-2 font-body text-sm focus:outline-2 focus:outline-secondary';
 const button = 'min-h-11 border-2 border-border bg-card px-3 py-2 font-body text-sm font-bold hover:border-secondary disabled:opacity-50';
@@ -43,7 +44,11 @@ export function PcBuilder({ initialBudget, invalidBudget = false }: { initialBud
   const [sharedDraft, setSharedDraft] = useState<BuildDraft | null>(null);
   const [shareOrigin, setShareOrigin] = useState('');
   const [quoteNow, setQuoteNow] = useState(() => Date.now());
+  // En celular (< 640 px) cada pieza es una fila y sólo una muestra sus controles: la que el usuario
+  // abrió o, si todavía no tocó ninguna, la primera sin elegir. undefined = sin elección del usuario.
+  const [openSlot, setOpenSlot] = useState<BuildSlot | null | undefined>(undefined);
   const quote = useMemo(() => quoteBuild(draft, products, quoteNow), [draft, products, quoteNow]);
+  const activeSlot = openSlot === undefined ? BUILD_SLOTS.find((slot) => !draft.selections[slot]) ?? null : openSlot;
   const selectedMotherboard = quote.lines.find((line) => line.slot === 'motherboard')?.product;
   const componentCount = Object.keys(draft.selections).length;
   const whatsappUrl = shareOrigin && componentCount ? createWhatsAppShareUrl(draft, shareOrigin) : '';
@@ -132,6 +137,9 @@ export function PcBuilder({ initialBudget, invalidBudget = false }: { initialBud
     const nextDraft = trimBuildShipping({ ...draft, selections });
     setDraft(nextDraft);
     setShareUrl('');
+    // Al elegir, la fila queda abierta: sin esto la apertura automática saltaría a la siguiente pieza
+    // y escondería la tienda elegida.
+    setOpenSlot((current) => current === undefined ? slot : current);
     trackAction('component_selected', { slot }, nextDraft);
   }
   async function search(slot: BuildSlot) {
@@ -189,7 +197,8 @@ export function PcBuilder({ initialBudget, invalidBudget = false }: { initialBud
     <nav className="font-body text-sm mb-6"><Link href="/guia" className="underline">Guías</Link> / Armá tu PC</nav>
     <header className="mb-6 max-w-3xl"><h1 className="font-pixel text-base md:text-xl text-primary leading-relaxed">Armá tu PC con un presupuesto</h1>
       <p className="font-body text-base mt-3">Elegí cada pieza, compará tiendas y llevate un presupuesto con las comprobaciones pendientes a la vista.</p></header>
-    <form className="border-4 border-border bg-card p-4 md:p-5 mb-6 flex flex-wrap gap-4 items-end" onSubmit={(event) => {
+    {/* Celular: presupuesto a lo ancho, uso y «Armar PC» en una fila, «Empezar de cero» como enlace. */}
+    <form className="border-4 border-border bg-card p-4 md:p-5 mb-6 flex flex-wrap gap-4 items-end max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-3" onSubmit={(event) => {
       event.preventDefault(); const budget = parseBuilderBudgetPesos(budgetInput);
       if (!budget) { setNotice(`Usá un presupuesto entre ${formatPriceARS(BUILDER_BUDGET_MIN)} y ${formatPriceARS(BUILDER_BUDGET_MAX)}.`); return; }
       const suggestion = suggestBuild(products, budget, draft.usage ?? 'gaming');
@@ -201,16 +210,16 @@ export function PcBuilder({ initialBudget, invalidBudget = false }: { initialBud
         trackBudgetBuilder({ source: 'manual', budget });
       }
     }}>
-      <label className="flex-1 min-w-48 font-body text-sm">Presupuesto en pesos argentinos<input className={`${control} mt-1`} name="pesos" inputMode="numeric" value={budgetInput} onChange={(event) => {
+      <label className="flex-1 min-w-48 font-body text-sm max-sm:col-span-2">Presupuesto en pesos argentinos<input className={`${control} mt-1`} name="pesos" inputMode="numeric" value={budgetInput} onChange={(event) => {
         setBudgetInput(event.target.value); const budget = parseBuilderBudgetPesos(event.target.value); if (budget) setDraft((current) => ({ ...current, budget }));
       }} /></label>
-      <label className="flex-1 min-w-48 font-body text-sm">Uso principal<select className={`${control} mt-1`} name="usage" disabled={loading} value={draft.usage ?? 'gaming'} onChange={event => {
+      <label className="flex-1 min-w-48 font-body text-sm max-sm:min-w-0">Uso principal<select className={`${control} mt-1`} name="usage" disabled={loading} value={draft.usage ?? 'gaming'} onChange={event => {
         const usage = event.target.value as BuildUsage;
         setDraft(current => ({ ...current, usage })); setShareUrl('');
         setNotice('Uso cambiado. Pulsá Armar PC para preparar otra sugerencia; conservamos las piezas que elegiste.');
       }}><option value="gaming">{USAGE_LABELS.gaming} — video y plataforma</option><option value="general">{USAGE_LABELS.general} — conservar margen</option></select></label>
       <button className="pixel-button text-xs" disabled={loading} type="submit">{loading ? 'Cargando catálogo…' : 'Armar PC'}</button>
-      <button className={button} type="button" onClick={() => { const empty = emptyBuild(draft.budget, draft.usage ?? 'gaming'); setDraft(empty); setShareUrl(''); trackAction('reset', {}, empty); }}>Empezar de cero</button>
+      <button className={cn(button, 'max-sm:col-span-2 max-sm:justify-self-start max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:text-secondary max-sm:underline')} type="button" onClick={() => { const empty = emptyBuild(draft.budget, draft.usage ?? 'gaming'); setDraft(empty); setShareUrl(''); setOpenSlot(undefined); trackAction('reset', {}, empty); }}>Empezar de cero</button>
     </form>
     <details className="border-2 border-border bg-card p-3 mb-5 font-body text-sm">
       <summary>Alcance de la selección automática: muestra acotada del catálogo</summary>
@@ -229,18 +238,41 @@ export function PcBuilder({ initialBudget, invalidBudget = false }: { initialBud
     </div>}
     {notice && <p role="status" className="border-2 border-border bg-card p-3 mb-5 font-body text-sm"><strong>Aviso: </strong>{notice}</p>}
     <div className="grid lg:grid-cols-[minmax(0,1.65fr)_minmax(300px,1fr)] gap-6 items-start">
-      <section aria-label="Componentes de tu PC" className="space-y-4 min-w-0">
+      {/* En celular, una lista con separadores de 2 px dentro de un marco; desde 640 px, las tarjetas de siempre. */}
+      <section aria-label="Componentes de tu PC" className="space-y-4 min-w-0 max-sm:space-y-0 max-sm:flex max-sm:flex-col max-sm:gap-[2px] max-sm:border-[3px] max-sm:border-border max-sm:bg-border">
         {BUILD_SLOTS.map((slot) => {
           const selection = draft.selections[slot], selected = products.find((product) => product.id === selection?.productId);
+          const open = activeSlot === slot;
+          const line = quote.lines.find((item) => item.slot === slot);
           const candidates = candidatesForSlot(products, slot).filter((product) => !queries[slot] || product.name.toLowerCase().includes(queries[slot]!.toLowerCase()));
           const offers = selected ? eligibleOffers(selected) : [];
           const selectedOffer = offers.find((offer) => offer.storeId === selection?.storeId && offer.url === selection.url);
           const recordedOffer = selected?.prices.find((offer) => offer.storeId === selection?.storeId && offer.url === selection.url);
           const reviewPending = Boolean(recordedOffer && selected && needsIdentityReview(recordedOffer, selected));
-          return <article key={slot} className="border-4 border-border bg-card p-4 min-w-0" data-slot={slot}>
-            <div className="flex justify-between gap-3 items-start"><h2 className="font-pixel text-xs text-secondary leading-relaxed">{SLOT_LABELS[slot]}</h2>
+          const rowState = selected?.name ?? (selection ? 'Pieza guardada no disponible'
+            : !loading && !candidates.length ? (failedSlots.includes(slot) ? 'Catálogo no disponible' : 'Sin ofertas aptas: probá otro modelo')
+              : slot === 'cooler' ? 'Si la CPU no trae disipador' : 'Sin elegir');
+          return <article key={slot} className="border-4 border-border bg-card p-4 min-w-0 max-sm:border-0 max-sm:p-0" data-slot={slot}>
+            {/* Celular: la fila abre y cierra los controles de la pieza. */}
+            <h2 className="sm:hidden">
+              <button type="button" aria-expanded={open} aria-controls={`pieza-${slot}`} onClick={() => setOpenSlot(open ? null : slot)}
+                className="flex w-full min-h-16 items-center gap-3 px-3.5 py-2.5 text-left normal-case tracking-normal focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-secondary">
+                <span aria-hidden="true" className={cn('grid size-6 flex-none place-items-center border-2 border-border font-body text-sm font-bold',
+                  selection ? 'border-secondary bg-secondary text-secondary-foreground' : 'bg-card')}>{selection ? '✓' : ''}</span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  {/* Mono de 13 px: el piso de 14 px agrandaría una letra pixel de 9 px y «Refrigeración del procesador» no entraría. */}
+                  <span className="font-mono text-[13px] font-bold uppercase leading-snug text-secondary">{SLOT_LABELS[slot]}</span>
+                  <span className={cn('truncate font-body text-[13px] leading-snug', selection ? 'font-bold text-foreground' : 'text-muted-foreground')}>{rowState}</span>
+                </span>
+                {line?.subtotal != null && <span className="flex-none font-mono text-sm font-bold text-secondary">{formatPriceARS(line.subtotal)}</span>}
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4}
+                  className={cn('size-[18px] flex-none text-foreground transition-transform', open && 'rotate-180')}><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            </h2>
+            <div id={`pieza-${slot}`} className={cn('max-sm:px-3.5 max-sm:pb-4', !open && 'max-sm:hidden')}>
+            <div className="flex justify-between gap-3 items-start max-sm:hidden"><h2 className="font-pixel text-xs text-secondary leading-relaxed">{SLOT_LABELS[slot]}</h2>
               {selection && <button className="font-body text-xs underline min-h-11 min-w-11 px-2 -my-2 -mr-2 inline-flex items-center justify-center" onClick={() => choose(slot, '')} aria-label={`Quitar ${SLOT_LABELS[slot]}`}>Quitar</button>}</div>
-            {slot === 'cooler' && <p className="font-body text-xs text-muted-foreground mt-1">Necesaria si la CPU no incluye un disipador adecuado.</p>}
+            {slot === 'cooler' && <p className="font-body text-xs text-muted-foreground mt-1 max-sm:hidden">Necesaria si la CPU no incluye un disipador adecuado.</p>}
             <div className="flex gap-2 mt-3"><input aria-label={`Buscar ${SLOT_LABELS[slot]}`} className={control} placeholder="Buscar por modelo" value={queries[slot] ?? ''} onChange={(event) => setQueries((current) => ({ ...current, [slot]: event.target.value }))} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void search(slot); } }} />
               <button type="button" className={button} onClick={() => void search(slot)} disabled={loading || searching !== null}>Buscar</button></div>
             <label className="block font-body text-xs mt-3">Componente<select aria-label={`Elegir ${SLOT_LABELS[slot]}`} className={`${control} mt-1`} value={selection?.productId ?? ''} onChange={(event) => choose(slot, event.target.value)} disabled={loading}>
@@ -274,18 +306,22 @@ export function PcBuilder({ initialBudget, invalidBudget = false }: { initialBud
                 {selected && <OfferReportLink context={{ productId: selected.id, productName: selected.name,
                   storeId: recordedOffer?.storeId, storeName: recordedOffer?.storeName, offerUrl: recordedOffer?.url }} />}
                 <p>Precio relevado: {observedLabel(selected, selection.storeId, selection.url)}</p>
+                {/* En celular el encabezado con «Quitar» queda oculto: la acción va al final de la fila abierta. */}
+                <button type="button" className="sm:hidden font-body text-xs underline min-h-11 inline-flex items-center" onClick={() => choose(slot, '')} aria-label={`Quitar ${SLOT_LABELS[slot]}`}>Quitar</button>
               </div>
             </>}
+            </div>
           </article>;
         })}
       </section>
       <aside className="space-y-5 min-w-0 lg:sticky lg:top-5">
-        <section className="border-4 border-secondary bg-card p-5 pixel-shadow" aria-label="Resumen del presupuesto">
-          <h2 className="font-pixel text-sm text-secondary">Tu presupuesto</h2>
+        {/* En celular el total va primero, debajo del título (orden visual; el lector sigue el del HTML). */}
+        <section className="border-4 border-secondary bg-card p-5 pixel-shadow max-sm:flex max-sm:flex-col max-sm:p-4" aria-label="Resumen del presupuesto">
+          <h2 className="font-pixel text-sm text-secondary max-sm:order-[-2]">Tu presupuesto</h2>
           <label className="block font-body text-sm mt-4">Forma de pago<select className={`${control} mt-1`} value={draft.payment} onChange={(event) => setDraft((current) => ({ ...current, payment: event.target.value as BuildDraft['payment'] }))}><option value="cash">Contado publicado por la tienda</option><option value="installments">Total de las cuotas informadas</option></select></label>
           <dl className="font-body text-sm mt-5 space-y-2"><div className="flex justify-between gap-2"><dt>Piezas con precio reciente</dt><dd>{formatPriceARS(quote.subtotal)}</dd></div><div className="flex justify-between gap-2"><dt>Envíos ingresados</dt><dd>{formatPriceARS(quote.shipping)}</dd></div></dl>
           {quote.referenceSubtotal > quote.subtotal && <p className="font-body text-sm mt-4 leading-relaxed"><strong>Referencia: </strong>Estimación orientativa de todas las piezas, incluidos precios anteriores: {formatPriceARS(quote.referenceSubtotal)}. Los importes antiguos no se suman al total hasta volver a comprobar las ofertas.</p>}
-          <div className="border-t-4 border-border mt-4 pt-4"><p className="font-body text-xs uppercase">{!quote.complete || quote.unquoted || quote.missingShipping.length ? 'Total parcial, no confirmado' : 'Total calculado'}</p><p className="font-mono text-3xl font-bold text-secondary mt-1" data-testid="build-total">{quote.unquoted && quote.subtotal === 0 ? 'Pendiente' : formatPriceARS(quote.total)}</p>
+          <div className="border-t-4 border-border mt-4 pt-4 max-sm:order-[-1] max-sm:mt-3 max-sm:border-t-0 max-sm:pt-0"><p className="font-body text-xs uppercase">{!quote.complete || quote.unquoted || quote.missingShipping.length ? 'Total parcial, no confirmado' : 'Total calculado'}</p><p className="font-mono text-3xl font-bold text-secondary mt-1" data-testid="build-total">{quote.unquoted && quote.subtotal === 0 ? 'Pendiente' : formatPriceARS(quote.total)}</p>
             <p className="font-body text-sm mt-2">{quote.unquoted ? 'No calculamos el margen final hasta actualizar todas las piezas.' : quote.overBudget ? `${formatPriceARS(quote.overBudget)} por encima de tu presupuesto.` : `${formatPriceARS(draft.budget - quote.total)} de margen sobre lo cotizado.`}</p></div>
           <p className="font-body text-xs mt-3 text-muted-foreground">{quote.missingShipping.length ? 'Faltan envíos por cotizar. ' : ''}{quote.unquoted ? `${quote.unquoted} piezas sin precio reciente o cotización válida; excluidas del total. ` : ''}No incluye armado, sistema operativo ni periféricos.</p>
           {quote.storeIds.length > 0 && <fieldset className="mt-4 border-t-2 border-border pt-3"><legend className="font-body text-sm font-bold">Envío por tienda</legend>{quote.storeIds.map((storeId) => <label key={storeId} className="block font-body text-xs mt-2">{quote.lines.find((line) => line.selection.storeId === storeId)?.offer?.storeName ?? storeId}<input className={`${control} mt-1`} type="number" min="0" max="2000000" step="0.01" placeholder="Pendiente de cotizar" value={draft.shipping[storeId] ?? ''} onChange={(event) => {
