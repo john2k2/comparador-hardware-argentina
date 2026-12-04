@@ -184,15 +184,15 @@ it.each(['response', 'exception'])('diagnostica un fallo shared vía %s sin rein
   expect(JSON.stringify(result)).not.toMatch(/private-token|secret-marker|compragamer.com|details|args/);
 });
 
-it('identifica el lote 51 al fallar la rotación después de 1200 ofertas compartidas', async () => {
-  mocks.rpc.mockImplementation(async (name: string) => {
-    if (name === 'claim_catalog_feed_refresh') return { data: Array.from({ length: 24 }, () => target), error: null };
+it('identifica el lote 31 al fallar la rotación después de 700 ofertas compartidas', async () => {
+  mocks.rpc.mockImplementation(async (name: string, args?: { p_limit?: number }) => {
+    if (name === 'claim_catalog_feed_refresh') return { data: Array.from({ length: Math.min(24, args?.p_limit ?? 24) }, () => target), error: null };
     if (name === 'claim_catalog_refresh') return { data: null, error: { code: '57014' } };
     return { data: name === 'seed_catalog_refresh_queue' ? 0 : name === 'catalog_refresh_coverage' ? [] : true, error: null };
   });
   const result = await runAdaptiveRefresh({ maxOffers: 2500 });
-  expect(result).toMatchObject({ failureCode: 'REFRESH_CLAIM_FAILED', attempted: 1200, observed: 1200, feedClaimed: 1200,
-    claimDiagnostic: { rpc: 'claim_catalog_refresh', phase: 'rotation', batchIndex: 51, limit: 48, elapsedMs: 0, code: '57014' } });
+  expect(result).toMatchObject({ failureCode: 'REFRESH_CLAIM_FAILED', attempted: 700, observed: 700, feedClaimed: 700,
+    claimDiagnostic: { rpc: 'claim_catalog_refresh', phase: 'rotation', batchIndex: 31, limit: 48, elapsedMs: 0, code: '57014' } });
   expect(mocks.rpc.mock.calls.filter(([name]) => name === 'claim_catalog_refresh')).toHaveLength(1);
 });
 
