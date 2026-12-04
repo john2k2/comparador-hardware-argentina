@@ -52,7 +52,7 @@ function eligible(request: Request, allowStaticSession = false) {
   if (!allowStaticSession && /\bsb-(?:access-token|refresh-token|[\w-]+-auth-token(?:\.\d+)?)=/.test(request.headers.get('cookie') ?? '')) return false;
   const onlyFlightMarker = request.headers.get('rsc') === '1' && [...url.searchParams.keys()].every((key) => key === '_rsc');
   if ((url.search && !(allowStaticSession && onlyFlightMarker)) || !['www.comparador-hardware.com.ar', 'comparador-hardware.com.ar'].includes(url.hostname)) return false;
-  return /^(?:\/(?:acerca|about|privacidad|terminos|contacto|guia|comparativa)?|\/(?:product|comparar|guia|comparativa)\/[a-zA-Z0-9-]{1,160})$/.test(url.pathname);
+  return /^(?:\/(?:acerca|about|privacidad|terminos|contacto|guia|comparativa|ofertas)?|\/(?:product|comparar|guia|comparativa)\/[a-zA-Z0-9-]{1,160})$/.test(url.pathname);
 }
 
 function defaultCache(): CacheStore | undefined {

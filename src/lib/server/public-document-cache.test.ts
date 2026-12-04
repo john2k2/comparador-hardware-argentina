@@ -40,6 +40,16 @@ describe('documentos públicos en el Worker', () => {
     expect(second.headers.get('cache-control')).toBe('private, no-cache');
     expect(s.cache.put.mock.calls[0][1].headers.get('cache-control')).toBe('public, max-age=60');
   });
+  it('/ofertas se sirve desde la caché del borde; con parámetros sigue al SSR', async () => {
+    // 04/12/2026: /ofertas tardaba 1,6-3,6 s de TTFB porque cada visita renderizaba de cero.
+    const s = setup();
+    await s.handler(new Request(`${root}/ofertas`), s.env, s.context); await s.finish();
+    const cached = await s.handler(new Request(`${root}/ofertas`), s.env, s.context);
+    expect(s.next).toHaveBeenCalledTimes(1);
+    expect(cached.headers.get('x-comparador-render')).toBe('document-cache');
+    await s.handler(new Request(`${root}/ofertas?orden=precio`), s.env, s.context);
+    expect(s.next).toHaveBeenCalledTimes(2);
+  });
   it('un script inyectado en el render no recibe el nonce al servir desde la caché', async () => {
     // Marcador fijo anterior y un nonce adivinado: ninguno coincide con el del render.
     const injected = `<script nonce="COMPARADOR_DOCUMENT_NONCE">steal()</script><script nonce="${'cd'.repeat(16)}">steal()</script>`;
