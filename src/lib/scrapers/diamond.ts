@@ -77,31 +77,53 @@ export function parseDiamondProduct(item: unknown, observedAt: Date): Product | 
   return product;
 }
 
-/** Catálogo completo por páginas de 50; la cabecera `resources` debe ser coherente en todas. */
+/**
+ * Deriva tolerada entre páginas: el catálogo cambia mientras se lee (~75 s). El 04/12/2026 el total pasó de
+ * 1414 a 1416 entre dos lecturas; un alta o baja a mitad de camino corre una página y deja un repetido.
+ */
+export const diamondDriftTolerance = (total: number) => Math.max(5, Math.ceil(total * 0.01));
+
+/**
+ * Catálogo completo por páginas de 50. Sin orden explícito, VTEX pagina en un orden inestable (04/12/2026:
+ * totales 1418/1416 en una misma lectura y repetidos entre páginas vecinas, y la regla estricta tiraba el
+ * catálogo entero: invalid-response desde el 02/12); ordenado por nombre, el total queda fijo. La cabecera
+ * `resources` y los repetidos se aceptan dentro de `diamondDriftTolerance`; un repetido con datos distintos
+ * se descarta (esa oferta espera a la próxima lectura). Fuera de la tolerancia, invalid-response.
+ */
 export async function fetchDiamondCatalogProducts(signal?: AbortSignal): Promise<Product[]> {
-  const products: Product[] = [];
-  let total: number | undefined;
+  const products = new Map<string, Product>(), conflicting = new Set<string>(), seen = new Set<string>();
+  let first: number | undefined, total: number | undefined, repeated = 0;
   for (let from = 0; total === undefined || from < total; from += PAGE_SIZE) {
-    // Una página por segundo: unas 28 solicitudes para el catálogo entero.
+    // Una página por segundo: unas 29 solicitudes para el catálogo entero.
     if (from > 0) await new Promise(resolve => setTimeout(resolve, 1000));
     signal?.throwIfAborted();
     const url = new URL('/api/catalog_system/pub/products/search', DIAMOND_STORE.baseUrl);
     url.searchParams.set('_from', String(from)); url.searchParams.set('_to', String(from + PAGE_SIZE - 1));
+    url.searchParams.set('O', 'OrderByNameASC');
     const response = await sourceFetch(DIAMOND_STORE.id, url.href, { signal, headers: { Accept: 'application/json', 'User-Agent': SCRAPER_USER_AGENT } },
       8_000_000, ['www.diamondcomputacion.com.ar']);
     const range = response.headers.get('resources')?.match(/^(\d+)-(\d+)\/(\d+)$/);
     const count = range ? Number(range[3]) : NaN;
-    if (!range || !Number.isSafeInteger(count) || count < 1 || count > MAX_PRODUCTS || (total !== undefined && total !== count))
+    if (!range || !Number.isSafeInteger(count) || count < 1 || count > MAX_PRODUCTS
+      || (first !== undefined && Math.abs(count - first) > diamondDriftTolerance(first)))
       throw new SourceHttpError('invalid-response');
-    total = count;
+    first ??= count; total = count;
     const data: unknown = await response.json();
     if (!Array.isArray(data) || data.length > PAGE_SIZE || (data.length === 0 && from < total)) throw new SourceHttpError('invalid-response');
     const observedAt = new Date();
-    for (const item of data) { const product = parseDiamondProduct(item, observedAt); if (product) products.push(product); }
+    for (const item of data) {
+      const id = object(item) && typeof item.productId === 'string' ? item.productId : undefined;
+      if (id !== undefined && seen.has(id) && ++repeated > diamondDriftTolerance(first)) throw new SourceHttpError('invalid-response');
+      if (id !== undefined) seen.add(id);
+      const product = parseDiamondProduct(item, observedAt);
+      if (!product) continue;
+      const prior = products.get(product.id);
+      if (!prior) { products.set(product.id, product); continue; }
+      const [a, b] = [prior.prices[0], product.prices[0]];
+      if (a.price !== b.price || a.stock !== b.stock || a.url !== b.url) conflicting.add(product.id);
+    }
   }
-  const ids = new Set(products.map(product => product.id));
-  if (ids.size !== products.length) throw new SourceHttpError('invalid-response');
-  return products;
+  return [...products.values()].filter(product => !conflicting.has(product.id));
 }
 
 /** Una publicación conocida por su ruta `/slug/p` (refrescos puntuales; el barrido usa el catálogo). */
