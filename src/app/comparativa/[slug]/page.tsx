@@ -28,6 +28,7 @@ import { EditorialMethodology } from '@/components/seo/EditorialMethodology';
 import { EditorialAdPreview } from '@/components/adsense/EditorialAdPreview';
 import { StoreOutboundLink } from '@/components/functional/StoreOutboundLink';
 import { OfferReportLink } from '@/components/commercial/OfferReportLink';
+import { cn } from '@/lib/utils';
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -111,12 +112,13 @@ export default async function ComparisonPage({ params }: Props) {
         </div>
       </header>
 
-      {/* Introducción */}
-      <section className="bg-card border-4 border-border p-5 md:p-6 pixel-shadow mb-8">
+      {/* Introducción. En celular (< 640 px) las secciones usan menos relleno y el texto corrido va en
+          letra de lectura: en monoespaciada a 14 px una columna de 340 px parte cada frase en muchas líneas. */}
+      <section className={SECTION}>
         <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
           [ INTRODUCCION ]
         </h2>
-        <div className="space-y-3 text-[12px] md:text-[12px] leading-relaxed normal-case text-foreground/85 font-mono">
+        <div className="space-y-3 text-[12px] md:text-[12px] leading-relaxed normal-case text-foreground/85 font-mono max-sm:font-sans">
           <p>
             <strong>{comparison.product1.name}</strong> prioriza {comparison.product1.pros[0].toLowerCase()}, mientras que{' '}
             <strong>{comparison.product2.name}</strong> se destaca por {comparison.product2.pros[0].toLowerCase()}.
@@ -136,12 +138,13 @@ export default async function ComparisonPage({ params }: Props) {
       </section>
 
       {/* Quick Comparison */}
-      <section className="bg-card border-4 border-border p-5 md:p-6 pixel-shadow mb-8">
+      <section className={SECTION}>
         <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
           [ RESUMEN RÁPIDO ]
         </h2>
-        
-        <div className="grid md:grid-cols-2 gap-6">
+
+        {/* En celular los dos modelos van lado a lado; de 640 a 767 px siguen apilados como antes. */}
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-1 sm:gap-6 md:grid-cols-2">
           {/* Product 1 */}
           <ProductCard 
             product={comparison.product1}
@@ -162,83 +165,41 @@ export default async function ComparisonPage({ params }: Props) {
         </div>
 
         {pricing.canDeclareWinner && pricing.cheaperName && pricing.priceDiff != null && (
-          <div className="mt-4 p-3 bg-primary/10 border-2 border-primary text-[12px] font-mono">
+          <div className="mt-4 p-3 bg-primary/10 border-2 border-primary text-[12px] font-mono max-sm:font-sans">
             Según las últimas observaciones, <strong>{pricing.cheaperName}</strong> figuró ${formatPriceARS(pricing.priceDiff).replace('$', '')} más barato. La diferencia puede haber cambiado.
           </div>
         )}
       </section>
 
       {/* Specs Comparison */}
-      <section className="bg-card border-4 border-border p-5 md:p-6 pixel-shadow mb-8">
+      <section className={SECTION}>
         <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
           [ ESPECIFICACIONES ]
         </h2>
-        
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="border-2 border-border p-4">
-            <h3 className="text-[12px] font-bold text-primary mb-3">{comparison.product1.name}</h3>
-            <p className="text-[12px] font-mono mb-3">{comparison.product1.specs}</p>
-            
-            <div className="mb-3">
-              <div className="text-[12px] text-secondary font-bold mb-1">✓ VENTAJAS</div>
-              <ul className="text-[12px] font-mono space-y-1">
-                {comparison.product1.pros.map((pro, i) => (
-                  <li key={i}>• {pro}</li>
-                ))}
-              </ul>
-            </div>
-            
-            <div>
-              <div className="text-[12px] text-destructive font-bold mb-1">✗ DESVENTAJAS</div>
-              <ul className="text-[12px] font-mono space-y-1">
-                {comparison.product1.cons.map((con, i) => (
-                  <li key={i}>• {con}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
 
-          <div className="border-2 border-border p-4">
-            <h3 className="text-[12px] font-bold text-primary mb-3">{comparison.product2.name}</h3>
-            <p className="text-[12px] font-mono mb-3">{comparison.product2.specs}</p>
-            
-            <div className="mb-3">
-              <div className="text-[12px] text-secondary font-bold mb-1">✓ VENTAJAS</div>
-              <ul className="text-[12px] font-mono space-y-1">
-                {comparison.product2.pros.map((pro, i) => (
-                  <li key={i}>• {pro}</li>
-                ))}
-              </ul>
-            </div>
-            
-            <div>
-              <div className="text-[12px] text-destructive font-bold mb-1">✗ DESVENTAJAS</div>
-              <ul className="text-[12px] font-mono space-y-1">
-                {comparison.product2.cons.map((con, i) => (
-                  <li key={i}>• {con}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-1 sm:gap-6 md:grid-cols-2">
+          <ProductSpecs product={comparison.product1} />
+          <ProductSpecs product={comparison.product2} />
         </div>
       </section>
 
       {/* Price Table */}
       {(p1Prices.length > 0 || p2Prices.length > 0) && (
-        <section className="bg-card border-4 border-border p-5 md:p-6 pixel-shadow mb-8">
+        <section className={SECTION}>
           <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
             [ COMPARATIVA DE PRECIOS POR TIENDA ]
           </h2>
-          <p className="mb-4 text-[12px] md:text-[12px] font-mono text-muted-foreground">Precios observados en las últimas 24 horas, no garantizados. Abrí cada publicación para comprobar precio, stock y variante antes de comprar.</p>
+          <p className="mb-4 text-[12px] md:text-[12px] font-mono max-sm:font-sans text-muted-foreground">Precios observados en las últimas 24 horas, no garantizados. Abrí cada publicación para comprobar precio, stock y variante antes de comprar.</p>
           
           <div className="overflow-x-auto">
-            <table className="w-full text-[12px] md:text-[12px] font-mono">
+            <table className="w-full text-[12px] md:text-[12px] font-mono [&_td]:max-sm:px-1.5 [&_th]:max-sm:px-1.5">
               <thead>
                 <tr className="border-b-2 border-border">
                   <th className="text-left py-2 px-3">Tienda</th>
                   <th className="text-right py-2 px-3">{comparison.product1.name}</th>
                   <th className="text-right py-2 px-3">{comparison.product2.name}</th>
-                  <th className="text-right py-2 px-3">Diferencia observada</th>
+                  {/* En celular la columna de la diferencia no entra: se lee comparando las dos anteriores. */}
+                  <th className="text-right py-2 px-3 max-sm:hidden">Diferencia observada</th>
                 </tr>
               </thead>
               <tbody>
@@ -259,7 +220,7 @@ export default async function ComparisonPage({ params }: Props) {
                       <td className="text-right py-2 px-3">
                         {p2Offer ? <ObservedStorePrice offer={p2Offer} store={store} product={product2} definition={comparison.product2} position={index + 1} /> : '-'}
                       </td>
-                      <td className={`text-right py-2 px-3 ${diff > 0 ? 'text-secondary' : diff < 0 ? 'text-destructive' : ''}`}>
+                      <td className={`text-right py-2 px-3 max-sm:hidden ${diff > 0 ? 'text-secondary' : diff < 0 ? 'text-destructive' : ''}`}>
                         {diff !== 0 ? formatPriceARS(Math.abs(diff)) : '-'}
                       </td>
                     </tr>
@@ -272,36 +233,39 @@ export default async function ComparisonPage({ params }: Props) {
       )}
 
       <ComparisonBenchSources sources={comparison.sources} />
-      {methodology && <EditorialMethodology content={methodology} />}
+      {methodology && <EditorialMethodology content={methodology} collapsible />}
       <EditorialAdPreview pathname={`/comparativa/${slug}`} contentReady={Boolean(methodology)} />
       <BuilderCta />
 
       {/* Conclusion */}
-      <section className="bg-card border-4 border-border p-5 md:p-6 pixel-shadow mb-8">
+      <section className={SECTION}>
         <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
           [ CONCLUSION ]
         </h2>
-        
-        <p className="text-[12px] md:text-[12px] leading-relaxed normal-case tracking-normal text-foreground/85 font-mono">
+
+        <p className="text-[12px] md:text-[12px] leading-relaxed normal-case tracking-normal text-foreground/85 font-mono max-sm:font-sans">
           {comparison.conclusion}
         </p>
       </section>
 
       {comparison.faqs.length > 0 && (
-        <section className="bg-card border-4 border-border p-5 md:p-6 pixel-shadow mb-8">
+        <section className={SECTION}>
           <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
             [ PREGUNTAS FRECUENTES ]
           </h2>
-          <div className="space-y-4">
+          {/* Desplegables como en la búsqueda (#89): la respuesta sigue en el HTML y en el FAQPage. */}
+          <div className="divide-y-2 divide-border border-y-2 border-border">
             {comparison.faqs.map((faq) => (
-              <div key={faq.question}>
-                <h3 className="text-[12px] md:text-[12px] font-bold normal-case tracking-normal text-foreground font-mono">
-                  {faq.question}
-                </h3>
-                <p className="mt-1 text-[12px] md:text-[12px] leading-relaxed normal-case tracking-normal text-foreground/85 font-mono">
+              <details key={faq.question}>
+                <summary className="min-h-11 cursor-pointer py-3 font-mono text-sm leading-5 text-secondary marker:text-secondary">
+                  <h3 className="inline text-[12px] md:text-[12px] font-bold normal-case tracking-normal text-foreground font-mono">
+                    {faq.question}
+                  </h3>
+                </summary>
+                <p className="pb-4 text-[12px] md:text-[12px] leading-relaxed normal-case tracking-normal text-foreground/85 font-mono max-sm:font-sans">
                   {faq.answer}
                 </p>
-              </div>
+              </details>
             ))}
           </div>
           <p className="mt-5">
@@ -370,39 +334,95 @@ function ProductCard({
 }) {
   const bestOffer = prices[0];
   const bestStoreUrl = bestOffer ? safeStoreUrl(bestOffer.url) : null;
+  const storeCount = prices.length === 0
+    ? 'Sin observaciones recientes de precio y stock'
+    : prices.length === 1
+      ? '1 tienda informó stock en las últimas 24 h'
+      : `${prices.length} tiendas informaron stock en las últimas 24 h`;
+  // En celular la tarjeta mide unos 170 px de ancho: las especificaciones quedan en su sección, el
+  // reporte en la tabla de precios (si la hay) y la tienda con la fecha en una línea corta. Es flex
+  // sólo en celular (para bajar «VER DETALLES»): desde 640 px un flex en columna estiraría los enlaces.
   return (
-    <div className="border-2 border-border p-4">
+    <div className="min-w-0 border-2 border-border p-4 max-sm:flex max-sm:flex-col max-sm:p-3">
       <h3 className="text-[12px] font-bold text-foreground mb-2">{product.name}</h3>
-      <div className="text-[12px] text-muted-foreground mb-2 font-mono">{product.specs}</div>
-      <div className="text-[16px] sm:text-[24px] md:text-[28px] font-pixel text-primary mb-1 break-words">
+      <div className="text-[12px] text-muted-foreground mb-2 font-mono max-sm:hidden">{product.specs}</div>
+      <div className="text-[16px] sm:text-[24px] md:text-[28px] font-pixel text-primary mb-1 break-words max-sm:font-mono max-sm:text-lg max-sm:font-bold max-sm:leading-snug">
         {bestPrice > 0 ? formatPriceARS(bestPrice) : 'Sin precio reciente'}
       </div>
-      <p className="text-[12px] text-muted-foreground font-mono">
-        {prices.length === 0
-          ? 'Sin observaciones recientes de precio y stock'
-          : prices.length === 1
-            ? '1 tienda informó stock en las últimas 24 h'
-            : `${prices.length} tiendas informaron stock en las últimas 24 h`}
+      <p className="text-[12px] text-muted-foreground font-mono max-sm:hidden">{storeCount}</p>
+      {bestOffer && <p className="mt-1 text-[12px] text-muted-foreground font-mono max-sm:hidden">Menor precio observado en {bestOffer.storeName || bestOffer.storeId} el {formatObservationDate(bestOffer.lastUpdated)}. Puede haber cambiado.</p>}
+      <p className="text-[12px] text-muted-foreground font-sans sm:hidden">
+        {bestOffer
+          ? <>Menor en <strong className="text-foreground">{bestOffer.storeName || bestOffer.storeId}</strong>,{' '}
+            obs. {formatShortObservationDate(bestOffer.lastUpdated)}.{' '}
+            {prices.length === 1 ? '1 tienda con stock' : `${prices.length} tiendas con stock`} en 24 h.</>
+          : storeCount}
       </p>
-      {bestOffer && <p className="mt-1 text-[12px] text-muted-foreground font-mono">Menor precio observado en {bestOffer.storeName || bestOffer.storeId} el {formatObservationDate(bestOffer.lastUpdated)}. Puede haber cambiado.</p>}
       {bestStoreUrl && bestOffer && <StoreOutboundLink className="inline-flex min-h-11 items-center text-[12px] text-secondary hover:underline"
         tracking={{ productId: realProduct?.id, productName: realProduct?.name ?? product.name, category: product.category,
           storeId: bestOffer.storeId, storeName: bestOffer.storeName || bestOffer.storeId, price: bestOffer.price,
           position: 1, ctaId: 'comparison_best_offer', destinationUrl: bestStoreUrl, surface: 'comparison', linkType: 'organic' }}>
         Comprobar en tienda →</StoreOutboundLink>}
-      <OfferReportLink className="block mt-2" context={{ productId: realProduct?.id,
+      {/* Con precios, su oferta está en la tabla con su propio reporte; sin precios no hay tabla y queda acá. */}
+      <OfferReportLink className={cn('block mt-2', prices.length > 0 && 'max-sm:hidden')} context={{ productId: realProduct?.id,
         productName: realProduct?.name ?? product.name, storeId: bestOffer?.storeId,
         storeName: bestOffer?.storeName, offerUrl: bestStoreUrl ?? undefined }} />
       {realProduct && (
-        <Link 
+        <Link
           href={`/product/${canonicalProductIds[realProduct.id] ?? realProduct.id}`}
-          className="inline-flex min-h-11 items-center mt-3 text-[12px] bg-primary text-primary-foreground px-3 py-2 hover:bg-primary/90 transition-colors"
+          className="inline-flex min-h-11 items-center mt-3 text-[12px] bg-primary text-primary-foreground px-3 py-2 hover:bg-primary/90 transition-colors max-sm:mt-auto max-sm:justify-center"
         >
-          VER DETALLES →
+          {/* La flecha es decorativa; en celular no entra en el botón de 126 px y lo partía en dos líneas. */}
+          {/* Espacio duro: dentro del inline-flex el span es un ítem y un espacio común al principio se pierde. */}
+          VER DETALLES<span aria-hidden="true" className="max-sm:hidden">{' '}→</span>
         </Link>
       )}
     </div>
   );
+}
+
+/** Especificaciones, ventajas y desventajas de un modelo; en celular, una columna de dos. */
+function ProductSpecs({ product }: { product: ComparisonDefinition['product1'] }) {
+  const list = 'text-[12px] font-mono space-y-1 max-sm:font-sans';
+  return (
+    <div className="min-w-0 border-2 border-border p-4 max-sm:p-3">
+      <h3 className="text-[12px] font-bold text-primary mb-3">{product.name}</h3>
+      {/* Desde 640 px, la línea de siempre; en celular, un dato por renglón para que no se corte a mitad. */}
+      <p className="text-[12px] font-mono mb-3 max-sm:hidden">{product.specs}</p>
+      <ul className="mb-3 space-y-1 font-mono text-[12px] sm:hidden">
+        {product.specs.split('|').map((spec) => <li key={spec}>{spec.trim()}</li>)}
+      </ul>
+
+      <div className="mb-3">
+        <div className="text-[12px] text-secondary font-bold mb-1">✓ VENTAJAS</div>
+        <ul className={list}>
+          {product.pros.map((pro, i) => (
+            <li key={i}>• {pro}</li>
+          ))}
+        </ul>
+      </div>
+
+      <div>
+        <div className="text-[12px] text-destructive font-bold mb-1">✗ DESVENTAJAS</div>
+        <ul className={list}>
+          {product.cons.map((con, i) => (
+            <li key={i}>• {con}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/** Secciones de la comparativa: en celular, menos relleno (16 px en lugar de 20). */
+const SECTION = 'bg-card border-4 border-border p-5 md:p-6 max-sm:p-4 pixel-shadow mb-8 max-sm:mb-6';
+
+/** «3/12 14:05»: día, mes y hora de 24 h en Argentina (sin «p. m.», que es-AR agrega con hour: 'numeric'). */
+function formatShortObservationDate(value: Date | string | number): string {
+  const parts = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit',
+    hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' }).formatToParts(new Date(value));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((entry) => entry.type === type)?.value ?? '';
+  return `${part('day')}/${part('month')} ${part('hour')}:${part('minute')}`;
 }
 
 function formatObservationDate(value: Date | string | number): string {
@@ -423,14 +443,16 @@ function ObservedStorePrice({ offer, store, product, definition, position }: {
   definition: ComparisonDefinition['product1']; position: number;
 }) {
   const url = safeStoreUrl(offer.url);
+  // En celular, fecha corta («obs. 3/12 22:43») y «Reportar»: con la fecha larga cada fila medía unos 200 px.
   return (
     <div>
-      {url ? <StoreOutboundLink className="text-secondary hover:underline" ariaLabel={`Comprobar precio de ${store} en la tienda`}
+      {url ? <StoreOutboundLink className="text-secondary hover:underline max-sm:whitespace-nowrap" ariaLabel={`Comprobar precio de ${store} en la tienda`}
         tracking={{ productId: product?.id, productName: product?.name ?? definition.name, category: definition.category,
           storeId: offer.storeId, storeName: store, price: offer.price, position, ctaId: 'comparison_store_price',
           destinationUrl: url, surface: 'comparison', linkType: 'organic' }}>{formatPriceARS(offer.price)} ↗</StoreOutboundLink> : formatPriceARS(offer.price)}
-      <span className="block text-[12px] text-muted-foreground">Obs. {formatObservationDate(offer.lastUpdated)}</span>
-      <OfferReportLink context={{ productId: product?.id, productName: product?.name ?? definition.name,
+      <span className="block text-[12px] text-muted-foreground max-sm:hidden">Obs. {formatObservationDate(offer.lastUpdated)}</span>
+      <span className="block text-[12px] text-muted-foreground sm:hidden">obs. {formatShortObservationDate(offer.lastUpdated)}</span>
+      <OfferReportLink compactLabel context={{ productId: product?.id, productName: product?.name ?? definition.name,
         storeId: offer.storeId, storeName: store, offerUrl: url ?? undefined }} />
     </div>
   );
