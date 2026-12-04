@@ -268,10 +268,10 @@ export default async function ComparisonPage({ params }: Props) {
               </details>
             ))}
           </div>
-          <p className="mt-5">
+          <p className="mt-2">
             <Link
               href={buildCategoryLandingPath(comparison.product1.category)}
-              className="text-[12px] md:text-[12px] font-bold uppercase text-primary hover:underline"
+              className="inline-flex min-h-11 items-center text-[12px] md:text-[12px] font-bold uppercase text-primary hover:underline"
             >
               {comparison.product1.category === 'procesadores' ? 'Comparar procesadores →' : 'Ver precios de la categoría →'}
             </Link>

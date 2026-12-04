@@ -19,8 +19,8 @@ export const revalidate = 1800;
 const VISIBLE_PER_CATEGORY = 6;
 
 const dropsGridClass = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
-// En celular cada enlace mide 44 px de alto, como el resto de los enlaces táctiles del sitio.
-const cardLinkClass = 'inline-flex min-h-11 items-center font-mono text-xs text-secondary underline underline-offset-4 md:min-h-0';
+// Cada enlace mide 44 px de alto en celular, como el resto de los enlaces táctiles del sitio, y 24 px desde 768 px.
+const cardLinkClass = 'inline-flex min-h-11 items-center font-mono text-xs text-secondary underline underline-offset-4 md:min-h-6';
 
 export const metadata: Metadata = buildPublicPageMetadata({
   path: '/ofertas',
@@ -36,7 +36,8 @@ function DropCard({ drop }: { drop: PriceDrop }) {
         <span className="border-2 border-primary bg-primary px-2 py-0.5 font-mono text-sm font-bold text-primary-foreground">-{percent}%</span>
         {drop.lowest30 && <span className="border-2 border-secondary px-2 py-0.5 font-mono text-xs font-bold text-secondary">Mínimo de 30 días</span>}
       </div>
-      <Link href={`/product/${encodeURIComponent(drop.product.id)}`} prefetch={false} className="font-body text-base font-bold leading-snug hover:underline">
+      {/* Relleno y margen negativo iguales: la zona táctil pasa de 22 a 46 px sin mover la tarjeta (arriba y abajo no hay otros enlaces). */}
+      <Link href={`/product/${encodeURIComponent(drop.product.id)}`} prefetch={false} className="-my-3 py-3 font-body text-base font-bold leading-snug hover:underline">
         {drop.product.name}
       </Link>
       <p className="font-mono text-sm">

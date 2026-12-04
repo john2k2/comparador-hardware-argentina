@@ -27,8 +27,9 @@ export function EditorialMethodology({ content, collapsible = false }: { content
           </div>)}
         <div>
           <h3 className="font-bold mb-2">Fuentes técnicas</h3>
-          <ul className="space-y-3">
-            {content.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{source.name}</a></li>)}
+          {/* Cada fuente es el único contenido de su ítem: 44 px de alto (WCAG 2.5.8 no la exceptúa como enlace en línea). */}
+          <ul>
+            {content.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">{source.name}</a></li>)}
           </ul>
         </div>
         <p className="text-muted-foreground">Equipo {SITE_NAME}. Redacción asistida y análisis del catálogo, sin ensayos propios de hardware. Fuentes técnicas consultadas el {content.updatedAt}; esta fecha no es la fecha de cada oferta. Informanos errores desde Contacto.</p>
