@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { mapDbGuideProduct, mapDbProduct } from '@/lib/persistence/product-read-mapper';
+import type { Product } from '@/lib/types';
 import type { DbProductRow } from '@/lib/persistence/product-read-types';
-import { canRedirectToCanonicalProduct, mergeCanonicalDetailOffers } from '@/lib/persistence/product-detail-offers';
+import { canRedirectToCanonicalProduct, mergeCanonicalDetailOffers, shareExactProductVariant } from '@/lib/persistence/product-detail-offers';
 import { getAvailableComparableStorePrices } from '@/lib/price-utils';
 import { decideProductPageIndexing } from './product-indexing';
 import { isD1CatalogEnabled } from '@/lib/catalog/catalog-backend';
@@ -51,12 +52,28 @@ export type SitemapProductDecision = 'index' | 'noindex' | 'redirect' | 'not-fou
 
 type CanonicalCandidateRow = Pick<DbProductRow, 'id' | 'name' | 'category' | 'specs' | 'updated_at'>;
 
-function compareCandidates(first: CanonicalCandidateRow, second: CanonicalCandidateRow): number {
-  // order('updated_at', desc).order('id', asc), como readCanonicalProductIdByKey. Los ids se comparan
-  // por código; PostgreSQL puede usar otra collation, pero sólo pesa si dos candidatos empatan en fecha.
-  const byDate = Date.parse(second.updated_at) - Date.parse(first.updated_at);
-  if (byDate) return byDate;
-  return first.id < second.id ? -1 : first.id > second.id ? 1 : 0;
+/**
+ * order('updated_at', desc).order('id', asc), como readCanonicalProductIdByKey. Los ids se comparan
+ * por código; PostgreSQL puede usar otra collation, pero sólo pesa si dos candidatos empatan en fecha.
+ * La fecha se lee una vez por fila: con Date.parse dentro del comparador, ordenar era el 8 % de la CPU.
+ */
+function sortCandidates<T extends CanonicalCandidateRow>(rows: T[]): T[] {
+  return rows.map((row) => ({ row, time: Date.parse(row.updated_at) }))
+    .sort((first, second) => {
+      const byDate = second.time - first.time;
+      if (byDate) return byDate;
+      return first.row.id < second.row.id ? -1 : first.row.id > second.row.id ? 1 : 0;
+    })
+    .map(({ row }) => row);
+}
+
+/**
+ * Clave canónica de una fila tal como la calcula la ficha, sin mapear sus ofertas: la clave sale del
+ * nombre, la categoría, el título, la marca, el modelo y la clave guardada, nunca de los precios, y
+ * mapear los precios (evidencia de identidad por oferta, estadísticas) es lo caro.
+ */
+export function sitemapIdentityKey(row: DbProductRow): string | undefined {
+  return mapDbProduct({ ...row, product_prices: [] }).canonicalProductKey;
 }
 
 /**
@@ -68,16 +85,19 @@ export function decideSitemapProduct(
   id: string,
   baseRow: DbProductRow | undefined,
   relatedRows: DbProductRow[] | undefined,
+  // La ficha ya mapeada, si quien llama la tiene. Medido el 03/12/2026: conviene mapearla justo antes
+  // de decidir, porque deja calientes las cachés de identidad por texto (256 entradas) que usan las
+  // comparaciones con sus filas hermanas; mapear todas las fichas antes duplicaba el tiempo.
+  mappedBase?: Product,
 ): SitemapProductDecision {
   if (!baseRow) return 'not-found';
-  const base = mapDbProduct(baseRow);
+  const base = mappedBase ?? mapDbProduct(baseRow);
   const key = base.canonicalProductKey;
   let detail = base;
   let canonicalId: string | null = null;
   if (key) {
     if (!relatedRows) return 'unknown';
-    const candidates = relatedRows.filter((row) => row.id.startsWith('agrupado-'))
-      .sort(compareCandidates)
+    const candidates = sortCandidates(relatedRows.filter((row) => row.id.startsWith('agrupado-')))
       .slice(0, CANONICAL_CANDIDATE_LIMIT);
     // La ficha pasa la fila cruda: specs null no es lo mismo que ausente para las reglas de RAM.
     canonicalId = candidates.find((candidate) => canRedirectToCanonicalProduct(base, {
@@ -91,8 +111,15 @@ export function decideSitemapProduct(
     const sameCategory = relatedRows.filter((row) => row.category === base.category)
       .sort((first, second) => (first.id < second.id ? -1 : first.id > second.id ? 1 : 0));
     // Con más de 200 filas la ficha no arma el detalle (error): no es una URL para el sitemap.
+    // Cuentan todas, también las que no tienen ofertas.
     if (sameCategory.length > DETAIL_RELATED_LIMIT) return 'not-found';
-    detail = mergeCanonicalDetailOffers(base, sameCategory.map(mapDbGuideProduct));
+    // Al combinar sólo se suman precios de filas de la misma variante exacta. Una fila sin ofertas no
+    // aporta nada, y la variante (nombre, categoría, clave y specs, nunca precios) se comprueba con un
+    // mapeo sin ofertas: sólo se mapean completas las que la comparten. mergeCanonicalDetailOffers
+    // vuelve a comprobarla con la fila completa, así que el resultado es el mismo.
+    const sameVariant = sameCategory.filter((row) => row.product_prices?.length
+      && shareExactProductVariant(base, mapDbGuideProduct({ ...row, product_prices: [] })));
+    detail = mergeCanonicalDetailOffers(base, sameVariant.map(mapDbGuideProduct));
   }
   const decision = decideProductPageIndexing({
     product: detail,
@@ -126,6 +153,9 @@ export type SitemapReadReport = {
   keysMs?: number;
   keyCount?: number;
   relatedRows?: number;
+  /** Filas del agrupado más grande leído completo (una clave que llena una respuesta cuenta 1.000). */
+  largestGroup?: number;
+  largestGroupKey?: string;
 };
 
 /**
@@ -157,7 +187,19 @@ async function readRowsById(supabase: SupabaseClient, ids: string[], signal: Abo
   return data as unknown as DbProductRow[];
 }
 
-/** Filas por clave; si la respuesta llega llena se parte el lote. Una sola clave llena queda sin decidir. */
+function noteGroup(report: SitemapReadReport, key: string, rows: number): void {
+  if (rows > (report.largestGroup ?? 0)) { report.largestGroup = rows; report.largestGroupKey = key; }
+}
+
+/**
+ * Filas por clave, ordenadas por clave y después por id: las filas de una clave vienen juntas.
+ * Si la respuesta llega llena (PostgREST corta en 1.000), toda clave que aparece antes de la última
+ * fila está completa; sólo se vuelven a pedir la última clave (puede estar cortada) y las que no
+ * aparecieron (pueden estar después del corte). Antes se partía el lote en mitades y cada nivel
+ * volvía a traer 1.000 filas: en la página 0, 9.750–11.750 filas leídas contra ~3.000 en las demás.
+ * No compara textos en JavaScript (la collation de PostgreSQL puede ordenar distinto): sólo mira
+ * qué claves vinieron. Una clave que sola llena la respuesta no entra y queda sin decidir.
+ */
 async function readRowsByKeys(
   supabase: SupabaseClient,
   keys: string[],
@@ -166,20 +208,35 @@ async function readRowsByKeys(
   report: SitemapReadReport,
 ): Promise<void> {
   const { data, error } = await supabase.from('products').select(SITEMAP_DECISION_SELECT)
-    .in('canonical_product_key', keys).order('id').limit(REST_MAX_ROWS).abortSignal(signal);
+    .in('canonical_product_key', keys).order('canonical_product_key').order('id').limit(REST_MAX_ROWS).abortSignal(signal);
   if (error || !Array.isArray(data)) throw new Error(`sitemap indexability keys: ${error?.message ?? 'invalid response'}`);
   report.relatedRows = (report.relatedRows ?? 0) + data.length;
-  if (data.length >= REST_MAX_ROWS) {
-    if (keys.length === 1) return;
-    const middle = Math.ceil(keys.length / 2);
-    await readRowsByKeys(supabase, keys.slice(0, middle), signal, complete, report);
-    await readRowsByKeys(supabase, keys.slice(middle), signal, complete, report);
+  const rows = data as unknown as DbProductRow[];
+  const byKey = new Map<string, DbProductRow[]>();
+  for (const row of rows) {
+    if (!row.canonical_product_key) continue;
+    const group = byKey.get(row.canonical_product_key);
+    if (group) group.push(row); else byKey.set(row.canonical_product_key, [row]);
+  }
+  if (rows.length < REST_MAX_ROWS) {
+    for (const key of keys) {
+      const group = byKey.get(key) ?? [];
+      complete.set(key, group);
+      noteGroup(report, key, group.length);
+    }
     return;
   }
-  for (const key of keys) complete.set(key, []);
-  for (const row of data as unknown as DbProductRow[]) {
-    if (row.canonical_product_key) complete.get(row.canonical_product_key)?.push(row);
+  const lastKey = rows[rows.length - 1].canonical_product_key;
+  for (const [key, group] of byKey) {
+    if (key === lastKey) continue;
+    complete.set(key, group);
+    noteGroup(report, key, group.length);
   }
+  // Si la última clave es la única que vino, ella sola llena la respuesta: no entra y se sigue sin ella.
+  const alone = byKey.size === 1;
+  if (alone && lastKey) noteGroup(report, lastKey, REST_MAX_ROWS);
+  const pending = keys.filter((key) => !byKey.has(key) || (key === lastKey && !alone));
+  if (pending.length) await readRowsByKeys(supabase, pending, signal, complete, report);
 }
 
 /**
@@ -203,7 +260,7 @@ export async function readSitemapProductDecisions(
   });
   report.idsMs = Date.now() - idsStartedAt;
   const keys = [...new Set([...baseRows.values()]
-    .map((row) => mapDbProduct(row).canonicalProductKey)
+    .map(sitemapIdentityKey)
     .filter((key): key is string => Boolean(key)))];
   report.keyCount = keys.length;
   const related = new Map<string, DbProductRow[]>();
@@ -215,8 +272,10 @@ export async function readSitemapProductDecisions(
   for (const id of uniqueIds) {
     if (!readIds.has(id)) { decisions.set(id, 'unknown'); continue; }
     const baseRow = baseRows.get(id);
-    const key = baseRow ? mapDbProduct(baseRow).canonicalProductKey : undefined;
-    decisions.set(id, decideSitemapProduct(id, baseRow, key ? related.get(key) : undefined));
+    // Una sola vez por ficha, justo antes de decidir (ver decideSitemapProduct).
+    const base = baseRow ? mapDbProduct(baseRow) : undefined;
+    const key = base?.canonicalProductKey;
+    decisions.set(id, decideSitemapProduct(id, baseRow, key ? related.get(key) : undefined, base));
   }
   return decisions;
 }
@@ -250,7 +309,11 @@ export type IndexableSitemapRows<T extends { id: string }> = {
   reads?: SitemapReadPhases;
 };
 
-export type SitemapReadPhases = { idsMs: number; keysMs: number; keyCount: number; relatedRows: number };
+export type SitemapReadPhases = {
+  idsMs: number; keysMs: number; keyCount: number; relatedRows: number; largestGroup: number;
+  /** Sólo cuando el agrupado pasa las 200 filas de la ficha: la clave a revisar en el emparejamiento. */
+  largestGroupKey?: string;
+};
 
 /**
  * Deja en la página del sitemap sólo las fichas que la ficha misma declararía indexables.
@@ -285,7 +348,14 @@ export async function keepIndexableSitemapRows<T extends { id: string }>(
   const elapsedMs = now() - startedAt;
   const reads: SitemapReadPhases | undefined = report.idsMs === undefined ? undefined : {
     idsMs: report.idsMs, keysMs: report.keysMs ?? 0, keyCount: report.keyCount ?? 0, relatedRows: report.relatedRows ?? 0,
+    largestGroup: report.largestGroup ?? 0,
+    ...((report.largestGroup ?? 0) > DETAIL_RELATED_LIMIT && report.largestGroupKey ? { largestGroupKey: report.largestGroupKey } : {}),
   };
+  // Un agrupado con más filas que las que la ficha arma suele ser una clave mal emparejada: queda en el
+  // registro del servidor y en la cabecera (nadie lee el registro sin acceso al VPS). El sitemap sólo lo deja afuera.
+  if ((report.largestGroup ?? 0) > DETAIL_RELATED_LIMIT) {
+    logger.warn('Agrupado grande en el sitemap', { key: report.largestGroupKey, rows: report.largestGroup });
+  }
   if (report.failedReads > 0) {
     logger.warn('Filtro de indexación del sitemap incompleto', { failedReads: report.failedReads, error: report.firstError, undecided, elapsedMs });
     // Sin ninguna ficha decidida no hubo filtro: se dice `skipped` para que el borde no lo tome por bueno.
@@ -299,6 +369,8 @@ export function sitemapFilterHeader({ filter, dropped, undecided, elapsedMs, rea
   const ms = `ms=${Math.round(elapsedMs)}`;
   if (filter === 'skipped') return `skipped; ${ms}`;
   const phases = reads ? `; idsMs=${Math.round(reads.idsMs)}; keysMs=${Math.round(reads.keysMs)}`
-    + `; keyCount=${reads.keyCount}; relatedRows=${reads.relatedRows}` : '';
+    + `; keyCount=${reads.keyCount}; relatedRows=${reads.relatedRows}; largestGroup=${reads.largestGroup}`
+    // La clave va codificada: una cabecera sólo admite ASCII y la clave puede traer `;` o acentos.
+    + (reads.largestGroupKey ? `; largestGroupKey=${encodeURIComponent(reads.largestGroupKey)}` : '') : '';
   return `${filter}; dropped=${dropped}; undecided=${undecided}; ${ms}${phases}`;
 }

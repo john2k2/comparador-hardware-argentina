@@ -1,15 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DbProductRow } from '@/lib/persistence/product-read-types';
-import { mapDbProduct } from '@/lib/persistence/product-read-mapper';
+import { mapDbGuideProduct, mapDbProduct } from '@/lib/persistence/product-read-mapper';
 import { getAvailableComparableStorePrices } from '@/lib/price-utils';
 
 const { readClient, sqlEnabled } = vi.hoisted(() => ({ readClient: vi.fn(), sqlEnabled: vi.fn(() => false) }));
 vi.mock('@/lib/server/supabase-server', () => ({ getServerSupabaseReadClient: readClient }));
 vi.mock('@/lib/catalog/catalog-backend', () => ({ isD1CatalogEnabled: sqlEnabled }));
+// Los mapeos reales, envueltos para contar cuántas veces se mapea cada fila.
+vi.mock('@/lib/persistence/product-read-mapper', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/persistence/product-read-mapper')>();
+  return { ...real, mapDbProduct: vi.fn(real.mapDbProduct), mapDbGuideProduct: vi.fn(real.mapDbGuideProduct) };
+});
 
 import {
   chunkForInFilter, decideSitemapProduct, keepIndexableSitemapRows, readSitemapProductDecisions, sitemapFilterHeader,
-  sitemapFilterTimeoutMs, SITEMAP_DECISION_SELECT, SITEMAP_FILTER_MIN_MS, SITEMAP_ROUTE_BUDGET_MS, type SitemapReadReport,
+  sitemapFilterTimeoutMs, sitemapIdentityKey, SITEMAP_DECISION_SELECT, SITEMAP_FILTER_MIN_MS, SITEMAP_ROUTE_BUDGET_MS, type SitemapReadReport,
 } from './sitemap-indexability';
 
 const NAME = 'Teclado Mecanico Logitech G413 SE Black';
@@ -85,29 +90,37 @@ describe('decisión de la ficha para el sitemap', () => {
   });
 });
 
-type Filter = { column: string; values: string[]; limit?: number; select?: string };
+type Filter = { column: string; values: string[]; limit?: number; select?: string; orders?: string[] };
 type FakeOptions = { fail?: boolean | ((call: Filter) => boolean); maxRows?: number; afterCall?: (call: Filter) => void };
 function fakeSupabase(rows: DbProductRow[], { fail = false, maxRows = 1000, afterCall }: FakeOptions = {}) {
   const calls: Filter[] = [];
   const client = { from: (table: string) => {
     expect(table).toBe('products');
-    const state: Filter = { column: '', values: [] };
+    const state: Filter = { column: '', values: [], orders: [] };
     const run = async (signal?: AbortSignal) => {
-      const call = { ...state };
+      const call = { ...state, orders: [...(state.orders ?? [])] };
       calls.push(call);
       try {
         // Como postgrest-js: un pedido abortado o fallido vuelve como error, no como excepción.
         if (signal?.aborted) return { data: null, error: { message: 'AbortError: This operation was aborted' } };
         if (typeof fail === 'function' ? fail(call) : fail) return { data: null, error: { message: 'gateway timeout' } };
         const column = state.column as 'id' | 'canonical_product_key';
-        const data = rows.filter((item) => state.values.includes(item[column] as string)).slice(0, Math.min(state.limit ?? maxRows, maxRows));
+        // Como PostgreSQL: ordena por las columnas pedidas, en orden, y después corta.
+        const sortKey = (item: DbProductRow) => (state.orders ?? []).map((name) => String(item[name as keyof DbProductRow] ?? ''));
+        const data = rows.filter((item) => state.values.includes(item[column] as string))
+          .sort((first, second) => {
+            const a = sortKey(first), b = sortKey(second);
+            for (let index = 0; index < a.length; index += 1) if (a[index] !== b[index]) return a[index] < b[index] ? -1 : 1;
+            return 0;
+          })
+          .slice(0, Math.min(state.limit ?? maxRows, maxRows));
         return { data, error: null };
       } finally { afterCall?.(call); }
     };
     const builder = {
       select: (columns: string) => { state.select = columns; return builder; },
       in: (column: string, values: string[]) => { state.column = column; state.values = values; return builder; },
-      order: () => builder,
+      order: (name: string) => { state.orders?.push(name); return builder; },
       limit: (value: number) => { state.limit = value; return builder; },
       abortSignal: (signal: AbortSignal) => run(signal),
     };
@@ -153,19 +166,79 @@ describe('lectura en lote del sitemap', () => {
     const { client } = fakeSupabase(rows, { afterCall: (call) => vi.setSystemTime(Date.now() + (call.column === 'id' ? 120 : 450)) });
     const report: SitemapReadReport = { failedReads: 0 };
     await readSitemapProductDecisions(client as never, ['agrupado-a'], AbortSignal.timeout(1000), report);
-    expect(report).toEqual({ failedReads: 0, idsMs: 120, keysMs: 450, keyCount: 1, relatedRows: 2 });
+    expect(report).toEqual({ failedReads: 0, idsMs: 120, keysMs: 450, keyCount: 1, relatedRows: 2, largestGroup: 2, largestGroupKey: KEY });
   });
 
-  it('parte un lote de claves con respuesta llena y deja sin decidir la clave que no entra', async () => {
+  it('mapea la ficha con ofertas una vez y completas sólo las filas hermanas de la misma variante con ofertas', async () => {
+    const base = row('agrupado-a', ['tienda-a']);
+    const sibling = row('cg-1', ['tienda-b']);
+    const empty = row('cg-sin-ofertas', []);
+    // Misma clave, otro modelo: la ficha no suma sus ofertas (shareExactProductVariant).
+    const other = row('cg-otro', ['tienda-c'], { name: 'Teclado Mecanico Logitech G915 TKL Black' });
+    const { client } = fakeSupabase([base, sibling, empty, other]);
+    vi.mocked(mapDbProduct).mockClear(); vi.mocked(mapDbGuideProduct).mockClear();
+    const decisions = await readSitemapProductDecisions(client as never, ['agrupado-a'], AbortSignal.timeout(1000));
+    expect(decisions.get('agrupado-a')).toBe('index');
+    const baseCalls = vi.mocked(mapDbProduct).mock.calls.map(([item]) => item).filter((item) => item.id === 'agrupado-a');
+    // Una para la clave (sin ofertas, lo barato) y una completa, justo antes de decidir.
+    expect(baseCalls.map((item) => item.product_prices?.length ?? 0)).toEqual([0, 1]);
+    const guideCalls = vi.mocked(mapDbGuideProduct).mock.calls.map(([item]) => item);
+    expect(guideCalls.filter((item) => item.product_prices?.length).map((item) => item.id).sort()).toEqual(['agrupado-a', 'cg-1']);
+    // La variante se comprueba sin ofertas; la fila vacía ni se mira.
+    expect(guideCalls.filter((item) => !item.product_prices?.length).map((item) => item.id).sort()).toEqual(['agrupado-a', 'cg-1', 'cg-otro']);
+    // Sin ofertas no suma tiendas, pero sigue contando para el tope de 200 filas de la ficha.
+    expect(decideSitemapProduct('agrupado-a', base, [base, sibling, ...Array.from({ length: 199 }, (_, index) => row(`cg-v${index}`, []))])).toBe('not-found');
+  });
+
+  it('la clave sin ofertas es la misma que calcula la ficha (RAM y GPU la recalculan del nombre)', () => {
+    const cases = [row('agrupado-a', ['tienda-a']),
+      row('agrupado-ram', ['tienda-a'], { category: 'memoria-ram', name: 'Memoria Kingston Fury Beast DDR4 16GB 3200MHz CL16 Black', canonical_product_key: 'vieja' }),
+      row('agrupado-gpu', ['tienda-a'], { category: 'tarjetas-graficas', name: 'Placa de Video MSI GeForce RTX 4060 Ventus 2X Black 8GB OC', canonical_product_key: 'vieja' })];
+    for (const item of cases) expect(sitemapIdentityKey(item)).toBe(mapDbProduct(item).canonicalProductKey);
+    expect(sitemapIdentityKey(cases[1])).not.toBe('vieja');
+  });
+
+  it('con una respuesta llena completa las claves que vinieron enteras y relee sólo la última; la que sola llena queda sin decidir', async () => {
     const keys = ['perifericos::k1', 'perifericos::k2'];
     const bases = keys.map((key, index) => row(`agrupado-k${index}`, ['tienda-a', 'tienda-b'], { canonical_product_key: key, name: `${NAME} ${index}` }));
     const filler = Array.from({ length: 1000 }, (_, index) => row(`cg-f${index}`, [], { canonical_product_key: keys[1], name: `${NAME} 1` }));
     const { client, calls } = fakeSupabase([...bases, ...filler]);
-    // PostgREST corta en 1.000 filas: el lote de 2 claves llega lleno, se parte, k1 entra y k2 (1.001 filas) no.
-    const decisions = await readSitemapProductDecisions(client as never, ['agrupado-k0', 'agrupado-k1'], AbortSignal.timeout(1000));
+    // PostgREST corta en 1.000 filas: llega k1 entera y 999 de k2. k1 queda completa; k2 se relee sola y no entra.
+    const report: SitemapReadReport = { failedReads: 0 };
+    const decisions = await readSitemapProductDecisions(client as never, ['agrupado-k0', 'agrupado-k1'], AbortSignal.timeout(1000), report);
     expect(decisions.get('agrupado-k0')).toBe('index');
     expect(decisions.get('agrupado-k1')).toBe('unknown');
-    expect(calls.filter((call) => call.column === 'canonical_product_key').map((call) => call.values)).toEqual([keys, [keys[0]], [keys[1]]]);
+    const keyCalls = calls.filter((call) => call.column === 'canonical_product_key');
+    expect(keyCalls.map((call) => call.values)).toEqual([keys, [keys[1]]]);
+    expect(keyCalls[0].orders).toEqual(['canonical_product_key', 'id']);
+    expect(report).toMatchObject({ relatedRows: 2000, largestGroup: 1000, largestGroupKey: keys[1] });
+  });
+
+  it('el filtro de la página devuelve la clave del agrupado sólo cuando pasa las 200 filas', async () => {
+    const big = row('agrupado-a', ['tienda-a', 'tienda-b']);
+    const crowd = Array.from({ length: 201 }, (_, index) => row(`cg-${index}`, []));
+    readClient.mockReturnValue(fakeSupabase([big, ...crowd]).client);
+    const result = await keepIndexableSitemapRows([{ id: 'agrupado-a' }]);
+    expect(result.reads).toMatchObject({ largestGroup: 202, largestGroupKey: KEY });
+    readClient.mockReturnValue(fakeSupabase([big]).client);
+    expect((await keepIndexableSitemapRows([{ id: 'agrupado-a' }])).reads?.largestGroupKey).toBeUndefined();
+  });
+
+  it('las filas de una clave vienen juntas aunque sus ids se intercalen con otra: ninguna queda cortada', async () => {
+    const keyA = 'perifericos::a', keyB = 'perifericos::b';
+    const baseA = row('agrupado-a', ['tienda-a', 'tienda-b'], { canonical_product_key: keyA, name: 'Mouse Logitech G203' });
+    const baseB = row('agrupado-b', ['tienda-a', 'tienda-b'], { canonical_product_key: keyB, name: 'Mouse Logitech G305' });
+    // Por id, a la clave A le tocan 100 filas antes de las 900 de B y 105 después: ordenando sólo por id,
+    // la respuesta cortaría a A en 101 filas y la daría por completa (la ficha, con 206, no arma el detalle).
+    const rowsA = [...Array.from({ length: 100 }, (_, index) => `p-${String(index).padStart(3, '0')}`),
+      ...Array.from({ length: 105 }, (_, index) => `s-${String(index).padStart(3, '0')}`)]
+      .map((id) => row(id, [], { canonical_product_key: keyA, name: 'Mouse Logitech G203' }));
+    const rowsB = Array.from({ length: 900 }, (_, index) => row(`q-${String(index).padStart(3, '0')}`, [], { canonical_product_key: keyB, name: 'Mouse Logitech G305' }));
+    const { client, calls } = fakeSupabase([baseA, baseB, ...rowsA, ...rowsB]);
+    const decisions = await readSitemapProductDecisions(client as never, ['agrupado-a', 'agrupado-b'], AbortSignal.timeout(1000));
+    expect(decisions.get('agrupado-a')).toBe('not-found');
+    expect(decisions.get('agrupado-b')).toBe('not-found');
+    expect(calls.filter((call) => call.column === 'canonical_product_key').map((call) => call.values)).toEqual([[keyA, keyB], [keyB]]);
   });
 });
 
@@ -179,7 +252,7 @@ describe('filtro de la página del sitemap', () => {
     // agrupado-a es más nuevo que agrupado-viejo con la misma variante: agrupado-viejo redirige.
     const result = await keepIndexableSitemapRows(input);
     expect(result).toEqual({ rows: [input[0]], filter: 'applied', dropped: 2, undecided: 0, elapsedMs: expect.any(Number),
-      reads: { idsMs: expect.any(Number), keysMs: expect.any(Number), keyCount: 2, relatedRows: 3 } });
+      reads: { idsMs: expect.any(Number), keysMs: expect.any(Number), keyCount: 2, relatedRows: 3, largestGroup: 2 } });
   });
 
   it('si la lectura falla, la página sale sin filtrar en lugar de un 503', async () => {
@@ -198,7 +271,7 @@ describe('filtro de la página del sitemap', () => {
     const input = [{ id: 'agrupado-a' }, { id: 'agrupado-thin' }];
     expect(await keepIndexableSitemapRows(input)).toEqual({
       rows: [input[0]], filter: 'partial', dropped: 1, undecided: 1, elapsedMs: expect.any(Number),
-      reads: { idsMs: expect.any(Number), keysMs: expect.any(Number), keyCount: 1, relatedRows: 0 },
+      reads: { idsMs: expect.any(Number), keysMs: expect.any(Number), keyCount: 1, relatedRows: 0, largestGroup: 0 },
     });
   });
 
@@ -251,8 +324,11 @@ describe('plazo del filtro', () => {
     expect(sitemapFilterHeader({ ...base, filter: 'partial', undecided: 50 })).toBe('partial; dropped=194; undecided=50; ms=2346');
     expect(sitemapFilterHeader({ ...base, filter: 'skipped' })).toBe('skipped; ms=2346');
     // Con las fases medidas, la cabecera dice dónde se fue el tiempo; el Worker sigue mirando sólo la primera palabra.
-    const reads = { idsMs: 1_200.4, keysMs: 3_800.6, keyCount: 640, relatedRows: 2_950 };
+    const reads = { idsMs: 1_200.4, keysMs: 3_800.6, keyCount: 640, relatedRows: 2_950, largestGroup: 187 };
     expect(sitemapFilterHeader({ ...base, filter: 'applied', reads }))
-      .toBe('applied; dropped=194; undecided=0; ms=2346; idsMs=1200; keysMs=3801; keyCount=640; relatedRows=2950');
+      .toBe('applied; dropped=194; undecided=0; ms=2346; idsMs=1200; keysMs=3801; keyCount=640; relatedRows=2950; largestGroup=187');
+    // Un agrupado de más de 200 filas muestra su clave, codificada para que la cabecera quede en ASCII.
+    expect(sitemapFilterHeader({ ...base, filter: 'applied', reads: { ...reads, largestGroup: 640, largestGroupKey: 'memoria-ram::name:fury; ddr4 ñ' } }))
+      .toMatch(/; largestGroup=640; largestGroupKey=memoria-ram%3A%3Aname%3Afury%3B%20ddr4%20%C3%B1$/);
   });
 });
