@@ -40,7 +40,8 @@ export default function ComparativasIndexPage() {
 
       {/* Auditoría visual del 04/12: agrupadas por tipo, como en el canvas aprobado. Cada grupo
           enlaza a la landing de su categoría. En celular (< 640 px), filas de una lista como en la
-          portada; desde 640 px, las tarjetas de siempre. */}
+          portada; desde 640 px, las tarjetas de siempre. Desde 1024 px, tres columnas: cada grupo
+          trae tres comparativas y con dos quedaba un hueco en la segunda fila. */}
       <div className="space-y-8 max-sm:space-y-6">
         {groupComparisonsByCategory(COMPARISONS).map((group) => (
           <section key={group.category} aria-labelledby={`comparativas-${group.category}`}>
@@ -52,7 +53,7 @@ export default function ComparativasIndexPage() {
                 Ver precios de {group.label.charAt(0).toLowerCase() + group.label.slice(1)} →
               </Link>
             </div>
-            <div className="grid md:grid-cols-2 gap-6 max-sm:gap-[3px] max-sm:border-4 max-sm:border-border max-sm:bg-border">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-sm:gap-[3px] max-sm:border-4 max-sm:border-border max-sm:bg-border">
               {group.comparisons.map((comparison) => (
                 <EditorialLinkCard
                   key={comparison.slug}
