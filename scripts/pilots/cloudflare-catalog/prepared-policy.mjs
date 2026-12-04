@@ -30,9 +30,11 @@ export async function updatePreparedPolicy({ check = false } = {}) {
   const policy = await computePreparedPolicy();
   const text = `// Generado por prepared-policy.mjs; no editar manualmente.\nexport const CATALOG_PREPARED_POLICY = '${policy}';\n`;
   const target = resolve(root, generated);
-  if (check) {
-    if (readFileSync(target, 'utf8') !== text) throw new Error('CATALOG_PREPARED_POLICY_STALE');
-  } else writeFileSync(target, text);
+  // Con LF: en un checkout de Windows el archivo commiteado sale con CRLF y no por eso está viejo.
+  const current = readFileSync(target, 'utf8').replaceAll('\r\n', '\n');
+  if (current === text) return policy;
+  if (check) throw new Error('CATALOG_PREPARED_POLICY_STALE: correr `node scripts/pilots/cloudflare-catalog/prepared-policy.mjs` y commitear el archivo');
+  writeFileSync(target, text);
   return policy;
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
