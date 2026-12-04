@@ -1,6 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { mapDbGuideProduct, mapDbProduct } from '@/lib/persistence/product-read-mapper';
-import { PRODUCT_SELECT_FIELDS } from '@/lib/persistence/product-read-helpers';
 import type { DbProductRow } from '@/lib/persistence/product-read-types';
 import { canRedirectToCanonicalProduct, mergeCanonicalDetailOffers } from '@/lib/persistence/product-detail-offers';
 import { getAvailableComparableStorePrices } from '@/lib/price-utils';
@@ -26,11 +25,27 @@ const REST_MAX_ROWS = 1000;
 /**
  * Lotes por largo de URL: en el VPS la lectura pasa por nginx (`api-nginx.conf`), que corta la línea
  * del pedido en 8 KB, y PostgREST repite la consulta en Content-Location (buffer de 16 KB). Con el
- * `select` de la ficha, 3.500 caracteres de valores dejan margen. Otras lecturas por id usan 40.
+ * `select` completo de la ficha 3.500 caracteres de valores ya dejaban margen; el recorte de abajo es
+ * más corto. Otras lecturas por id usan 40.
  */
 const CHUNK_MAX_CHARS = 3_500;
 const CHUNK_MAX_ITEMS = 50;
 const READ_CONCURRENCY = 4;
+/**
+ * Columnas que usa la decisión, tanto de la fila base como de las filas del agrupado:
+ * - fila: id, nombre, categoría y specs (candidatos y variante exacta), fecha (orden de candidatos) y lo
+ *   que mapDbProduct usa para recalcular la clave (título normalizado, marca, modelo, clave guardada);
+ * - ofertas: tienda, URL, precio, stock, fecha de observación, dictamen de identidad e identidad de la
+ *   fuente, que es todo lo que miran getAvailableComparableStorePrices y mergeCanonicalDetailOffers.
+ * La ficha lee PRODUCT_SELECT_FIELDS completo (`product_prices (*)`, descripción, imagen, estadísticas):
+ * este recorte vive sólo en el sitemap. Lo que falta el mapeo lo rellena (descripción → nombre, imagen
+ * genérica, fechas, cuotas) y la regla de indexación no lo mira. Lo cuida la prueba de paridad, que
+ * proyecta cada lectura según su `select`.
+ */
+export const SITEMAP_DECISION_SELECT = `
+  id, name, category, brand, model, normalized_title, canonical_product_key, specs, updated_at,
+  product_prices (store_id, url, price, stock, last_updated, identity_review, source_identity)
+`;
 
 export type SitemapProductDecision = 'index' | 'noindex' | 'redirect' | 'not-found' | 'unknown';
 
@@ -100,8 +115,18 @@ export function chunkForInFilter(values: string[], maxChars = CHUNK_MAX_CHARS, m
   return chunks;
 }
 
-/** Lecturas que fallaron o no llegaron a hacerse antes del plazo. */
-export type SitemapReadReport = { failedReads: number; firstError?: string };
+/**
+ * Lecturas que fallaron o no llegaron a hacerse antes del plazo, y cuánto tardó cada fase:
+ * por id (filas base) y por clave (filas del agrupado), con cuántas claves y filas trajo la segunda.
+ */
+export type SitemapReadReport = {
+  failedReads: number;
+  firstError?: string;
+  idsMs?: number;
+  keysMs?: number;
+  keyCount?: number;
+  relatedRows?: number;
+};
 
 /**
  * Corre las lecturas de a `limit`. Una lectura que falla no corta las demás: deja sus ids sin decidir.
@@ -124,8 +149,9 @@ async function eachLimited<T>(values: T[], limit: number, signal: AbortSignal, r
   }));
 }
 
+/** Las filas llegan recortadas a SITEMAP_DECISION_SELECT: sirven para decidir, no para mostrar una ficha. */
 async function readRowsById(supabase: SupabaseClient, ids: string[], signal: AbortSignal): Promise<DbProductRow[]> {
-  const { data, error } = await supabase.from('products').select(PRODUCT_SELECT_FIELDS)
+  const { data, error } = await supabase.from('products').select(SITEMAP_DECISION_SELECT)
     .in('id', ids).abortSignal(signal);
   if (error || !Array.isArray(data)) throw new Error(`sitemap indexability ids: ${error?.message ?? 'invalid response'}`);
   return data as unknown as DbProductRow[];
@@ -137,15 +163,17 @@ async function readRowsByKeys(
   keys: string[],
   signal: AbortSignal,
   complete: Map<string, DbProductRow[]>,
+  report: SitemapReadReport,
 ): Promise<void> {
-  const { data, error } = await supabase.from('products').select(PRODUCT_SELECT_FIELDS)
+  const { data, error } = await supabase.from('products').select(SITEMAP_DECISION_SELECT)
     .in('canonical_product_key', keys).order('id').limit(REST_MAX_ROWS).abortSignal(signal);
   if (error || !Array.isArray(data)) throw new Error(`sitemap indexability keys: ${error?.message ?? 'invalid response'}`);
+  report.relatedRows = (report.relatedRows ?? 0) + data.length;
   if (data.length >= REST_MAX_ROWS) {
     if (keys.length === 1) return;
     const middle = Math.ceil(keys.length / 2);
-    await readRowsByKeys(supabase, keys.slice(0, middle), signal, complete);
-    await readRowsByKeys(supabase, keys.slice(middle), signal, complete);
+    await readRowsByKeys(supabase, keys.slice(0, middle), signal, complete, report);
+    await readRowsByKeys(supabase, keys.slice(middle), signal, complete, report);
     return;
   }
   for (const key of keys) complete.set(key, []);
@@ -168,16 +196,21 @@ export async function readSitemapProductDecisions(
   const uniqueIds = [...new Set(ids)];
   const baseRows = new Map<string, DbProductRow>();
   const readIds = new Set<string>();
+  const idsStartedAt = Date.now();
   await eachLimited(chunkForInFilter(uniqueIds), READ_CONCURRENCY, signal, report, async (part) => {
     for (const row of await readRowsById(supabase, part, signal)) baseRows.set(row.id, row);
     for (const id of part) readIds.add(id);
   });
+  report.idsMs = Date.now() - idsStartedAt;
   const keys = [...new Set([...baseRows.values()]
     .map((row) => mapDbProduct(row).canonicalProductKey)
     .filter((key): key is string => Boolean(key)))];
+  report.keyCount = keys.length;
   const related = new Map<string, DbProductRow[]>();
+  const keysStartedAt = Date.now();
   await eachLimited(chunkForInFilter(keys), READ_CONCURRENCY, signal, report,
-    (part) => readRowsByKeys(supabase, part, signal, related));
+    (part) => readRowsByKeys(supabase, part, signal, related, report));
+  report.keysMs = Date.now() - keysStartedAt;
   const decisions = new Map<string, SitemapProductDecision>();
   for (const id of uniqueIds) {
     if (!readIds.has(id)) { decisions.set(id, 'unknown'); continue; }
@@ -213,7 +246,11 @@ export type IndexableSitemapRows<T extends { id: string }> = {
   undecided: number;
   /** Duración del filtro, para medirlo en producción desde la cabecera. */
   elapsedMs: number;
+  /** Duración de cada fase de lectura, para decidir con datos entre más paralelismo o lecturas más livianas. */
+  reads?: SitemapReadPhases;
 };
+
+export type SitemapReadPhases = { idsMs: number; keysMs: number; keyCount: number; relatedRows: number };
 
 /**
  * Deja en la página del sitemap sólo las fichas que la ficha misma declararía indexables.
@@ -246,16 +283,22 @@ export async function keepIndexableSitemapRows<T extends { id: string }>(
     return decision === 'index' || decision === 'unknown';
   });
   const elapsedMs = now() - startedAt;
+  const reads: SitemapReadPhases | undefined = report.idsMs === undefined ? undefined : {
+    idsMs: report.idsMs, keysMs: report.keysMs ?? 0, keyCount: report.keyCount ?? 0, relatedRows: report.relatedRows ?? 0,
+  };
   if (report.failedReads > 0) {
     logger.warn('Filtro de indexación del sitemap incompleto', { failedReads: report.failedReads, error: report.firstError, undecided, elapsedMs });
     // Sin ninguna ficha decidida no hubo filtro: se dice `skipped` para que el borde no lo tome por bueno.
     if (undecided === rows.length) return skipped();
   }
-  return { rows: kept, filter: report.failedReads > 0 ? 'partial' : 'applied', dropped: rows.length - kept.length, undecided, elapsedMs };
+  return { rows: kept, filter: report.failedReads > 0 ? 'partial' : 'applied', dropped: rows.length - kept.length, undecided, elapsedMs, reads };
 }
 
 /** Cabecera para medir el filtro en producción. El Worker del catálogo mira sólo la primera palabra. */
-export function sitemapFilterHeader({ filter, dropped, undecided, elapsedMs }: IndexableSitemapRows<{ id: string }>): string {
+export function sitemapFilterHeader({ filter, dropped, undecided, elapsedMs, reads }: IndexableSitemapRows<{ id: string }>): string {
   const ms = `ms=${Math.round(elapsedMs)}`;
-  return filter === 'skipped' ? `skipped; ${ms}` : `${filter}; dropped=${dropped}; undecided=${undecided}; ${ms}`;
+  if (filter === 'skipped') return `skipped; ${ms}`;
+  const phases = reads ? `; idsMs=${Math.round(reads.idsMs)}; keysMs=${Math.round(reads.keysMs)}`
+    + `; keyCount=${reads.keyCount}; relatedRows=${reads.relatedRows}` : '';
+  return `${filter}; dropped=${dropped}; undecided=${undecided}; ${ms}${phases}`;
 }

@@ -9,7 +9,7 @@ vi.mock('@/lib/catalog/catalog-backend', () => ({ isD1CatalogEnabled: sqlEnabled
 
 import {
   chunkForInFilter, decideSitemapProduct, keepIndexableSitemapRows, readSitemapProductDecisions, sitemapFilterHeader,
-  sitemapFilterTimeoutMs, SITEMAP_FILTER_MIN_MS, SITEMAP_ROUTE_BUDGET_MS, type SitemapReadReport,
+  sitemapFilterTimeoutMs, SITEMAP_DECISION_SELECT, SITEMAP_FILTER_MIN_MS, SITEMAP_ROUTE_BUDGET_MS, type SitemapReadReport,
 } from './sitemap-indexability';
 
 const NAME = 'Teclado Mecanico Logitech G413 SE Black';
@@ -28,7 +28,7 @@ function row(id: string, stores: string[], overrides: Partial<DbProductRow> = {}
     product_prices: stores.map((store) => offer(store)), ...overrides };
 }
 
-afterEach(() => { vi.clearAllMocks(); sqlEnabled.mockReturnValue(false); });
+afterEach(() => { vi.clearAllMocks(); vi.useRealTimers(); sqlEnabled.mockReturnValue(false); });
 
 describe('decisión de la ficha para el sitemap', () => {
   it('fixture: cada oferta de prueba es comparable por sí sola', () => {
@@ -85,7 +85,7 @@ describe('decisión de la ficha para el sitemap', () => {
   });
 });
 
-type Filter = { column: string; values: string[]; limit?: number };
+type Filter = { column: string; values: string[]; limit?: number; select?: string };
 type FakeOptions = { fail?: boolean | ((call: Filter) => boolean); maxRows?: number; afterCall?: (call: Filter) => void };
 function fakeSupabase(rows: DbProductRow[], { fail = false, maxRows = 1000, afterCall }: FakeOptions = {}) {
   const calls: Filter[] = [];
@@ -105,7 +105,7 @@ function fakeSupabase(rows: DbProductRow[], { fail = false, maxRows = 1000, afte
       } finally { afterCall?.(call); }
     };
     const builder = {
-      select: () => builder,
+      select: (columns: string) => { state.select = columns; return builder; },
       in: (column: string, values: string[]) => { state.column = column; state.values = values; return builder; },
       order: () => builder,
       limit: (value: number) => { state.limit = value; return builder; },
@@ -141,6 +141,19 @@ describe('lectura en lote del sitemap', () => {
     expect(calls.filter((call) => call.column === 'id').map((call) => call.values.length)).toEqual([50, 13]);
     expect(calls.filter((call) => call.column === 'canonical_product_key').flatMap((call) => call.values).sort())
       .toEqual([KEY, 'perifericos::b'].sort());
+    // Las dos lecturas piden sólo lo que usa la decisión, sin `product_prices (*)` ni descripción o imagen.
+    expect(new Set(calls.map((call) => call.select))).toEqual(new Set([SITEMAP_DECISION_SELECT]));
+    expect(SITEMAP_DECISION_SELECT).not.toMatch(/\(\s*\*\s*\)|description|image/);
+  });
+
+  it('mide cuánto tarda cada fase y cuántas filas trae la lectura por clave', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const rows = [row('agrupado-a', ['tienda-a', 'tienda-b']), row('cg-1', ['tienda-c'])];
+    // Cada lectura por id "tarda" 120 ms y cada lectura por clave 450 ms.
+    const { client } = fakeSupabase(rows, { afterCall: (call) => vi.setSystemTime(Date.now() + (call.column === 'id' ? 120 : 450)) });
+    const report: SitemapReadReport = { failedReads: 0 };
+    await readSitemapProductDecisions(client as never, ['agrupado-a'], AbortSignal.timeout(1000), report);
+    expect(report).toEqual({ failedReads: 0, idsMs: 120, keysMs: 450, keyCount: 1, relatedRows: 2 });
   });
 
   it('parte un lote de claves con respuesta llena y deja sin decidir la clave que no entra', async () => {
@@ -165,7 +178,8 @@ describe('filtro de la página del sitemap', () => {
     const input = ['agrupado-a', 'agrupado-thin', 'agrupado-viejo'].map((id) => ({ id, updated_at: null }));
     // agrupado-a es más nuevo que agrupado-viejo con la misma variante: agrupado-viejo redirige.
     const result = await keepIndexableSitemapRows(input);
-    expect(result).toEqual({ rows: [input[0]], filter: 'applied', dropped: 2, undecided: 0, elapsedMs: expect.any(Number) });
+    expect(result).toEqual({ rows: [input[0]], filter: 'applied', dropped: 2, undecided: 0, elapsedMs: expect.any(Number),
+      reads: { idsMs: expect.any(Number), keysMs: expect.any(Number), keyCount: 2, relatedRows: 3 } });
   });
 
   it('si la lectura falla, la página sale sin filtrar en lugar de un 503', async () => {
@@ -184,6 +198,7 @@ describe('filtro de la página del sitemap', () => {
     const input = [{ id: 'agrupado-a' }, { id: 'agrupado-thin' }];
     expect(await keepIndexableSitemapRows(input)).toEqual({
       rows: [input[0]], filter: 'partial', dropped: 1, undecided: 1, elapsedMs: expect.any(Number),
+      reads: { idsMs: expect.any(Number), keysMs: expect.any(Number), keyCount: 1, relatedRows: 0 },
     });
   });
 
@@ -235,5 +250,9 @@ describe('plazo del filtro', () => {
     expect(sitemapFilterHeader({ ...base, filter: 'applied' })).toBe('applied; dropped=194; undecided=0; ms=2346');
     expect(sitemapFilterHeader({ ...base, filter: 'partial', undecided: 50 })).toBe('partial; dropped=194; undecided=50; ms=2346');
     expect(sitemapFilterHeader({ ...base, filter: 'skipped' })).toBe('skipped; ms=2346');
+    // Con las fases medidas, la cabecera dice dónde se fue el tiempo; el Worker sigue mirando sólo la primera palabra.
+    const reads = { idsMs: 1_200.4, keysMs: 3_800.6, keyCount: 640, relatedRows: 2_950 };
+    expect(sitemapFilterHeader({ ...base, filter: 'applied', reads }))
+      .toBe('applied; dropped=194; undecided=0; ms=2346; idsMs=1200; keysMs=3801; keyCount=640; relatedRows=2950');
   });
 });
