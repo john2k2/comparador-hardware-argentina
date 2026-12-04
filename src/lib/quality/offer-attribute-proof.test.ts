@@ -152,3 +152,34 @@ describe('proof RAM fabricante revalidable con textos originales', () => {
     expect(attributeProofMatches(proof,normalizeIdentityText(title),'memoria-ram',title,context)).toBe(true);
   });
 });
+
+describe('memoria implícita por chip en GPU (04/12/2026)', () => {
+  const gpu = 'tarjetas-graficas';
+  it('completa GDDR7/GDDR6 cuando un título lo omite y el chip lo determina', () => {
+    expect(proveOfferAttributes('Placa De Video GeForce RTX 5060 8Gb Asus Dual Oc Evo',
+      gpu, 'Placa de Video Asus Nvidia Geforce RTX 5060 Dual Evo OC 8GB GDDR7')?.attributes.memoryType).toBe('gddr7');
+    expect(proveOfferAttributes('Placa de Video Gigabyte NVIDIA GeForce RTX 5060 Ti 8GB Eagle OC',
+      gpu, 'Placa de Video Gigabyte GeForce RTX 5060 Ti 8GB GDDR7 EAGLE OC')).not.toBeNull();
+    expect(exactOfferAttributes('Placa de Video Gigabyte Radeon RX 9060 XT Gaming OC 16GB', gpu)?.memoryType).toBe('gddr6');
+  });
+  it('nunca pisa un tipo explícito ni lo infiere en chips con variantes', () => {
+    expect(proveOfferAttributes('Placa de Video MSI RTX 5060 Ventus 2X OC 8GB GDDR6', gpu, 'Placa de Video MSI RTX 5060 Ventus 2X OC 8GB')).toBeNull();
+    expect(exactOfferAttributes('Placa de Video Gigabyte RTX 5050 Gaming OC 8GB', gpu)?.memoryType).toBe('');
+    expect(proveOfferAttributes('Placa de Video Gigabyte RTX 5050 Gaming OC 8GB GDDR6', gpu, 'Placa de Video Gigabyte RTX 5050 Gaming OC 8GB')).toBeNull();
+    expect(exactOfferAttributes('Placa de Video ASUS Dual RTX 3060 OC 12GB', gpu)?.memoryType).toBe('');
+  });
+});
+
+describe('pruebas GPU guardadas antes de la memoria implícita', () => {
+  const gpu = 'tarjetas-graficas';
+  const name = 'Placa de Video MSI RTX 5060 Ventus 2X OC 8GB', title = 'Placa de Video MSI GeForce RTX 5060 Ventus 2X OC 8GB';
+  const current = proveOfferAttributes(name, gpu, title)!;
+  const legacy = { ...current, attributes: { ...current.attributes, memoryType: '' } };
+  it('acepta la prueba anterior si ningún título dice el tipo y la nueva también', () => {
+    expect(attributeProofMatches(legacy, name, gpu, title)).toBe(true);
+    expect(attributeProofMatches(current, name, gpu, title)).toBe(true);
+  });
+  it('no acepta la prueba anterior si un título trae el tipo explícito', () => {
+    expect(attributeProofMatches(legacy, name, gpu, `${title} GDDR7`)).toBe(false);
+  });
+});
