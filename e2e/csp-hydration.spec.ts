@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForHydration } from './fixtures/hydration';
 
 test('CSP permite hidratar Next.js y cambiar el formulario de cuenta', async ({ page }) => {
   await page.addInitScript(() => {
@@ -12,6 +13,8 @@ test('CSP permite hidratar Next.js y cambiar el formulario de cuenta', async ({ 
   });
 
   const response = await page.goto('/auth');
+  // /auth se renderiza en el servidor: esperar a React antes de interactuar.
+  await waitForHydration(page.locator('form button[type="submit"]'));
   const policy = response?.headers()['content-security-policy'];
   const nonce = policy?.match(/'nonce-([^']+)'/)?.[1];
   expect(nonce).toBeTruthy();

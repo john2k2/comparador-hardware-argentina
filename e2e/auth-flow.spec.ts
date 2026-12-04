@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures/deterministic.fixture';
+import { waitForHydration } from './fixtures/hydration';
 
 // ============================================================================
 // E2E: AUTH - Login, registro, sesión, logout
@@ -10,6 +11,8 @@ test.describe('Auth Flow', () => {
 
   test('pagina de auth muestra opciones de login', async ({ page }) => {
     await page.goto('/auth');
+    // /auth se renderiza en el servidor: esperar a React antes de interactuar.
+    await waitForHydration(page.locator('form button[type="submit"]'));
 
     // Formulario de login visible
     await expect(page.getByRole('heading', { level: 2, name: /ingresá o creá tu cuenta/i })).toBeVisible();
@@ -36,6 +39,8 @@ test.describe('Auth Flow', () => {
       } });
     });
     await page.goto('/auth');
+    // /auth se renderiza en el servidor: esperar a React antes de interactuar.
+    await waitForHydration(page.locator('form button[type="submit"]'));
 
     const emailInput = page.locator('input[type="email"]');
     const passwordInput = page.locator('input[type="password"]');

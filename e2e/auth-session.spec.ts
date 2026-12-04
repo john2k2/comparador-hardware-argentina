@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures/deterministic.fixture';
+import { waitForHydration } from './fixtures/hydration';
 
 // Transporte Auth controlado: acredita integración de UI/sesión, no OAuth real.
 test.use({ bypassCSP: true });
@@ -26,6 +27,8 @@ test('inicia, recupera tras recarga y cierra la sesión sin volver a pedir contr
     await route.continue();
   });
   await page.goto('/auth?next=%2Fauth');
+  // /auth se renderiza en el servidor: esperar a React antes de interactuar.
+  await waitForHydration(page.locator('form button[type="submit"]'));
   await page.getByRole('textbox', { name: 'EMAIL' }).fill(user.email);
   await page.getByLabel('Contraseña').fill('qa-password');
   await page.locator('form').getByRole('button', { name: 'Ingresar', exact: true }).click();
@@ -55,6 +58,8 @@ test('registro pendiente de confirmación no concede una cuenta activa', async (
     await route.fulfill({ json: { ...user, identities: [] } });
   });
   await page.goto('/auth');
+  // /auth se renderiza en el servidor: esperar a React antes de interactuar.
+  await waitForHydration(page.locator('form button[type="submit"]'));
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).first().click();
   await page.getByRole('textbox', { name: 'EMAIL' }).fill(user.email);
   await page.getByLabel('Contraseña').fill('qa-password');
@@ -81,6 +86,8 @@ for (const scenario of [
     });
     await page.route('**/api/auth/session', route => route.fulfill({ json: { ok: true } }));
     await page.goto('/auth?next=%2Fauth');
+    // /auth se renderiza en el servidor: esperar a React antes de interactuar.
+    await waitForHydration(page.locator('form button[type="submit"]'));
     await page.getByRole('textbox', { name: 'EMAIL' }).fill(user.email);
     await page.getByLabel('Contraseña').fill('qa-password');
     await page.locator('form').getByRole('button', { name: 'Ingresar', exact: true }).click();

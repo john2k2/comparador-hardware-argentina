@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ChevronDown, LogOut, Moon, Sun, UserRound } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { getUserDisplayName } from '@/lib/client/auth';
 import { syncServerSession } from '@/lib/client/session-sync';
 import { hasAdminRole } from '@/lib/server/admin-role';
+import { markPasswordRecovery, NEW_PASSWORD_PATH } from '@/lib/auth/password-recovery';
 import { getPrimaryNavLinks, isNavLinkActive, SECONDARY_NAV_LINKS } from '@/lib/seo/primary-nav-links';
 
 function subscribeToThemeChanges(callback: () => void) {
@@ -43,6 +44,7 @@ function getServerThemeSnapshot() {
 
 export function Navigation({ showGames = false }: { showGames?: boolean } = {}) {
   const pathname = usePathname();
+  const router = useRouter();
   const isDark = useSyncExternalStore(
     subscribeToThemeChanges,
     getThemeSnapshot,
@@ -78,18 +80,24 @@ export function Navigation({ showGames = false }: { showGames?: boolean } = {}) 
       void syncServerSession(data.session ?? null);
     });
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
       setAuthUser(session?.user ?? null);
       setIsAuthLoading(false);
       void syncServerSession(session ?? null);
+      // Enlace de «Olvidé mi contraseña»: si Supabase lo devolvió a otra página (por ejemplo, la URL del
+      // sitio cuando el destino no está permitido), igual se llega al formulario de contraseña nueva.
+      if (event === 'PASSWORD_RECOVERY') {
+        markPasswordRecovery();
+        if (window.location.pathname !== NEW_PASSWORD_PATH) router.replace(NEW_PASSWORD_PATH);
+      }
     });
 
     return () => {
       mounted = false;
       authListener.subscription.unsubscribe();
     };
-  }, []);
+  }, [router]);
 
   const toggleTheme = () => {
     const newTheme = !isDark;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { User } from '@supabase/supabase-js';
@@ -9,13 +9,11 @@ import { supabase } from '@/lib/supabase';
 import { getUserDisplayName, resolveSafeNextPath } from '@/lib/client/auth';
 import { syncServerSession } from '@/lib/client/session-sync';
 import { hasAdminRole } from '@/lib/server/admin-role';
-import { AUTH_UNAVAILABLE, isRateLimitError, translateAuthError } from '@/lib/auth/auth-messages';
+import { AUTH_UNAVAILABLE, translateAuthError } from '@/lib/auth/auth-messages';
+import { NEW_PASSWORD_PATH } from '@/lib/auth/password-recovery';
 import { cn } from '@/lib/utils';
 
 type AuthMode = 'sign-in' | 'sign-up' | 'reset';
-
-/** Página de destino del enlace para elegir una contraseña nueva (permitida en Supabase). */
-export const NEW_PASSWORD_PATH = '/auth/nueva-clave';
 
 // Mismo destino que antes, leído al usarlo: con useSearchParams la página no se renderizaba en el
 // servidor (llegaba vacía y el formulario empujaba el pie al hidratar: CLS de 0,35 a 768 px).
@@ -38,6 +36,7 @@ export function AuthScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     setNextPath(readNextPath());
@@ -56,10 +55,12 @@ export function AuthScreen() {
     };
   }, []);
 
-  const switchMode = (next: AuthMode) => {
+  const switchMode = (next: AuthMode, moveFocus = false) => {
     setMode(next);
     setError('');
     setMessage('');
+    // «Olvidé mi contraseña» y «Volver a ingresar» desaparecen al usarlos: el foco va al título (WCAG 2.4.3).
+    if (moveFocus) requestAnimationFrame(() => headingRef.current?.focus());
   };
 
   const handleEmailAuth = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -90,9 +91,11 @@ export function AuthScreen() {
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
           redirectTo: `${window.location.origin}${NEW_PASSWORD_PATH}`,
         });
-        // Sólo se informa el límite de intentos: cualquier otra respuesta muestra el mismo mensaje,
-        // para no revelar si el email tiene cuenta.
-        if (resetError && isRateLimitError(resetError)) {
+        // Siempre el mismo mensaje, para no revelar si el email tiene cuenta. El límite por email de Supabase
+        // (429 «For security purposes…») sólo aparece si la cuenta existe, así que también se calla; sólo se
+        // avisa el límite general de pedidos, que no depende del email.
+        // supabase-js toma el código de «code» o de «error_code» según la versión de la API: se mira también el texto.
+        if (resetError && (resetError.code === 'over_request_rate_limit' || /request rate limit/i.test(resetError.message))) {
           setError(translateAuthError(resetError));
           return;
         }
@@ -178,10 +181,11 @@ export function AuthScreen() {
     router.refresh();
   };
 
+  // Regiones siempre montadas: algunos lectores no anuncian una región viva que aparece ya con texto.
   const status = (
     <>
-      {message ? <p role="status" className="mt-4 font-body text-sm text-secondary">{message}</p> : null}
-      {error ? <p role="alert" className="mt-4 font-body text-sm text-primary">{error}</p> : null}
+      <p role="status" className="mt-4 font-body text-sm text-secondary empty:hidden">{message}</p>
+      <p role="alert" className="mt-4 font-body text-sm text-primary empty:hidden">{error}</p>
     </>
   );
 
@@ -226,7 +230,7 @@ export function AuthScreen() {
     <section className="w-full max-w-xl mx-auto py-12 px-4">
       <div className="border-4 border-border bg-card p-6 pixel-shadow">
         <p className="font-mono text-sm font-bold text-secondary mb-2">[ Tu cuenta ]</p>
-        <h2 className="text-base normal-case tracking-normal text-foreground mb-3">
+        <h2 ref={headingRef} tabIndex={-1} className="text-base normal-case tracking-normal text-foreground mb-3 focus:outline-none">
           {reset ? 'Elegí una contraseña nueva' : 'Ingresá o creá tu cuenta'}
         </h2>
         <p className="font-body text-sm text-muted-foreground mb-6">
@@ -265,7 +269,7 @@ export function AuthScreen() {
               </label>
               {mode === 'sign-up' ? <p id="auth-password-help" className="mt-1 font-body text-sm text-muted-foreground">Mínimo 6 caracteres.</p> : null}
               {mode === 'sign-in' ? (
-                <button type="button" onClick={() => switchMode('reset')} className={link}>Olvidé mi contraseña</button>
+                <button type="button" onClick={() => switchMode('reset', true)} className={link}>Olvidé mi contraseña</button>
               ) : null}
             </div>
           ) : null}
@@ -277,7 +281,7 @@ export function AuthScreen() {
         </form>
 
         {reset ? (
-          <button type="button" onClick={() => switchMode('sign-in')} className={cn(link, 'mt-3')}>Volver a ingresar</button>
+          <button type="button" onClick={() => switchMode('sign-in', true)} className={cn(link, 'mt-3')}>Volver a ingresar</button>
         ) : (
           <>
             <div className="my-5 flex items-center gap-3 font-body text-sm text-muted-foreground" aria-hidden="true">
