@@ -71,10 +71,11 @@ export function HomePageClient({ latestOffersSection, priceDropSection, showGame
 
       <section aria-labelledby="home-method-title" className="mb-8 min-w-0 border-2 border-border bg-card p-4 md:p-5 font-body text-sm leading-relaxed">
         <h2 id="home-method-title" className="font-mono! text-base font-bold text-secondary">Por qué confiar en nuestras comparaciones</h2>
-        <ul className="mt-3 grid gap-4 md:grid-cols-3">
-          <li><strong>Mismo modelo, sin trampas.</strong> Agrupamos sólo ofertas de la misma variante: no mezclamos una RTX 5060 con una 5060 Ti ni 16 GB con 32 GB.</li>
-          <li><strong>Cada precio con su fecha.</strong> Ves cuándo revisamos cada oferta. Las guías y el armador usan precios de las últimas tres horas.</li>
-          <li><strong>Costo final real.</strong> Podés sumar el envío de cada tienda y comparar totales antes de comprar.</li>
+        {/* Textos cortos (03/12/2026): el recuadro medía 390 px a 390 de ancho. */}
+        <ul className="mt-3 grid gap-4 max-sm:gap-3 md:grid-cols-3">
+          <li><strong>Mismo modelo.</strong> No mezclamos una RTX 5060 con una 5060 Ti ni 16 GB con 32 GB.</li>
+          <li><strong>Cada precio con su fecha.</strong> Las guías y el armador usan precios de las últimas tres horas.</li>
+          <li><strong>Costo final.</strong> Sumá el envío de cada tienda y compará totales.</li>
         </ul>
         <p className="mt-3 text-muted-foreground">No vendemos hardware: comprás directo en la tienda. <Link href="/acerca" prefetch={false} className="text-secondary underline underline-offset-4">Cómo comparamos</Link> · <Link href="/contacto" prefetch={false} className="text-secondary underline underline-offset-4">Reportar un precio incorrecto</Link></p>
       </section>
@@ -108,7 +109,8 @@ export function HomePageClient({ latestOffersSection, priceDropSection, showGame
           {latestOffersSection}
 
           <SectionTitle title="GUÍAS PC GAMER" subtitle="Elegí una configuración por presupuesto." actionHref="/guia" actionLabel="VER TODAS" />
-          <section className="mb-8 grid md:grid-cols-3 gap-4">
+          {/* En celular, filas de una lista: el fondo con el color del borde dibuja las líneas. */}
+          <section className="mb-8 grid md:grid-cols-3 gap-4 max-sm:gap-[3px] max-sm:border-4 max-sm:border-border max-sm:bg-border">
             {HOME_BUDGET_GUIDE_LINKS.map((guide) => (
               <EditorialLinkCard
                 key={guide.slug}
@@ -116,12 +118,13 @@ export function HomePageClient({ latestOffersSection, priceDropSection, showGame
                 title={guide.title}
                 description={guide.target}
                 actionLabel="Ver guía"
+                layout="row"
               />
             ))}
           </section>
 
           <SectionTitle title="COMPARATIVAS" subtitle="Conocé las diferencias antes de elegir." actionHref="/comparativa" actionLabel="VER TODAS" />
-          <section className="mb-8 grid md:grid-cols-3 gap-4">
+          <section className="mb-8 grid md:grid-cols-3 gap-4 max-sm:gap-[3px] max-sm:border-4 max-sm:border-border max-sm:bg-border">
             {[
               { slug: 'rtx-4060-vs-rx-7600', title: 'RTX 4060 vs RX 7600', category: 'GPUs' },
               { slug: 'ryzen-5-7600x-vs-ryzen-7-5700x', title: 'Ryzen 5 7600X vs 7 5700X', category: 'CPUs' },
@@ -133,6 +136,7 @@ export function HomePageClient({ latestOffersSection, priceDropSection, showGame
                 title={comparison.title}
                 description={comparison.category}
                 actionLabel="Ver comparativa"
+                layout="row"
               />
             ))}
           </section>

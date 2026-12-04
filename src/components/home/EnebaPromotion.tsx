@@ -52,15 +52,20 @@ export function EnebaPromotion() {
         Claves digitales que se activan en Argentina, con plataforma, región e idioma revisados. Mirá precios y condiciones antes de comprar.
       </p>
 
-      <ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+      {/* En celular (< 640 px) las cuatro portadas van en una fila, sin nombres: en 2×2 el bloque
+          medía 892 px a 390 de ancho (03/12/2026). Entre 640 y 767 px siguen en dos columnas. */}
+      <ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4 max-sm:mt-4 max-sm:grid-cols-4 max-sm:gap-2">
         {HIGHLIGHTS.map((game) => (
           <li key={game.id} className="min-w-0">
             <Link href="/juegos-digitales" prefetch={false} onClick={trackEnebaPromotionClick} tabIndex={-1} aria-hidden="true"
               className="group flex h-full flex-col border-2 border-border bg-background transition-colors hover:border-secondary">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={game.coverUrl} alt="" width={300} height={300} loading="lazy" decoding="async"
-                referrerPolicy="no-referrer" className="aspect-square w-full border-b-2 border-border object-cover" />
-              <span className="flex flex-1 flex-col gap-1 p-2">
+                referrerPolicy="no-referrer" className="aspect-square w-full border-b-2 border-border object-cover max-sm:border-b-0" />
+              {/* En celular sólo la portada: a 57 px de ancho los nombres se cortaban a mitad de
+                  palabra con el piso de 14 px. El enlace es decorativo (aria-hidden); el botón de
+                  abajo lleva a la selección. */}
+              <span className="flex flex-1 flex-col gap-1 p-2 max-sm:hidden">
                 <span className="line-clamp-2 font-mono text-xs font-bold leading-snug text-foreground group-hover:text-secondary">{game.name}</span>
                 <span className="mt-auto font-mono text-xs text-muted-foreground">{game.platform}</span>
               </span>

@@ -30,6 +30,7 @@ export async function PriceDropSection() {
       <ProductGrid
         products={products.slice(0, 4)}
         compact
+        layout="row"
         emptyMessage="No hay productos con baja de precio detectada por ahora."
         surface="home_price_drop"
       />

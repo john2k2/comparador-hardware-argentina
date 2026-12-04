@@ -67,7 +67,8 @@ export const ProductCard = React.memo(function ProductCard({
   imageLoading = 'lazy',
   layout = 'card',
 }: ProductCardProps) {
-  const row = layout === 'row' && !compact;
+  // La fila también sirve para la tarjeta compacta (portada): desde 640 px sigue siendo compacta.
+  const row = layout === 'row';
   const {
     bestPrice,
     comparableStoreCount,
@@ -166,7 +167,8 @@ export const ProductCard = React.memo(function ProductCard({
         row
           // 88 px: el rótulo «COMPARADO» debajo de la foto no entra en menos con el piso de 14 px.
           // La flecha es la tercera columna: nada posicionado tapa el contorno de foco.
-          ? 'grid grid-cols-[88px_minmax(0,1fr)_20px] gap-3 sm:flex sm:flex-col sm:gap-0 sm:border-[3px] sm:border-border sm:shadow-[6px_6px_0px_0px_var(--color-primary)] sm:motion-safe:group-hover:-translate-y-1 sm:motion-safe:group-hover:translate-x-1'
+          ? cn('grid grid-cols-[88px_minmax(0,1fr)_20px] gap-3 sm:border-[3px] sm:border-border sm:shadow-[6px_6px_0px_0px_var(--color-primary)] sm:motion-safe:group-hover:-translate-y-1 sm:motion-safe:group-hover:translate-x-1',
+            compact ? 'sm:grid-cols-[120px_minmax(0,1fr)]' : 'sm:flex sm:flex-col sm:gap-0')
           : cn('border-[3px] border-border pixel-shadow-primary motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:translate-x-1',
             compact
               ? 'grid grid-cols-[80px_minmax(0,1fr)] sm:grid-cols-[120px_minmax(0,1fr)] gap-3'
@@ -184,7 +186,8 @@ export const ProductCard = React.memo(function ProductCard({
             />
             {/* En la tarjeta horizontal la foto mide 80-96 px: el descuento queda en el
                 precio tachado con su porcentaje, sin tapar la foto. */}
-            {hasPriceDrop && <p className={cn('absolute bottom-0 inset-x-0 bg-primary text-primary-foreground px-2 py-1 text-sm font-bold line-clamp-2', !compact && 'hidden sm:block')}
+            {/* La fila (compacta o no) sigue la regla de la tarjeta horizontal en celular. */}
+            {hasPriceDrop && <p className={cn('absolute bottom-0 inset-x-0 bg-primary text-primary-foreground px-2 py-1 text-sm font-bold line-clamp-2', (!compact || row) && 'hidden sm:block')}
               title={`Descuento informado: ${formatPriceARS(priceDropAmount)} (${priceDropPercent}%)`}>
               {`Descuento informado: ${formatPriceARS(priceDropAmount)} (${priceDropPercent}%)`}
             </p>}
@@ -193,7 +196,7 @@ export const ProductCard = React.memo(function ProductCard({
           {/* Sobre la foto en la grilla; debajo de la foto en la tarjeta horizontal. */}
           {freshStoreCount > 1 && (
             <div className={cn('bg-secondary text-secondary-foreground px-2 py-1 text-[12px] uppercase font-bold border-border left-[2px] border-r-2',
-              compact ? 'absolute top-[2px] border-b-2 max-sm:px-1 max-sm:font-mono' : 'max-sm:mt-1.5 max-sm:border-2 max-sm:px-1 max-sm:text-center max-sm:font-mono sm:absolute sm:top-[2px] sm:border-b-2')}>
+              compact && !row ? 'absolute top-[2px] border-b-2 max-sm:px-1 max-sm:font-mono' : 'max-sm:mt-1.5 max-sm:border-2 max-sm:px-1 max-sm:text-center max-sm:font-mono sm:absolute sm:top-[2px] sm:border-b-2')}>
               COMPARADO
             </div>
           )}
@@ -201,7 +204,7 @@ export const ProductCard = React.memo(function ProductCard({
           {/* En la tarjeta horizontal el porcentaje ya aparece junto al precio tachado. */}
           {hasDiscount && (
             <div className={cn('bg-primary text-primary-foreground px-2 py-1 text-[12px] uppercase font-bold border-border right-[2px] border-l-2',
-              compact ? 'absolute top-[2px] border-b-2' : 'max-sm:hidden sm:absolute sm:top-[2px] sm:border-b-2')}>
+              compact && !row ? 'absolute top-[2px] border-b-2' : 'max-sm:hidden sm:absolute sm:top-[2px] sm:border-b-2')}>
               -{discountPercent}%
             </div>
           )}
@@ -220,7 +223,7 @@ export const ProductCard = React.memo(function ProductCard({
           {/* El título identifica la variante (Ti, GB, OC): en la columna angosta del celular
               entra en cuatro líneas en lugar de cortarse en tres. */}
           <h3 className={cn('font-body text-[15px] normal-case tracking-normal leading-snug mb-2 text-foreground font-bold',
-            compact ? 'line-clamp-3 md:h-[4.25rem]'
+            compact ? cn('line-clamp-3 md:h-[4.25rem]', row && 'max-sm:mb-1 max-sm:text-sm max-sm:line-clamp-4')
               : row ? 'max-sm:mb-1 max-sm:text-sm line-clamp-4 sm:line-clamp-3 sm:h-[4.25rem]'
                 : 'line-clamp-4 sm:line-clamp-3 sm:h-[4.25rem]')}>
             {displayName}

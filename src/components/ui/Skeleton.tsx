@@ -55,7 +55,7 @@ export function ProductGridSkeleton({ count = 8, layout = 'card' }: { count?: nu
     // Lista de filas en celular, como ProductGrid en modo «row»; desde 640 px, las mismas tarjetas
     // que el esqueleto normal (pixel-shadow mide 8 px desde 640 px).
     return (
-      <div className="flex flex-col gap-[3px] max-sm:border-[3px] max-sm:border-border max-sm:bg-border sm:grid sm:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] sm:gap-5 lg:gap-6">
+      <div className="flex flex-col gap-[3px] max-sm:border-[3px] max-sm:border-border max-sm:bg-border max-sm:shadow-[6px_6px_0px_0px_var(--color-primary)] sm:grid sm:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] sm:gap-5 lg:gap-6">
         {Array.from({ length: count }).map((_, i) => (
           <div key={i} className="bg-card p-3 grid grid-cols-[88px_minmax(0,1fr)] gap-3 sm:p-4 sm:flex sm:flex-col sm:border-4 sm:border-border sm:shadow-[8px_8px_0px_0px_rgba(0,0,0,0.8)]">
             <Skeleton variant="rectangular" className="aspect-square sm:aspect-auto sm:h-40" />
