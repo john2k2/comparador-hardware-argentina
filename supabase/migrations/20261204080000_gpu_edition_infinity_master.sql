@@ -7,6 +7,10 @@
 -- deploy de 20261204050000; la sesión de scrapers ubicó la causa.
 --
 -- Misma lista en las dos funciones; la edición sigue ordenada y unida con '-'.
+-- Además la serie sale sin espacios ('red devil' -> 'reddevil'), como compactToken en pickVariant (TS):
+-- una prueba guardada por TS para una RX 9070 XT Red Devil de LionTech nunca coincidía en SQL (latente:
+-- hoy sin stock). catalog_explicit_offer_conflict compara la serie de los dos títulos con la misma
+-- función o con el texto crudo de ambos, así que no necesita cambio.
 -- Guardas: cada patrón debe aparecer una sola vez tal como está en producción. Idempotente.
 -- Revertir: misma operación invertida.
 begin;
@@ -20,7 +24,13 @@ declare
    $p$regexp_matches(t,'\m(evo|advanced|ice|aero|infinity|master)\M','g')$p$],
   array['public.catalog_explicit_offer_conflict(text,text,text)',
    $p$'\m(evo|advanced|ice|aero)\M'$p$,
-   $p$'\m(evo|advanced|ice|aero|infinity|master)\M'$p$]];
+   $p$'\m(evo|advanced|ice|aero|infinity|master)\M'$p$],
+  array['public.catalog_exact_offer_attributes(text,text)',
+   $p$  memory:=(regexp_match(t,'\mo?(\d{1,2})\s*gb\M'))[1];
+$p$,
+   $p$  series:=replace(series,' ','');
+  memory:=(regexp_match(t,'\mo?(\d{1,2})\s*gb\M'))[1];
+$p$]];
  fn regprocedure;
  definition text;
  occurrences integer;
