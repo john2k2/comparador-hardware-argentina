@@ -13,7 +13,6 @@ import { fetchVenexProducts } from './venex';
 import { fetchFullh4rdProducts } from './fullh4rd';
 import { fetchMaximusProducts } from './maximus';
 import { fetchGamingCityProducts } from './gamingcity';
-import { fetchGezatekProducts } from './gezatek';
 import { fetchCompugardenProducts } from './compugarden';
 import { fetchLoggProducts } from './logg';
 import { fetchPortalTechProducts } from './portaltech';
@@ -84,13 +83,6 @@ export const STORE_SCRAPERS: StoreScraper[] = [
     baseUrl: 'https://www.gamingcity.com.ar',
     buildSearchUrl: (query) => query,
     fn: ({ query, category, signal }) => fetchGamingCityProducts(query, category ?? DEFAULT_CATEGORY, signal),
-  },
-  {
-    id: 'gezatek',
-    displayName: 'Gezatek',
-    baseUrl: 'https://www.gezatek.com.ar',
-    buildSearchUrl: (query) => query,
-    fn: ({ query, category, signal }) => fetchGezatekProducts(query, category ?? DEFAULT_CATEGORY, signal),
   },
   {
     id: 'compugarden',

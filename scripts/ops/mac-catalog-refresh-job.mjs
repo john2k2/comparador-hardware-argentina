@@ -168,7 +168,7 @@ const UPSTREAM_DIAGNOSTIC_STORES = `37bytes acuarioinsumos armytech beings click
  hftecnologia integradosargentinos liontech megasoft mexx noxie portaltech venex fullh4rd compragamer maximus
  gamingcity gezatek compugarden logg katech dinobyte maxtecno rockethard scphardstore shopgamer slotone
  spacevideojuegos thegamershop hardcore goldentechstore vertexretail wiztech xtpc
- black crosshair netgaming bracatech mymcomputacion compel diamond other`.split(/\s+/);
+ black crosshair netgaming bracatech mymcomputacion compel diamond auragamer bithard gamingpoint other`.split(/\s+/);
 const UPSTREAM_DIAGNOSTIC_REASONS = ['accepted', 'offer-outside-snapshot', 'destination-conflict', 'observation-invalid',
   'local-date-invalid', 'not-newer', 'product-missing', 'product-variant-unproven', 'source-identity-unproven',
   'source-variant-unproven', 'source-sku-conflict'];
