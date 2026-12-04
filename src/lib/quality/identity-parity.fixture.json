@@ -859,6 +859,165 @@
     "form": "m2",
     "title": "ssd samsung 990 pro 2tb nvme m 2"
    }
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Memoria Ram Kingston Fury Beast 8GB 3200 Mhz DDR4 CL16 1.35V Single Negro",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Memoria Ram UDIMM KINGSTON Fury Beast 16GB DDR4 3200 Mhz CL16 1.35V Single Negro",
+   "expected": {
+    "model": "ram:kingston:beast:16gb:ddr4:3200:dimm:base:1x16:16:black",
+    "capacity": "16",
+    "kit": "1x16",
+    "generation": "ddr4",
+    "speed": "3200",
+    "form": "dimm",
+    "latency": "16",
+    "color": "black",
+    "profile": "",
+    "condition": "",
+    "title": "memoria ram udimm kingston fury beast 16gb ddr4 3200 mhz cl16 1 35v 1x16gb black"
+   }
+  },
+  {
+   "category": "memoria-ram",
+   "title": "MEMORIA PATRIOT DDR5 VIPER ELITE 5 32GB DDR5 CL32 RGB 7000MTS WHITE HS DUAL KIT PE001045",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "MEMORIA PATRIOT DDR5 VIPER ELITE 5 RGB 48GB 6000 MTS CL30 WHITE H DUAL KIT PE001042",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Kit Memoria RAM PUSKILL RGB DDR5 32GB (2x16GB) 6400MHz 1.25V",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "MEMORIA 16GB (2X8GB) DDR4 3200 CORSAIR VENGEANCE RGB RS",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "MEMORIA PATRIOT DDR5 VIPER ELITE 5 32GB DDR5 CL38 7000MTS WHITE AND BLACK HS KIT PE001082",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "MEMORIA PATRIOT VIPER VENOM DDR5 16GB 5200 MHZ CL36 BLK/SIR HS DUAL KIT PE000871",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Memoria SODIMM DDR4 ADATA 16GB 3200MHz",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Memoria SODIMM DDR4 ADATA 16GB 3200MHz CL22",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "DDR5 16GB KINGSTON 5600MHZ CL36 FURY BEAST BLACK",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "MEMORIA PATRIOT VIPER VENOM DDR5 16GB 5600MT/S CL40 BLK/SIR HS DUAL KIT PE000872",
+   "expected": null
+  },
+  {
+   "category": "almacenamiento",
+   "title": "Almacenamiento Disco Solido SSD SATA Patriot 480GB Burst Elite PBE480GS25SSDR",
+   "expected": null
+  },
+  {
+   "category": "almacenamiento",
+   "title": "Almacenamiento Disco Solido SSD SATA Raptor 480GB Legacy RAP-SSD-SATA-480GB",
+   "expected": null
+  },
+  {
+   "category": "almacenamiento",
+   "title": "DISCO SOLIDO SSD MSI 480GB SPATIUM S270 SATA 2.5",
+   "expected": null
+  },
+  {
+   "category": "almacenamiento",
+   "title": "Disco SSD M.2 SATA III 1TB Netac N535N 3D NAND",
+   "expected": {
+    "media": "ssd",
+    "brand": "netac",
+    "model": "n535n",
+    "capacity": "1000",
+    "interface": "sata",
+    "form": "m2",
+    "title": "disco ssd m 2 sata iii 1tb netac n535n 3d nand"
+   }
+  },
+  {
+   "category": "almacenamiento",
+   "title": "Disco SSD M.2 SATA III 512GB Netac N535N 3D NAND",
+   "expected": {
+    "media": "ssd",
+    "brand": "netac",
+    "model": "n535n",
+    "capacity": "512",
+    "interface": "sata",
+    "form": "m2",
+    "title": "disco ssd m 2 sata iii 512gb netac n535n 3d nand"
+   }
+  },
+  {
+   "category": "almacenamiento",
+   "title": "DISCO SOLIDO SSD M2 KINGSTON NVME 1TB NV3 PCIE 4.0 6000MB/S",
+   "expected": {
+    "media": "ssd",
+    "brand": "kingston",
+    "model": "nv3",
+    "capacity": "1000",
+    "interface": "pcie",
+    "form": "m2",
+    "title": "disco solido ssd m2 kingston nvme 1tb nv3 pcie 4 0 6000mb s"
+   }
+  },
+  {
+   "category": "almacenamiento",
+   "title": "DISCO SSD M2 NVME 1TB ADATA LEGEND 860",
+   "expected": {
+    "media": "ssd",
+    "brand": "adata",
+    "model": "legend860",
+    "capacity": "1000",
+    "interface": "pcie",
+    "form": "m2",
+    "title": "disco ssd m2 nvme 1tb adata legend 860"
+   }
+  },
+  {
+   "category": "almacenamiento",
+   "title": "Disco Interno SSD TEAM GROUP MP44L 500GB M.2 NVMe PCIe 4.0 5000MB/s",
+   "expected": null
+  },
+  {
+   "category": "almacenamiento",
+   "title": "DISCO RIGIDO EXTERNO 1TB WD ELEMENTS USB 3.0",
+   "expected": null
+  },
+  {
+   "category": "almacenamiento",
+   "title": "Disco Rigido 1Tb Seagate Sata Iii Skyhawk St1000Vx013",
+   "expected": null
+  },
+  {
+   "category": "almacenamiento",
+   "title": "Disco Rigido Externo Adata 1tb Hv300 Slim Usb 3.1 Azul Azul",
+   "expected": null
   }
  ]
 }
