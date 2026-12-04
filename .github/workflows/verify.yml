@@ -92,6 +92,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/tests/diamond_shared_store.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/new_stores_and_gezatek_qloud.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/woo_shared_feed_new_stores.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/shared_feed_refresh_policy.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/catalog_product_prefilter.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/catalog_current_seed.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/catalog_search_lookup.sql
