@@ -1,0 +1,864 @@
+{
+ "description": "Paridad de identidad TS/SQL: exactOfferAttributes (TS) y catalog_exact_offer_attributes (SQL) deben devolver exactamente expected (null = sin prueba posible). Títulos reales de tiendas, 04/12/2026. Si cambia una regla, actualizar este archivo y los dos lados en el mismo cambio.",
+ "cases": [
+  {
+   "category": "procesadores",
+   "title": "Micro Procesador Core I5-12400F",
+   "expected": {
+    "family": "corei5",
+    "model": "12400",
+    "suffixes": "f",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "MICRO AMD (AM5) RYZEN 7 9850X3D 47GHz 8-Core (100-100001973WOF)",
+   "expected": {
+    "family": "ryzen7",
+    "model": "9850",
+    "suffixes": "x3d",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Procesador AMD Ryzen 5 9600X 5.4GHz 32MB Gráficos Radeon Zen5 AM5",
+   "expected": {
+    "family": "ryzen5",
+    "model": "9600",
+    "suffixes": "x",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Procesador AMD Ryzen 5 5600 AM4",
+   "expected": {
+    "family": "ryzen5",
+    "model": "5600",
+    "suffixes": "",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Proces. AMD Ryzen 7 7800X3D AM5 CON VIDEO SIN COOLER (4930)",
+   "expected": {
+    "family": "ryzen7",
+    "model": "7800",
+    "suffixes": "x3d",
+    "packaging": "",
+    "cooler": "excluded",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Microprocesador Amd Ryzen 7 5700G 5gen AM4",
+   "expected": {
+    "family": "ryzen7",
+    "model": "5700",
+    "suffixes": "g",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Micro Procesador AMD Ryzen 5 5600 4.4 GHz Turbo C/Cooler - AM4",
+   "expected": {
+    "family": "ryzen5",
+    "model": "5600",
+    "suffixes": "",
+    "packaging": "",
+    "cooler": "included",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Micro AMD Ryzen 7 5800XT 4.8 Ghz AM4 (Sin Cooler)",
+   "expected": {
+    "family": "ryzen7",
+    "model": "5800",
+    "suffixes": "xt",
+    "packaging": "",
+    "cooler": "excluded",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Procesador Amd Ryzen 7 5800Xt 3.8Ghz Am4 C/Cooler",
+   "expected": {
+    "family": "ryzen7",
+    "model": "5800",
+    "suffixes": "xt",
+    "packaging": "",
+    "cooler": "included",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "MICRO AMD RYZEN 5 5500 S/VIDEO C/COOLER BOX",
+   "expected": {
+    "family": "ryzen5",
+    "model": "5500",
+    "suffixes": "",
+    "packaging": "box",
+    "cooler": "included",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "MICRO AMD RYZEN 5 3500X S/VIDEO C/COOLER CPU AM4",
+   "expected": {
+    "family": "ryzen5",
+    "model": "3500",
+    "suffixes": "x",
+    "packaging": "",
+    "cooler": "included",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Micro AMD Ryzen 7 8700G 5.1 Ghz AM5",
+   "expected": {
+    "family": "ryzen7",
+    "model": "8700",
+    "suffixes": "g",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Proces. AMD Ryzen 5 9600 AM5 CON VIDEO CON COOLER (6934)",
+   "expected": {
+    "family": "ryzen5",
+    "model": "9600",
+    "suffixes": "",
+    "packaging": "",
+    "cooler": "included",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Procesador AMD AM5 Ryzen 5 9600X",
+   "expected": {
+    "family": "ryzen5",
+    "model": "9600",
+    "suffixes": "x",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Procesador Intel Raptor Lake Core I5-13400 10C/16T (6P/4E) Lga1700",
+   "expected": {
+    "family": "corei5",
+    "model": "13400",
+    "suffixes": "",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "MICRO AMD (AM5) RYZEN 9 9900X3D (100-100001368WOF) SIN COOLER",
+   "expected": {
+    "family": "ryzen9",
+    "model": "9900",
+    "suffixes": "x3d",
+    "packaging": "",
+    "cooler": "excluded",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "PROCESADOR AMD RYZEN 7 7800X3D AM5",
+   "expected": {
+    "family": "ryzen7",
+    "model": "7800",
+    "suffixes": "x3d",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Procesador Amd Ryzen 7 5700x S/video Integrado S/cooler Am4 Blister",
+   "expected": {
+    "family": "ryzen7",
+    "model": "5700",
+    "suffixes": "x",
+    "packaging": "",
+    "cooler": "excluded",
+    "condition": ""
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video AMD Radeon Asrock RX 9060 XT Challenger OC 8GB GDDR6",
+   "expected": {
+    "family": "rx",
+    "model": "9060",
+    "suffixes": "xt",
+    "memory": "8",
+    "brand": "asrock",
+    "series": "challenger",
+    "edition": "",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr6",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "VGA 16GB RTX 5060 TI MSI SHADOW 2X PLUS",
+   "expected": {
+    "family": "rtx",
+    "model": "5060",
+    "suffixes": "ti",
+    "memory": "16",
+    "brand": "msi",
+    "series": "shadow",
+    "edition": "",
+    "fans": "2x",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": ""
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video GIGABYTE AMD Radeon RX 9060XT GAMING OC 16GB",
+   "expected": {
+    "family": "rx",
+    "model": "9060",
+    "suffixes": "xt",
+    "memory": "16",
+    "brand": "gigabyte",
+    "series": "gaming",
+    "edition": "",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr6",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Asus Rtx 5060 Ti 8Gb Gddr7 Oc Dual",
+   "expected": {
+    "family": "rtx",
+    "model": "5060",
+    "suffixes": "ti",
+    "memory": "8",
+    "brand": "asus",
+    "series": "dual",
+    "edition": "",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa De Video Msi Geforce Rtx 5060 Ti Ventus 2X Oc Plus 8Gb Gddr7",
+   "expected": {
+    "family": "rtx",
+    "model": "5060",
+    "suffixes": "ti",
+    "memory": "8",
+    "brand": "msi",
+    "series": "ventus",
+    "edition": "",
+    "fans": "2x",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de video Gigabyte Eagle Max RTX 5060 OC 8GB",
+   "expected": {
+    "family": "rtx",
+    "model": "5060",
+    "suffixes": "",
+    "memory": "8",
+    "brand": "gigabyte",
+    "series": "eagle",
+    "edition": "",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video MSI GeForce RTX 5060 TI 16GB GAMING OC - OUTLET",
+   "expected": {
+    "family": "rtx",
+    "model": "5060",
+    "suffixes": "ti",
+    "memory": "16",
+    "brand": "msi",
+    "series": "gaming",
+    "edition": "",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa De Video Msi Geforce Rtx 5060 Shadow 8G",
+   "expected": null
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa Msi Geforce Rtx 5070 12G Shadow 2X Oc",
+   "expected": null
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video MSI GeForce RTX 5060 8GB CYCLONE OC - OUTLET",
+   "expected": null
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa De Video Asus Geforce Rtx 5070 12G Prime GDDR7",
+   "expected": null
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa De Video ASUS Prime Geforce Rtx 5060 Ti 16GB Gddr7 Oc",
+   "expected": {
+    "family": "rtx",
+    "model": "5060",
+    "suffixes": "ti",
+    "memory": "16",
+    "brand": "asus",
+    "series": "prime",
+    "edition": "",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video Msi Nvidia Geforce RTX 5070 SHADOW 3X 12GB OC GDDR7",
+   "expected": {
+    "family": "rtx",
+    "model": "5070",
+    "suffixes": "",
+    "memory": "12",
+    "brand": "msi",
+    "series": "shadow",
+    "edition": "",
+    "fans": "3x",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa De Video Asus Dual Rtx 5060Ti 16Gb",
+   "expected": {
+    "family": "rtx",
+    "model": "5060",
+    "suffixes": "ti",
+    "memory": "16",
+    "brand": "asus",
+    "series": "dual",
+    "edition": "",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": ""
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video MSI NVIDIA GeForce RTX 5070 12GB World of...",
+   "expected": null
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video MSI GeForce RTX 5060 Ti 16GB Ventus 2X OC Plus 912-V535-097",
+   "expected": {
+    "family": "rtx",
+    "model": "5060",
+    "suffixes": "ti",
+    "memory": "16",
+    "brand": "msi",
+    "series": "ventus",
+    "edition": "",
+    "fans": "2x",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video ASUS TUF GeForce RTX 5070 Gaming OC 12GB",
+   "expected": {
+    "family": "rtx",
+    "model": "5070",
+    "suffixes": "",
+    "memory": "12",
+    "brand": "asus",
+    "series": "tuf",
+    "edition": "",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "PLACA DE VIDEO GeForce RTX 5060 8GB GIGABYTE EAGLE MAX OC 3X",
+   "expected": {
+    "family": "rtx",
+    "model": "5060",
+    "suffixes": "",
+    "memory": "8",
+    "brand": "gigabyte",
+    "series": "eagle",
+    "edition": "",
+    "fans": "3x",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "VGA 8GB RTX 5060 TI ASUS PRIME OC GDDR7",
+   "expected": {
+    "family": "rtx",
+    "model": "5060",
+    "suffixes": "ti",
+    "memory": "8",
+    "brand": "asus",
+    "series": "prime",
+    "edition": "",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "VIDEO RADEON RX 9060 XT 8GB ASROCK CHALLENGER",
+   "expected": {
+    "family": "rx",
+    "model": "9060",
+    "suffixes": "xt",
+    "memory": "8",
+    "brand": "asrock",
+    "series": "challenger",
+    "edition": "",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr6",
+    "clock": ""
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa De Video GeForce RTX 5070 12Gb Inno3D Twin X2",
+   "expected": null
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video Msi Nvidia Geforce RTX 5060 TI Ventus 2X 8GB OC PLUS GDDR7",
+   "expected": {
+    "family": "rtx",
+    "model": "5060",
+    "suffixes": "ti",
+    "memory": "8",
+    "brand": "msi",
+    "series": "ventus",
+    "edition": "",
+    "fans": "2x",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "memoria-ram",
+   "title": "MEMORIA ADATA DDR5 8GB 5600MHz XPG LANCER BLACK RGB HEATSINK",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Memoria RAM DDR5 32GB Kingston 5600MHz Fury Beast Black RGB",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Memoria Corsair DDR5 8GB 5200MHz Vengeance Grey CL40",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Memoria Ram Kimota 8GB 2666 Mhz DDR4",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Memoria RAM Patriot 8GB DDR5 5600Mhz Signature",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Memoria RAM Patriot 8GB DDR4 3200Mhz Viper Steel RGB PVSR48G320C8",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Memoria Ram UDIMM ADATA 8GB DDR5 5600MHz CL46 1.1V",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Memoria Ram Netac Basic Ddr4 Dimm 8gb 3200 Mt/s C16",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Memoria Ddr4 8Gb 3200Mhz Hiksemi Armor White U-Dimm",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Memoria RAM HIKSEMI Hiker DDR4 8GB 3200 MHz",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "MEMORIA RAM DDR4 PUSKILL KILLBLADE 8GB 3200MHZ",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Memoria Ram DDR4 - 8Gb 3200 Mhz Hiksemi",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "MEMORIA 8GB DDR5 5600 KINGSTON NO-ECC KCP556US6-8",
+   "expected": null
+  },
+  {
+   "category": "memoria-ram",
+   "title": "MEMORIA 8GB DDR5 4800 KINGSTON NO-ECC KCP548US6-8",
+   "expected": null
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video Gigabyte GeForce RTX 5070 12GB GDDR7 AORUS MASTER",
+   "expected": {
+    "family": "rtx",
+    "model": "5070",
+    "suffixes": "",
+    "memory": "12",
+    "brand": "gigabyte",
+    "series": "aorus",
+    "edition": "master",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": ""
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video Gigabyte AORUS GeForce RTX 5070 Ti 16GB GDDR7 INFINITY",
+   "expected": {
+    "family": "rtx",
+    "model": "5070",
+    "suffixes": "ti",
+    "memory": "16",
+    "brand": "gigabyte",
+    "series": "aorus",
+    "edition": "infinity",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": ""
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa De Video Rtx 5080 16GB Gigabyte Aorus Gddr7 Infinity Black",
+   "expected": {
+    "family": "rtx",
+    "model": "5080",
+    "suffixes": "",
+    "memory": "16",
+    "brand": "gigabyte",
+    "series": "aorus",
+    "edition": "infinity",
+    "fans": "",
+    "color": "black",
+    "memoryType": "gddr7",
+    "clock": ""
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video Gigabyte AORUS Geforce RTX 5080 16GB GDDR7 MASTER ICE",
+   "expected": {
+    "family": "rtx",
+    "model": "5080",
+    "suffixes": "",
+    "memory": "16",
+    "brand": "gigabyte",
+    "series": "aorus",
+    "edition": "ice-master",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": ""
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa Powercolor Red Devil AMD Radeon RX 9070 XT 16GB GDDR6",
+   "expected": {
+    "family": "rx",
+    "model": "9070",
+    "suffixes": "xt",
+    "memory": "16",
+    "brand": "powercolor",
+    "series": "reddevil",
+    "edition": "",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr6",
+    "clock": ""
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "PLACA DE VIDEO GeForce RTX 5070 12GB GIGABYTE AERO OC",
+   "expected": {
+    "family": "rtx",
+    "model": "5070",
+    "suffixes": "",
+    "memory": "12",
+    "brand": "gigabyte",
+    "series": "aero",
+    "edition": "aero",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa De Video GeForce RTX 5060 8Gb Asus Dual Oc Evo",
+   "expected": {
+    "family": "rtx",
+    "model": "5060",
+    "suffixes": "",
+    "memory": "8",
+    "brand": "asus",
+    "series": "dual",
+    "edition": "evo",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video Asus Nvidia Geforce RTX 5060 Dual Evo OC 8GB GDDR7",
+   "expected": {
+    "family": "rtx",
+    "model": "5060",
+    "suffixes": "",
+    "memory": "8",
+    "brand": "asus",
+    "series": "dual",
+    "edition": "evo",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr7",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video Gigabyte RTX 5050 Gaming OC 8GB",
+   "expected": {
+    "family": "rtx",
+    "model": "5050",
+    "suffixes": "",
+    "memory": "8",
+    "brand": "gigabyte",
+    "series": "gaming",
+    "edition": "",
+    "fans": "",
+    "color": "",
+    "memoryType": "",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video MSI RTX 5060 Ventus 2X OC 8GB GDDR6",
+   "expected": {
+    "family": "rtx",
+    "model": "5060",
+    "suffixes": "",
+    "memory": "8",
+    "brand": "msi",
+    "series": "ventus",
+    "edition": "",
+    "fans": "2x",
+    "color": "",
+    "memoryType": "gddr6",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "tarjetas-graficas",
+   "title": "Placa de Video Gigabyte Radeon RX 9060 XT Gaming OC 16GB",
+   "expected": {
+    "family": "rx",
+    "model": "9060",
+    "suffixes": "xt",
+    "memory": "16",
+    "brand": "gigabyte",
+    "series": "gaming",
+    "edition": "",
+    "fans": "",
+    "color": "",
+    "memoryType": "gddr6",
+    "clock": "oc"
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Procesador AMD Ryzen 5 7600 AM5 c/Cooler",
+   "expected": {
+    "family": "ryzen5",
+    "model": "7600",
+    "suffixes": "",
+    "packaging": "",
+    "cooler": "included",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "MICRO AMD RYZEN 5 5500 S/VIDEO C/COOLER BOX AM4",
+   "expected": {
+    "family": "ryzen5",
+    "model": "5500",
+    "suffixes": "",
+    "packaging": "box",
+    "cooler": "included",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "CPU INTEL CORE I5-14400F S1700 TRAY SIN COOLER",
+   "expected": {
+    "family": "corei5",
+    "model": "14400",
+    "suffixes": "f",
+    "packaging": "tray",
+    "cooler": "excluded",
+    "condition": ""
+   }
+  },
+  {
+   "category": "memoria-ram",
+   "title": "Memoria Ram UDIMM KINGSTON Fury Beast 8GB DDR4 3200MHz CL16 1.35V Single Negro",
+   "expected": {
+    "model": "ram:kingston:beast:8gb:ddr4:3200:dimm:base:1x8:16:black",
+    "capacity": "8",
+    "kit": "1x8",
+    "generation": "ddr4",
+    "speed": "3200",
+    "form": "dimm",
+    "latency": "16",
+    "color": "black",
+    "profile": "",
+    "condition": "",
+    "title": "memoria ram udimm kingston fury beast 8gb ddr4 3200mhz cl16 1 35v 1x8gb black"
+   }
+  },
+  {
+   "category": "memoria-ram",
+   "title": "MEMORIA RAM 8GB DDR4 3200 HIKSEMI ARMOR",
+   "expected": null
+  },
+  {
+   "category": "almacenamiento",
+   "title": "Disco SSD Kingston NV3 1TB M.2 NVMe PCIe 4.0",
+   "expected": {
+    "media": "ssd",
+    "brand": "kingston",
+    "model": "nv3",
+    "capacity": "1000",
+    "interface": "pcie",
+    "form": "m2",
+    "title": "disco ssd kingston nv3 1tb m 2 nvme pcie 4 0"
+   }
+  },
+  {
+   "category": "almacenamiento",
+   "title": "SSD Samsung 990 PRO 2TB NVMe M.2",
+   "expected": {
+    "media": "ssd",
+    "brand": "samsung",
+    "model": "990pro",
+    "capacity": "2000",
+    "interface": "pcie",
+    "form": "m2",
+    "title": "ssd samsung 990 pro 2tb nvme m 2"
+   }
+  }
+ ]
+}
