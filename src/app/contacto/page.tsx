@@ -108,15 +108,15 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
         </div>
         </div>
 
-        {/* Desplegables nativos: el texto sigue en el HTML. */}
-        <details className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 space-y-2">
+        {/* Desplegables nativos: el texto sigue en el HTML. Margen en los párrafos (no space-y): cerrado, el summary no es el último hijo y space-y le dejaba 12 px debajo. */}
+        <details className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 [&>p]:mt-3">
           <summary className="min-h-11 cursor-pointer py-2 marker:text-secondary"><h2 className="inline text-secondary font-bold">[ TIEMPOS ]</h2></summary>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             No hay SLA formal todavía. Mientras el proyecto siga en etapa de mejora, las respuestas y correcciones dependen de disponibilidad operativa.
           </p>
         </details>
 
-        <details className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 space-y-3">
+        <details className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 [&>p]:mt-3">
           <summary className="min-h-11 cursor-pointer py-2 marker:text-secondary"><h2 className="inline text-secondary font-bold">[ REPORTES ÚTILES ]</h2></summary>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             Los reportes más valiosos son los que ayudan a verificar problemas concretos: producto mal agrupado, enlace roto, precio imposible, stock inconsistente o una categoría que no refleja bien la intención de búsqueda. Si enviás capturas o ejemplos específicos, el análisis suele ser mucho más rápido.
@@ -126,7 +126,7 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
           </p>
         </details>
 
-        <details className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 space-y-3">
+        <details className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 [&>p]:mt-3">
           <summary className="min-h-11 cursor-pointer py-2 marker:text-secondary"><h2 className="inline text-secondary font-bold">[ ALCANCE DEL CONTACTO ]</h2></summary>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             Este canal está pensado para consultas relacionadas con el comparador. No gestionamos ventas, cobros, garantías, devoluciones ni soporte post compra de las tiendas enlazadas. Para cualquier operación comercial concreta, la referencia válida siempre es el comercio de destino.

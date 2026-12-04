@@ -31,12 +31,11 @@ test.describe('páginas editoriales en celular', () => {
     expect(await noOverflow(page)).toBeLessThanOrEqual(1);
   });
 
-  test('acerca y contacto: bloques largos desplegables; «Para tiendas» abierto', async ({ page }) => {
+  test('acerca abierta (criterio editorial a la vista); contacto con bloques largos desplegables', async ({ page }) => {
+    // Acerca no pliega nada: su criterio editorial es transparencia que tiene que verse sin un clic.
     await page.goto('/acerca');
-    const about = page.locator('#main-content details');
-    await expect(about).toHaveCount(2);
-    await expect(about.locator('p').first()).toBeHidden();
-    expect((await about.first().locator('p').first().textContent())!.length).toBeGreaterThan(60);
+    await expect(page.locator('#main-content details')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: /CRITERIO EDITORIAL/ })).toBeVisible();
     await expect(page.locator('#tiendas').getByText(/User-Agent/)).toBeVisible();
     expect(await noOverflow(page)).toBeLessThanOrEqual(1);
 

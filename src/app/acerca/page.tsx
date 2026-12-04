@@ -61,26 +61,25 @@ export default function AcercaPage() {
           </div>
         </div>
 
-        {/* Desplegables nativos (texto en el HTML). «Para tiendas» queda abierto: lo enlaza el User-Agent. */}
-        <details className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 space-y-3">
-          <summary className="min-h-11 cursor-pointer py-2 marker:text-secondary"><h2 className="inline text-secondary font-bold">[ CRITERIO EDITORIAL ]</h2></summary>
+        <div className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 space-y-3">
+          <h2 className="text-secondary font-bold">[ CRITERIO EDITORIAL ]</h2>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             El objetivo del proyecto no es listar cualquier resultado sin contexto, sino priorizar coincidencias útiles entre tiendas para que la comparación sea defendible. Cuando una ficha parece duplicada, ambigua o mezcla variantes incompatibles, preferimos marcarla como trabajo en curso antes que mostrar una falsa equivalencia.
           </p>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             También buscamos que cada página pública tenga una función clara: la home como puerta de entrada, las categorías como landings útiles, y las páginas de producto como comparativas concretas. Ese enfoque guía tanto la indexación como las mejoras de SEO, accesibilidad y rendimiento.
           </p>
-        </details>
+        </div>
 
-        <details className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 space-y-3">
-          <summary className="min-h-11 cursor-pointer py-2 marker:text-secondary"><h2 className="inline text-secondary font-bold">[ QUÉ ESPERAR DEL SITIO ]</h2></summary>
+        <div className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 space-y-3">
+          <h2 className="text-secondary font-bold">[ QUÉ ESPERAR DEL SITIO ]</h2>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             Vas a encontrar enlaces a tiendas, referencias de precio, señales de stock y, cuando aplica, diferencias entre ofertas comparables. Aun así, la decisión final siempre debe validarse dentro de la tienda de destino porque disponibilidad, cuotas, costos de envío y condiciones comerciales pueden cambiar sin previo aviso.
           </p>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             Si notás errores de agrupación, fichas débiles o precios evidentemente rotos, ese feedback es útil para mejorar la calidad del catálogo. La meta es que el comparador sea cada vez más confiable y menos ruidoso para compras reales en Argentina.
           </p>
-        </details>
+        </div>
 
         <div id="tiendas" className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 space-y-3 scroll-mt-24">
           <h2 className="text-secondary font-bold">[ PARA TIENDAS ]</h2>
