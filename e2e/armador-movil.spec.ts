@@ -65,6 +65,23 @@ test.describe('armador en celular', () => {
     const list = page.getByRole('region', { name: 'Componentes de tu PC' });
     expect((await list.boundingBox())!.height).toBeLessThanOrEqual(8 * 80);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+
+    // «Empezar de cero» vacía el armado y vuelve a abrir la primera pieza.
+    await page.getByRole('button', { name: 'Empezar de cero' }).click();
+    await expect(cpu).toHaveAttribute('aria-expanded', 'true');
+    await expect(cpu).toContainText('Sin elegir');
+  });
+
+  test('una pieza elegida fuera del total se marca «Sin confirmar» en su fila', async ({ page }) => {
+    await openBuilder(page);
+    await page.getByLabel('Elegir Procesador').selectOption('cpu-5600');
+    const cpu = page.getByRole('button', { name: /^Procesador/ });
+    await expect(cpu).toContainText('100.000');
+    // Con las ofertas vencidas (más de 3 h), la pieza sigue elegida pero no suma.
+    await page.clock.setFixedTime(new Date(browserNow.getTime() + 4 * 3_600_000));
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(cpu).toContainText('Sin confirmar');
+    await expect(cpu).not.toContainText('100.000');
   });
 
   test('el total va arriba del detalle y «Armar PC» junto al uso', async ({ page }) => {
@@ -89,7 +106,10 @@ for (const width of [640, 1440]) {
       for (const label of ['Procesador', 'Motherboard', 'Fuente', 'Refrigeración del procesador']) {
         await expect(page.getByLabel(`Elegir ${label}`)).toBeVisible();
       }
-      await expect(page.getByRole('button', { name: /^Motherboard/ })).toBeHidden();
+      // La fila del celular existe pero está oculta: así la prueba no pasa si el botón desaparece.
+      const row = page.getByRole('button', { name: /^Motherboard/, includeHidden: true });
+      await expect(row).toHaveCount(1);
+      await expect(row).toBeHidden();
       const card = page.locator('article[data-slot="cpu"]');
       expect(await card.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe('4px');
       const summary = page.getByRole('region', { name: 'Resumen del presupuesto' });

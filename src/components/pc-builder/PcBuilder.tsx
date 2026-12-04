@@ -252,27 +252,32 @@ export function PcBuilder({ initialBudget, invalidBudget = false }: { initialBud
           const rowState = selected?.name ?? (selection ? 'Pieza guardada no disponible'
             : !loading && !candidates.length ? (failedSlots.includes(slot) ? 'Catálogo no disponible' : 'Sin ofertas aptas: probá otro modelo')
               : slot === 'cooler' ? 'Si la CPU no trae disipador' : 'Sin elegir');
+          // Elegida pero fuera del total (oferta vieja, modelo en revisión o pieza no disponible): sin ✓ ni precio.
+          const unconfirmed = Boolean(selection) && line?.subtotal == null;
           return <article key={slot} className="border-4 border-border bg-card p-4 min-w-0 max-sm:border-0 max-sm:p-0" data-slot={slot}>
             {/* Celular: la fila abre y cierra los controles de la pieza. */}
             <h2 className="sm:hidden">
               <button type="button" aria-expanded={open} aria-controls={`pieza-${slot}`} onClick={() => setOpenSlot(open ? null : slot)}
                 className="flex w-full min-h-16 items-center gap-3 px-3.5 py-2.5 text-left normal-case tracking-normal focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-secondary">
                 <span aria-hidden="true" className={cn('grid size-6 flex-none place-items-center border-2 border-border font-body text-sm font-bold',
-                  selection ? 'border-secondary bg-secondary text-secondary-foreground' : 'bg-card')}>{selection ? '✓' : ''}</span>
+                  !selection ? 'bg-card' : unconfirmed ? 'border-primary bg-card text-primary' : 'border-secondary bg-secondary text-secondary-foreground')}>{!selection ? '' : unconfirmed ? '!' : '✓'}</span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  {/* Mono de 13 px: el piso de 14 px agrandaría una letra pixel de 9 px y «Refrigeración del procesador» no entraría. */}
-                  <span className="font-mono text-[13px] font-bold uppercase leading-snug text-secondary">{SLOT_LABELS[slot]}</span>
-                  <span className={cn('truncate font-body text-[13px] leading-snug', selection ? 'font-bold text-foreground' : 'text-muted-foreground')}>{rowState}</span>
+                  {/* Mono de 14 px (el piso del sitio): la letra pixel no entra; una etiqueta larga pasa a dos líneas. */}
+                  <span className="font-mono text-sm font-bold uppercase leading-snug text-secondary">{SLOT_LABELS[slot]}</span>
+                  <span className={cn('truncate font-body text-sm leading-snug', selection ? 'font-bold text-foreground' : 'text-muted-foreground')}>{rowState}</span>
                 </span>
                 {line?.subtotal != null && <span className="flex-none font-mono text-sm font-bold text-secondary">{formatPriceARS(line.subtotal)}</span>}
+                {unconfirmed && <span className="flex-none font-body text-sm font-bold text-primary">Sin confirmar</span>}
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4}
                   className={cn('size-[18px] flex-none text-foreground transition-transform', open && 'rotate-180')}><path d="m6 9 6 6 6-6" /></svg>
               </button>
             </h2>
-            <div id={`pieza-${slot}`} className={cn('max-sm:px-3.5 max-sm:pb-4', !open && 'max-sm:hidden')}>
+            {/* Al enfocar un control, la fila queda fijada: la apertura automática no la cierra con el foco adentro. */}
+            <div id={`pieza-${slot}`} className={cn('max-sm:px-3.5 max-sm:pb-4', !open && 'max-sm:hidden')}
+              onFocus={() => setOpenSlot((current) => current === undefined ? slot : current)}>
             <div className="flex justify-between gap-3 items-start max-sm:hidden"><h2 className="font-pixel text-xs text-secondary leading-relaxed">{SLOT_LABELS[slot]}</h2>
               {selection && <button className="font-body text-xs underline min-h-11 min-w-11 px-2 -my-2 -mr-2 inline-flex items-center justify-center" onClick={() => choose(slot, '')} aria-label={`Quitar ${SLOT_LABELS[slot]}`}>Quitar</button>}</div>
-            {slot === 'cooler' && <p className="font-body text-xs text-muted-foreground mt-1 max-sm:hidden">Necesaria si la CPU no incluye un disipador adecuado.</p>}
+            {slot === 'cooler' && <p className="font-body text-xs text-muted-foreground mt-1">Necesaria si la CPU no incluye un disipador adecuado.</p>}
             <div className="flex gap-2 mt-3"><input aria-label={`Buscar ${SLOT_LABELS[slot]}`} className={control} placeholder="Buscar por modelo" value={queries[slot] ?? ''} onChange={(event) => setQueries((current) => ({ ...current, [slot]: event.target.value }))} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void search(slot); } }} />
               <button type="button" className={button} onClick={() => void search(slot)} disabled={loading || searching !== null}>Buscar</button></div>
             <label className="block font-body text-xs mt-3">Componente<select aria-label={`Elegir ${SLOT_LABELS[slot]}`} className={`${control} mt-1`} value={selection?.productId ?? ''} onChange={(event) => choose(slot, event.target.value)} disabled={loading}>
