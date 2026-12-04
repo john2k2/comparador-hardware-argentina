@@ -93,40 +93,46 @@ export default function GuiasIndexPage() {
         </ul>
       </section>
 
+      {/* Auditoría visual del 04/12: «Armá con tu presupuesto» y «Compará antes de elegir» eran dos
+          cajas seguidas con enlaces; ahora es una sola lista con el armador primero. */}
       <section className="bg-card border-4 border-primary p-5 md:p-6 max-sm:p-4 pixel-shadow mb-8 max-sm:mb-6">
         <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-3">
-          [ ARMA CON TU PRESUPUESTO ]
+          [ ARMÁ O COMPARÁ ]
         </h2>
-        <p className="text-[12px] md:text-[12px] leading-relaxed normal-case text-foreground/85 font-mono max-sm:font-sans mb-4">
-          Ingresá tu monto, ajustá cada pieza y compará ofertas. Podés compartir el armado o descargar el presupuesto sin crear una cuenta.
-        </p>
-        <Link
-          href="/guia/armar"
-          className="inline-flex min-h-11 items-center border-4 border-primary bg-primary px-4 text-[12px] uppercase font-bold text-primary-foreground"
-        >
-          Armá tu PC →
-        </Link>
-      </section>
-
-      <section className="mt-8 max-sm:mt-6 bg-card border-4 border-border p-5 md:p-6 max-sm:p-4 pixel-shadow">
-        <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-3">
-          [ COMPARA ANTES DE ELEGIR ]
-        </h2>
-        <p className="text-[12px] md:text-[12px] leading-relaxed normal-case text-foreground/85 font-mono max-sm:font-sans mb-4">
-          Si ya tenés dos modelos en mente, compará sus ofertas y diferencias para gaming o productividad.
-          También podés explorar procesadores y placas de video con precios de varias tiendas.
-        </p>
-        <div className="flex flex-wrap gap-3 text-[12px] font-mono font-bold uppercase">
-          <Link href="/comparativa/comparar" className="inline-flex min-h-11 items-center border-2 border-primary px-3 text-primary hover:bg-primary hover:text-primary-foreground transition-colors">
-            Comparar productos →
-          </Link>
-          <Link href="/comparar/procesadores" className="inline-flex min-h-11 items-center border-2 border-border px-3 text-foreground hover:border-primary transition-colors">
-            Ver procesadores →
-          </Link>
-          <Link href="/comparar/placas-de-video" className="inline-flex min-h-11 items-center border-2 border-border px-3 text-foreground hover:border-primary transition-colors">
-            Ver placas de video →
-          </Link>
+        <div className="space-y-3 text-[12px] md:text-[12px] leading-relaxed normal-case text-foreground/85 font-mono max-sm:font-sans mb-4">
+          <p>
+            Ingresá tu monto, ajustá cada pieza y compará ofertas. Podés compartir el armado o descargar el presupuesto sin crear una cuenta.
+          </p>
+          <p>
+            Si ya tenés dos modelos en mente, compará sus ofertas y diferencias para gaming o productividad.
+            También podés explorar procesadores y placas de video con precios de varias tiendas.
+          </p>
         </div>
+        <ul className="flex flex-wrap gap-3 text-[12px] font-mono font-bold uppercase" aria-label="Armar o comparar">
+          <li>
+            <Link
+              href="/guia/armar"
+              className="inline-flex min-h-11 items-center border-4 border-primary bg-primary px-4 text-primary-foreground"
+            >
+              Armá tu PC →
+            </Link>
+          </li>
+          <li>
+            <Link href="/comparativa/comparar" className="inline-flex min-h-11 items-center border-2 border-primary px-3 text-primary hover:bg-primary hover:text-primary-foreground transition-colors">
+              Comparar productos →
+            </Link>
+          </li>
+          <li>
+            <Link href="/comparar/procesadores" className="inline-flex min-h-11 items-center border-2 border-border px-3 text-foreground hover:border-primary transition-colors">
+              Ver procesadores →
+            </Link>
+          </li>
+          <li>
+            <Link href="/comparar/placas-de-video" className="inline-flex min-h-11 items-center border-2 border-border px-3 text-foreground hover:border-primary transition-colors">
+              Ver placas de video →
+            </Link>
+          </li>
+        </ul>
       </section>
 
       <section className="mt-8 max-sm:mt-6 bg-card border-4 border-border p-5 md:p-6 max-sm:p-4 pixel-shadow">

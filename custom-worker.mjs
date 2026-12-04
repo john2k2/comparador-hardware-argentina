@@ -5,6 +5,7 @@ import { createPublicDocumentCache } from './src/lib/server/public-document-cach
 import { handleMeasurementEdgeRead } from './src/lib/measurement/edge-read.ts';
 import { handleObservedHomeRead } from './src/lib/home/edge-read.ts';
 import { handleAuthSessionEdge } from './src/lib/server/auth-session-edge.ts';
+import { handlePublicRedirectEdge } from './src/lib/seo/public-redirects.ts';
 import { observePriceAlerts } from './src/lib/alerts/notifier.ts';
 
 // Conservar el transporte nativo: Next adapta el global durante peticiones HTTP.
@@ -15,6 +16,9 @@ const publicFetch = createPublicDocumentCache((request, env, context) => handler
 const worker = {
   ...handler,
   fetch: createScanGuard(async (request, env, context) => {
+    // Antes que Next: con barra final (`/about/`) Next hacía dos saltos; acá es uno solo.
+    const legacyRedirect = handlePublicRedirectEdge(request);
+    if (legacyRedirect) return legacyRedirect;
     const session = await handleAuthSessionEdge(request, env, scheduledFetch);
     if (session) return session;
     const home = await handleObservedHomeRead(request, env, scheduledFetch);
