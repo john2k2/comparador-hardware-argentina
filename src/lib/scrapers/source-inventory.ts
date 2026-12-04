@@ -18,8 +18,7 @@ export const WOO_INVENTORY_STORES = new Set([...WOO_BATCH_STORES, 'katech']);
 /**
  * Tiendas Qloud cuyo inventario se lee del sitemap (28/11/2026). El sitemap sólo acredita
  * presencia: precio y stock salen después de la ficha visible (inventory-detail-discovery).
- * Click Gaming dejó Qloud por WooCommerce (04/12/2026) y queda fuera hasta leer bien su ficha visible;
- * Gezatek (migró a Qloud) y Gaming Point entraron ese día.
+ * Click Gaming dejó Qloud por WooCommerce (04/12/2026); Gezatek (migró a Qloud) y Gaming Point entraron ese día.
  */
 export const QLOUD_INVENTORY_STORES: ReadonlySet<string> = new Set([
   'hypergaming', 'megasoft', 'noxie', 'rockethard', 'black', 'crosshair', 'netgaming', 'bracatech', 'mymcomputacion', 'compel',

@@ -49,7 +49,8 @@ export function parseWooStoreKnownProducts(data: unknown,storeId: string,targets
   product.lowestPrice=price;product.highestPrice=price;product.averagePrice=price;
   product.prices[0].lastUpdated=observedAt;
   // GoldenTech corrobora este importe con transferencia/efectivo del principal.
-  product.prices[0].priceCondition=storeId==='maxtecno' || storeId==='goldentechstore'?'special':'unspecified';
+  // Click Gaming: su Store API devuelve el precio especial efectivo/transferencia de la ficha.
+  product.prices[0].priceCondition=storeId==='maxtecno' || storeId==='goldentechstore' || storeId==='clickgaming'?'special':'unspecified';
   product.specs.SourceListingId=String(item.id);
   if(Array.isArray(item.images) && object(item.images[0]) && typeof item.images[0].src==='string') {
    try { const image=new URL(item.images[0].src); if(image.protocol==='https:' && !image.username && !image.password) product.image=image.href; } catch { /* Una imagen inválida no invalida la oferta. */ }
