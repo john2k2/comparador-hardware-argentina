@@ -144,6 +144,8 @@ async function loadBuilder(page: Page) {
 
 async function choose(page: Page, label: typeof slotLabels[number]) {
   const select = page.getByLabel(`Elegir ${label}`);
+  // En celular cada pieza es una fila plegada: se abre antes de elegir (armador en celular, 04/12/2026).
+  if (!(await select.isVisible())) await page.getByRole('button', { name: new RegExp(`^${label}`) }).click();
   await select.selectOption(label === 'Procesador' ? 'cpu-5600'
     : label === 'Motherboard' ? 'mb-b550'
       : label === 'Memoria RAM' ? 'ram-16'
