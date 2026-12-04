@@ -479,3 +479,29 @@ it('no toma el precio mínimo de una publicación con variantes sin selección e
   const parsed = parseWooProductDetail('<h1 class="product_title">Memoria RAM</h1><p class="price"><bdi>$40.000</bdi> – <bdi>$80.000</bdi></p><form class="variations_form"><table class="variations"></table></form>', 'https://katech.com.ar/producto/ram/', {id:'katech',name:'Katech',baseUrl:'https://katech.com.ar'}, 'memoria-ram', 'ram');
   expect(parsed).toBeNull();
 });
+
+describe('Click Gaming (04/12/2026)', () => {
+  const store = { id: 'clickgaming', name: 'Click Gaming', baseUrl: 'https://clickgaming.com.ar' };
+  const url = 'https://clickgaming.com.ar/producto/vga-8gb-rtx-5060-msi-ventus-2x-oc/';
+  const amount = (value: string) => `<span class="woocommerce-Price-amount amount"><span class="woocommerce-Price-currencySymbol">&#036;</span>&nbsp;${value}</span>`;
+  // Fragmento real de su ficha: lista tachada, ahorro, precio especial y "10% dcto".
+  const detail = `<html><head><link rel="canonical" href="${url}"></head><body class="single-product">
+    <div class="product type-product instock" id="product-39887"><h1 class="product_title">VGA 8GB RTX 5060 MSI VENTUS 2X OC</h1>
+    <div class="w-vwrapper"><h5>Precio especial EFECTIVO/TRANSFERENCIA</h5><p class="w-post-elm product_field price"><span class="cg-pe">
+    <span class="cg-pe-head"><span class="cg-pe-titulo">Precio especial</span></span><span class="cg-pe-oferta"><del class="cg-pe-anterior">${amount('1.158.000')}</del>
+    <span class="cg-pe-ahorro"> AHORRÁS ${amount('34.740')}</span></span><span class="cg-pe-precio">${amount('1.123.260')}</span>
+    <span class="cg-pe-chip">10% dcto incl. · efectivo o transf.</span></span></p></div>
+    <p class="stock in-stock">Hay existencias</p><button class="single_add_to_cart_button">Comprar</button></div></body></html>`;
+
+  it('lee el precio especial de la ficha, no la lista ni el porcentaje', () => {
+    const product = parseWooProductDetail(detail, url, store, 'tarjetas-graficas', 'ventus');
+    expect(product?.prices[0].price).toBe(1123260);
+    expect(product?.prices[0].priceCondition).toBe('special');
+    expect(product?.prices[0].stock).toBe('in-stock');
+  });
+
+  it('sin el bloque especial no inventa la condición', () => {
+    const plain = detail.replace(/<span class="cg-pe">[\s\S]*<\/span><\/p>/, `${amount('1.158.000')}</p>`);
+    expect(parseWooProductDetail(plain, url, store, 'tarjetas-graficas', 'ventus')?.prices[0].priceCondition).not.toBe('special');
+  });
+});

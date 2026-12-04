@@ -1,19 +1,29 @@
 import { expect, test } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
+import { waitForHydration } from './fixtures/hydration';
 
 for (const query of ['ryzen', 'producto-inexistente-medicion']) {
   for (const requestedPage of [1, 20]) {
     test(`SSR ${query} page ${requestedPage} does not fetch its answer again during hydration`, async ({ page }) => {
       const reads: string[] = [];
-      page.on('request', req => { if (new URL(req.url()).pathname === '/api/search') reads.push(req.url()); });
+      // Sin resultados, la búsqueda pide además fichas antiguas como referencia (includeUnavailable=1,
+      // ver search-reference-recovery.spec.ts). Esa consulta es otra respuesta, no la del SSR repetida.
+      page.on('request', req => {
+        const url = new URL(req.url());
+        if (url.pathname === '/api/search' && !url.searchParams.has('includeUnavailable')) reads.push(req.url());
+      });
       await page.goto(`/search?q=${query}&page=${requestedPage}`);
       if (query === 'ryzen') await expect(page.locator('#product-grid-start article')).toHaveCount(2);
       else await expect(page.getByText('[ SIN RESULTADOS ]', { exact: true })).toBeVisible();
       await expect(page.getByRole('checkbox', { name: 'Mostrar también productos sin oferta reciente', exact: true })).toBeEnabled();
+      // La casilla ya viene habilitada en el HTML del servidor: no prueba que React hidrató, y un cambio
+      // de orden antes de la hidratación se pierde.
+      const sort = page.getByRole('combobox', { name: 'ORDENAR POR', exact: true });
+      await waitForHydration(sort);
       // La interacción y su respuesta prueban que la hidratación terminó. No
       // damos por aprobada una ausencia de peticiones antes de ejecutar React.
       const response = page.waitForResponse(res => new URL(res.url()).pathname === '/api/search' && new URL(res.url()).searchParams.get('sortBy') === 'price-desc');
-      await page.getByRole('combobox', { name: 'ORDENAR POR', exact: true }).selectOption('price-desc');
+      await sort.selectOption('price-desc');
       expect((await response).status()).toBe(200);
       if (query === 'ryzen') await expect(page.locator('#product-grid-start h3')).toHaveText([
         'AMD Ryzen 7 5700X 8-Core AM4', 'AMD Ryzen 5 5600 6-Core 12-Thread AM4',
@@ -25,7 +35,7 @@ for (const query of ['ryzen', 'producto-inexistente-medicion']) {
   }
 }
 
-test('cards use available content width and keep equal heights beside the sidebar', async ({ page }) => {
+test('cards use available content width and keep equal heights beside the sidebar', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1068, height: 1006 });
   await page.goto('/search?q=ryzen');
   const cards = page.locator('#product-grid-start article');
@@ -37,5 +47,6 @@ test('cards use available content width and keep equal heights beside the sideba
   expect(Math.abs(sizes[0].height - sizes[1].height)).toBeLessThanOrEqual(1);
   expect(sizes[0].y).toBe(sizes[1].y);
   expect(await page.locator('html').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-  writeFileSync('outputs/e2e-review-2026-10-05/performance-after.json', JSON.stringify({ viewport:1068, cards:sizes }, null, 2));
+  // En la carpeta de la prueba: outputs/ se archivó (e34eaf2) y sólo existía si otra prueba la creaba antes.
+  writeFileSync(testInfo.outputPath('performance-after.json'), JSON.stringify({ viewport:1068, cards:sizes }, null, 2));
 });
