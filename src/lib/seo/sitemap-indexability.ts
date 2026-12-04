@@ -100,16 +100,28 @@ export function chunkForInFilter(values: string[], maxChars = CHUNK_MAX_CHARS, m
   return chunks;
 }
 
-async function mapLimited<T, R>(values: T[], limit: number, task: (value: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = new Array(values.length);
+/** Lecturas que fallaron o no llegaron a hacerse antes del plazo. */
+export type SitemapReadReport = { failedReads: number; firstError?: string };
+
+/**
+ * Corre las lecturas de a `limit`. Una lectura que falla no corta las demás: deja sus ids sin decidir.
+ * Con el plazo vencido no se empiezan lecturas nuevas.
+ */
+async function eachLimited<T>(values: T[], limit: number, signal: AbortSignal, report: SitemapReadReport,
+  task: (value: T) => Promise<void>): Promise<void> {
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(limit, values.length) }, async () => {
     while (next < values.length) {
-      const index = next++;
-      results[index] = await task(values[index]);
+      const value = values[next++];
+      try {
+        signal.throwIfAborted();
+        await task(value);
+      } catch (error) {
+        report.failedReads += 1;
+        report.firstError ??= error instanceof Error ? error.message : String(error);
+      }
     }
   }));
-  return results;
 }
 
 async function readRowsById(supabase: SupabaseClient, ids: string[], signal: AbortSignal): Promise<DbProductRow[]> {
@@ -142,25 +154,33 @@ async function readRowsByKeys(
   }
 }
 
-/** Lee en lote lo que la ficha necesita y devuelve su decisión para cada id. */
+/**
+ * Lee en lote lo que la ficha necesita y devuelve su decisión para cada id.
+ * Un lote que falla o queda afuera del plazo deja sus ids en 'unknown' (nunca 'not-found') y se
+ * cuenta en `report`; los demás lotes se deciden igual.
+ */
 export async function readSitemapProductDecisions(
   supabase: SupabaseClient,
   ids: string[],
   signal: AbortSignal,
+  report: SitemapReadReport = { failedReads: 0 },
 ): Promise<Map<string, SitemapProductDecision>> {
   const uniqueIds = [...new Set(ids)];
   const baseRows = new Map<string, DbProductRow>();
-  for (const rows of await mapLimited(chunkForInFilter(uniqueIds), READ_CONCURRENCY,
-    (part) => readRowsById(supabase, part, signal))) {
-    for (const row of rows) baseRows.set(row.id, row);
-  }
+  const readIds = new Set<string>();
+  await eachLimited(chunkForInFilter(uniqueIds), READ_CONCURRENCY, signal, report, async (part) => {
+    for (const row of await readRowsById(supabase, part, signal)) baseRows.set(row.id, row);
+    for (const id of part) readIds.add(id);
+  });
   const keys = [...new Set([...baseRows.values()]
     .map((row) => mapDbProduct(row).canonicalProductKey)
     .filter((key): key is string => Boolean(key)))];
   const related = new Map<string, DbProductRow[]>();
-  await mapLimited(chunkForInFilter(keys), READ_CONCURRENCY, (part) => readRowsByKeys(supabase, part, signal, related));
+  await eachLimited(chunkForInFilter(keys), READ_CONCURRENCY, signal, report,
+    (part) => readRowsByKeys(supabase, part, signal, related));
   const decisions = new Map<string, SitemapProductDecision>();
   for (const id of uniqueIds) {
+    if (!readIds.has(id)) { decisions.set(id, 'unknown'); continue; }
     const baseRow = baseRows.get(id);
     const key = baseRow ? mapDbProduct(baseRow).canonicalProductKey : undefined;
     decisions.set(id, decideSitemapProduct(id, baseRow, key ? related.get(key) : undefined));
@@ -168,36 +188,74 @@ export async function readSitemapProductDecisions(
   return decisions;
 }
 
-/** Plazo del filtro: sumado a la RPC de la página queda por debajo de los 15 s del Worker del catálogo. */
-export const SITEMAP_FILTER_TIMEOUT_MS = 5_000;
+/**
+ * Presupuesto de la ruta del sitemap: la RPC de la página más el filtro. El Worker del catálogo
+ * corta a los 15 s; quedan 3 s para armar el XML y cruzar el túnel.
+ * Medido el 03/12/2026 sin cachés: la página tarda 3,5–7,0 s en total y el índice (sólo la RPC de
+ * conteo) 1,0–1,6 s, así que el filtro ronda 3–5,5 s. Con el plazo fijo de 5 s, el primer pedido
+ * de la página 1 tras el despliegue salió sin filtrar (`skipped`) y quedó en la caché del borde.
+ */
+export const SITEMAP_ROUTE_BUDGET_MS = 12_000;
+/** Con menos tiempo que esto no vale la pena empezar a leer. */
+export const SITEMAP_FILTER_MIN_MS = 1_000;
+
+/** Plazo del filtro: lo que le queda al presupuesto de la ruta después de la RPC de la página. */
+export function sitemapFilterTimeoutMs(elapsedMs: number): number {
+  return Math.max(0, Math.min(SITEMAP_ROUTE_BUDGET_MS, SITEMAP_ROUTE_BUDGET_MS - elapsedMs));
+}
 
 export type IndexableSitemapRows<T extends { id: string }> = {
   rows: T[];
-  filter: 'applied' | 'skipped';
+  /** applied: se decidió todo lo que se pudo leer; partial: algunos lotes fallaron o no entraron en el plazo. */
+  filter: 'applied' | 'partial' | 'skipped';
   dropped: number;
+  /** Fichas conservadas sin decisión (lote que falló o agrupado que no entra en una respuesta). */
+  undecided: number;
+  /** Duración del filtro, para medirlo en producción desde la cabecera. */
+  elapsedMs: number;
 };
 
 /**
  * Deja en la página del sitemap sólo las fichas que la ficha misma declararía indexables.
- * Si la lectura falla devuelve la página sin filtrar (como antes): un sitemap con algunas URLs
- * noindex es mejor que un 503. Una ficha que no se pudo decidir ('unknown') se conserva.
+ * Si no se pudo leer nada devuelve la página sin filtrar (como antes): un sitemap con algunas URLs
+ * noindex es mejor que un 503. Si se pudo leer una parte, saca lo decidido y conserva el resto.
  */
-export async function keepIndexableSitemapRows<T extends { id: string }>(rows: T[]): Promise<IndexableSitemapRows<T>> {
-  const skipped = { rows, filter: 'skipped' as const, dropped: 0 };
+export async function keepIndexableSitemapRows<T extends { id: string }>(
+  rows: T[],
+  { timeoutMs = SITEMAP_ROUTE_BUDGET_MS, now = Date.now }: { timeoutMs?: number; now?: () => number } = {},
+): Promise<IndexableSitemapRows<T>> {
+  const startedAt = now();
+  const skipped = () => ({ rows, filter: 'skipped' as const, dropped: 0, undecided: rows.length, elapsedMs: now() - startedAt });
   // El lector SQL (D1/Mac) no está en producción; conserva su universo sin este filtro.
-  if (rows.length === 0 || isD1CatalogEnabled()) return skipped;
+  if (rows.length === 0 || isD1CatalogEnabled()) return skipped();
   const supabase = getServerSupabaseReadClient();
-  if (!supabase) return skipped;
+  if (!supabase || timeoutMs < SITEMAP_FILTER_MIN_MS) return skipped();
+  const report: SitemapReadReport = { failedReads: 0 };
+  let decisions: Map<string, SitemapProductDecision>;
   try {
-    const decisions = await readSitemapProductDecisions(supabase, rows.map((row) => row.id),
-      AbortSignal.timeout(SITEMAP_FILTER_TIMEOUT_MS));
-    const kept = rows.filter((row) => {
-      const decision = decisions.get(row.id);
-      return decision === 'index' || decision === 'unknown';
-    });
-    return { rows: kept, filter: 'applied', dropped: rows.length - kept.length };
+    decisions = await readSitemapProductDecisions(supabase, rows.map((row) => row.id), AbortSignal.timeout(timeoutMs), report);
   } catch (error) {
-    logger.warn('Filtro de indexación del sitemap no disponible', { error: error instanceof Error ? error.message : String(error) });
-    return skipped;
+    report.failedReads += 1;
+    report.firstError ??= error instanceof Error ? error.message : String(error);
+    decisions = new Map();
   }
+  let undecided = 0;
+  const kept = rows.filter((row) => {
+    const decision = decisions.get(row.id) ?? 'unknown';
+    if (decision === 'unknown') undecided += 1;
+    return decision === 'index' || decision === 'unknown';
+  });
+  const elapsedMs = now() - startedAt;
+  if (report.failedReads > 0) {
+    logger.warn('Filtro de indexación del sitemap incompleto', { failedReads: report.failedReads, error: report.firstError, undecided, elapsedMs });
+    // Sin ninguna ficha decidida no hubo filtro: se dice `skipped` para que el borde no lo tome por bueno.
+    if (undecided === rows.length) return skipped();
+  }
+  return { rows: kept, filter: report.failedReads > 0 ? 'partial' : 'applied', dropped: rows.length - kept.length, undecided, elapsedMs };
+}
+
+/** Cabecera para medir el filtro en producción. El Worker del catálogo mira sólo la primera palabra. */
+export function sitemapFilterHeader({ filter, dropped, undecided, elapsedMs }: IndexableSitemapRows<{ id: string }>): string {
+  const ms = `ms=${Math.round(elapsedMs)}`;
+  return filter === 'skipped' ? `skipped; ${ms}` : `${filter}; dropped=${dropped}; undecided=${undecided}; ${ms}`;
 }
