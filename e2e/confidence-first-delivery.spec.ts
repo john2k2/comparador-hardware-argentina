@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('el destacado y la lista usan el mínimo reciente y conservan referencias más bajas', async ({ page }) => {
+test('el destacado y la lista usan el mínimo reciente y conservan referencias más bajas', async ({ page }, testInfo) => {
   await page.goto('/product/fixture-offer-presentation?from=%2Fcomparativa%2Fcomparar');
   const summary = page.getByRole('region', { name: 'Precio y compra', exact: true });
   const recent = page.getByRole('region', { name: 'Ofertas recientes comparables', exact: true });
@@ -20,8 +20,9 @@ test('el destacado y la lista usan el mínimo reciente y conservan referencias m
   await page.getByRole('button', { name: 'Rechazar analítica', exact: true }).click();
   await page.getByRole('button', { name: 'Cerrar preferencias', exact: true }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: 'docs/reports/confianza-2026-10-06/precios-escritorio.png', fullPage: true });
-  await page.screenshot({ path: 'docs/reports/confianza-2026-10-06/precios-escritorio-viewport.png' });
+  // Capturas en la carpeta de la prueba: guardarlas en docs/reports (versionado) ensuciaba el árbol en cada corrida.
+  await page.screenshot({ path: testInfo.outputPath('precios-escritorio.png'), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('precios-escritorio-viewport.png') });
 });
 
 test('al vencer conserva la fecha, retira el destacado y no consulta de nuevo', async ({ page }) => {
@@ -45,7 +46,7 @@ test('al vencer conserva la fecha, retira el destacado y no consulta de nuevo', 
   expect(detailRequests).toBe(beforeRequests);
 });
 
-test('la ficha móvil conserva precio, referencia y regreso sin desbordar', async ({ page }) => {
+test('la ficha móvil conserva precio, referencia y regreso sin desbordar', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/product/fixture-offer-presentation?from=%2Fsearch%3Fq%3Dryzen%26page%3D2');
   await expect(page.getByRole('region', { name: 'Precio y compra', exact: true })).toContainText(/\$\s*100\.000/);
@@ -55,7 +56,7 @@ test('la ficha móvil conserva precio, referencia y regreso sin desbordar', asyn
   await page.getByRole('button', { name: 'Rechazar analítica', exact: true }).click();
   await page.getByRole('button', { name: 'Cerrar preferencias', exact: true }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: 'docs/reports/confianza-2026-10-06/precios-movil.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('precios-movil.png'), fullPage: true });
   await page.getByRole('region', { name: 'Precio y compra', exact: true }).scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'docs/reports/confianza-2026-10-06/precios-movil-viewport.png' });
+  await page.screenshot({ path: testInfo.outputPath('precios-movil-viewport.png') });
 });

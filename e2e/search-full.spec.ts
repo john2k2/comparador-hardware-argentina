@@ -43,12 +43,19 @@ test.describe('Search Full Flow', () => {
   });
 
   test('estado de búsqueda en progreso', async ({ page }) => {
+    // La respuesta queda retenida hasta ver el estado de carga: si llegaba antes que la aserción,
+    // el estado ya se había ido y la prueba fallaba sin que nada estuviera roto.
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route(url => url.pathname === '/api/search', async route => { await held; await route.continue(); });
     const searchInput = page.getByPlaceholder(/BUSCAR|NUEVA/i);
     await searchInput.fill('rtx 4060');
     await searchInput.press('Enter');
 
-    // Should show searching state immediately
-    await expect(page.getByText(/ESCANEANDO|BUSCANDO|Consultando/i).first()).toBeVisible({ timeout: 3000 });
+    const loading = page.getByText(/ESCANEANDO|BUSCANDO|Consultando/i).first();
+    await expect(loading).toBeVisible({ timeout: 3000 });
+    release();
+    await expect(loading).toBeHidden();
   });
 
   test('limpiar filtros desde estado sin resultados', async ({ page }) => {
