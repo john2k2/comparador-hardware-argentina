@@ -29,9 +29,27 @@ export type KnownOfferContext = { sources: Map<string, Promise<Product[][]>>; fa
 export function createKnownOfferContext(batchCatalog = false): KnownOfferContext { return { batchCatalog, verifiedBatchStores:new Set(), sources: new Map(), failures: new Map(), sharedReads: 0 }; }
 /** Agrupa destinos ya conocidos; no descubre productos ni cambia sus URLs. */
 const WOO_KNOWN_BATCH_LIMIT = 24;
+/** Misma forma que exige fetchWooStoreKnownBatch para leer el slug: /producto/<slug>/. */
+function isWooProductUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.search && !url.hash && /^\/(?:producto|product)\/[^/,]+\/?$/.test(url.pathname);
+  } catch { return false; }
+}
 export async function prepareKnownOfferBatch(products: Map<string, Product>, targets: RefreshTarget[], context: KnownOfferContext): Promise<void> {
   for (const storeId of WOO_BATCH_STORES) {
-    const selected=targets.filter(target=>target.storeId===storeId && products.has(target.productId));
+    const candidates=targets.filter(target=>target.storeId===storeId && products.has(target.productId));
+    // Una URL sin forma de ficha WooCommerce (p. ej. las de Qloud que Click Gaming dejó al migrar,
+    // 04/12/2026) hacía fallar con invalid-response el grupo entero de 24: 350 ofertas en la
+    // primera corrida. No pertenece a la plataforma actual de la tienda, así que no se pide: queda
+    // como no-observation y la regla de no publicadas la retira; el resto del grupo sigue.
+    const selected=candidates.filter(target=>{
+      if (isWooProductUrl(target.url)) return true;
+      const key=`${listingReference(storeId,target.url)}:${products.get(target.productId)!.category}`;
+      context.failures.set(target.url,'no-observation');
+      context.sources.set(key,Promise.resolve([]));
+      return false;
+    });
     // fetchWooStoreKnownBatch acepta hasta 24 publicaciones y devuelve [] si recibe más: con barridos
     // cada 30 min la tanda compartida llegó a traer 1.157 ofertas de MaxTecno y ninguna se observó
     // (barrido del VPS de las 21:20 del 28/11/2026). Se parte la tienda en grupos de 24.
