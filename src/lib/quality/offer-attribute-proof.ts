@@ -50,6 +50,19 @@ function cpuVariantAttributesUncached(name: string): Record<string, string> {
   };
 }
 
+/**
+ * Tipo de memoria que el chip determina sin variantes conocidas (04/12/2026). Espejo SQL en
+ * catalog_exact_offer_attributes. Muestra pública: unas 25 de 1.100 ofertas frescas de GPU
+ * quedaban sin prueba sólo porque un título decía GDDR7 y el otro lo omitía.
+ * Fuera a propósito: RTX 5050 (GDDR6 en escritorio) y RX 9060 sin XT.
+ */
+export function impliedGpuMemoryType(family: string, model: string, suffixes: readonly string[]): string {
+  const suffix = suffixes.join('-');
+  if (family === 'rtx' && ['5060', '5070', '5080', '5090'].includes(model) && (suffix === '' || suffix === 'ti')) return 'gddr7';
+  if (family === 'rx' && ((model === '9060' && suffix === 'xt') || (model === '9070' && (suffix === '' || suffix === 'xt')))) return 'gddr6';
+  return '';
+}
+
 /** Omisiones y coincidencias aproximadas requieren revisión; nunca se inventa un score. */
 export function exactOfferAttributes(name: string, category: string): Record<string, string> | null {
   if(typeof name!=='string'||typeof category!=='string')return exactOfferAttributesUncached(name,category);
@@ -73,8 +86,11 @@ function exactOfferAttributesUncached(name: string, category: string): Record<st
     const chip = parseGpuChipSignature(name), board = extractGpuBoardAttributes(name);
     const memory = text.match(/\b(?:o)?(\d{1,2})\s*gb\b/)?.[1];
     if (!chip || !board.brand || !board.series || !memory) return null;
-    return { family: chip.family, model: chip.number, suffixes: chip.suffixes.join('-'), memory,
+    const attributes: Record<string, string> = { family: chip.family, model: chip.number, suffixes: chip.suffixes.join('-'), memory,
       ...Object.fromEntries(Object.entries(board).map(([key, value]) => [key, value ?? ''])) };
+    // Sólo completa una ausencia: un tipo explícito distinto sigue siendo otra clave.
+    if (!attributes.memoryType) attributes.memoryType = impliedGpuMemoryType(chip.family, chip.number, chip.suffixes);
+    return attributes;
   }
   if (category === 'memoria-ram') return exactRamAttributes(name);
   if (category === 'almacenamiento') return exactSsdAttributes(name);
@@ -110,6 +126,14 @@ export function attributeProofMatches(proof: OfferAttributeProof | undefined, na
   }
   const expected = proveOfferAttributes(name, category, title);
   if (!expected || !proof || proof.version !== 1 || proof.method !== 'exact-attributes' || !proof.attributes) return false;
-  const keys = Object.keys(expected.attributes);
-  return keys.length === Object.keys(proof.attributes).length && keys.every(key => proof.attributes[key] === expected.attributes[key]);
+  const same = (attributes: Record<string, string>) => {
+    const keys = Object.keys(attributes);
+    return keys.length === Object.keys(proof.attributes).length && keys.every(key => proof.attributes[key] === attributes[key]);
+  };
+  if (same(expected.attributes)) return true;
+  // Pruebas guardadas antes de la memoria implícita (04/12/2026): valen si ningún título trae el
+  // tipo explícito, es decir, si coinciden con el cálculo anterior. Un tipo explícito no entra acá.
+  return category === 'tarjetas-graficas' && proof.attributes.memoryType === ''
+    && !extractGpuBoardAttributes(name).memoryType && !extractGpuBoardAttributes(title).memoryType
+    && same({ ...expected.attributes, memoryType: '' });
 }
