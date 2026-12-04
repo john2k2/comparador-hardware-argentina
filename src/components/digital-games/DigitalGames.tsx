@@ -14,6 +14,33 @@ const formatDate = (value: string) => new Intl.DateTimeFormat('es-AR', {
 const formatPrice = (price: number) => new Intl.NumberFormat('es-AR', {
   style: 'currency', currency: 'ARS', currencyDisplay: 'code',
 }).format(price);
+const bar = 'animate-pulse bg-muted';
+
+/** Misma estructura y relleno que la tarjeta de un juego, sin datos (sólo el estado de carga). */
+function GameCardSkeleton() {
+  return (
+    <div className="flex min-w-0 flex-col border-4 border-border bg-card p-4 md:p-5">
+      <div className="flex items-start gap-4 md:block">
+        <div className={`aspect-[2/3] w-24 shrink-0 border-2 border-border sm:w-32 md:mb-4 md:aspect-square md:w-full ${bar}`} />
+        <div className="min-w-0 flex-1 space-y-3 pt-1 md:pt-0">
+          <div className={`h-4 w-3/5 ${bar}`} />
+          <div className={`h-6 w-4/5 ${bar}`} />
+          <div className={`h-4 w-2/5 ${bar}`} />
+        </div>
+      </div>
+      <div className="mt-3 space-y-2 md:mt-2">
+        <div className={`h-4 w-full ${bar}`} />
+        <div className={`h-4 w-11/12 ${bar}`} />
+        <div className={`h-4 w-3/4 ${bar}`} />
+      </div>
+      <div className="mt-4 border-t-2 border-border pt-3 md:mt-5 md:pt-4"><div className={`h-7 w-1/2 ${bar}`} /></div>
+      <div className={`mt-4 min-h-11 md:mt-5 ${bar}`} />
+      <div className={`mx-auto mt-2 h-4 w-2/3 ${bar}`} />
+      <div className={`mt-2 h-11 w-1/2 ${bar}`} />
+    </div>
+  );
+}
+
 /** Devuelve la fecha si todas las ofertas la comparten; si no, cada tarjeta muestra la suya. */
 const sharedDate = (values: string[]) => values.length > 0 && values.every((value) => value === values[0]) ? values[0] : null;
 
@@ -76,7 +103,16 @@ export function DigitalGames({ testData = false }: { testData?: boolean } = {}) 
       </aside>
 
       <section aria-label="Selección de juegos" aria-live="polite" className="mt-8">
-        {!snapshot ? <p role="status" className="font-mono text-sm">Consultando la muestra de precios…</p> : offers.length === 0 ? (
+        {!snapshot ? (
+          // Mientras llega la muestra, tarjetas vacías con la forma y el alto de las reales: antes había una
+          // sola línea y al llegar los juegos empujaban la nota final y el pie (CLS de 0,20 a 1024 px).
+          <>
+            <p role="status" className="sr-only">Consultando la muestra de precios…</p>
+            <div aria-hidden="true" className="grid gap-6 md:grid-cols-2 lg:grid-cols-3" data-testid="juegos-esqueleto">
+              {Array.from({ length: 6 }, (_, index) => <GameCardSkeleton key={index} />)}
+            </div>
+          </>
+        ) : offers.length === 0 ? (
           <div role="status" className="border-4 border-border bg-card p-6 font-mono text-sm normal-case leading-7">
             <p className="font-bold">Precios sin verificar</p>
             <p>La muestra no tiene precios recientes con todas las condiciones verificadas. Esto no significa que los juegos estén agotados. Volvé más tarde.</p>
