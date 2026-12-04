@@ -26,7 +26,7 @@ export default function ComparativasIndexPage() {
         </div>
       </header>
 
-      <section className="mb-8 border-4 border-primary bg-primary/10 p-5 pixel-shadow md:p-6">
+      <section className="mb-8 border-4 border-primary bg-primary/10 p-5 pixel-shadow md:p-6 max-sm:mb-6 max-sm:p-4">
         <p className="text-[12px] font-bold text-muted-foreground">NUEVO COMPARADOR ABIERTO</p>
         <h2 className="mt-2 text-[13px] font-bold text-primary">Elegí cualquier producto del catálogo</h2>
         <p className="mt-3 text-[12px] font-mono leading-relaxed">
@@ -37,7 +37,8 @@ export default function ComparativasIndexPage() {
         </Link>
       </section>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      {/* En celular (< 640 px), filas de una lista como en la portada; desde 640 px, las tarjetas de siempre. */}
+      <div className="grid md:grid-cols-2 gap-6 max-sm:gap-[3px] max-sm:border-4 max-sm:border-border max-sm:bg-border">
         {COMPARISONS.map((comparison) => (
           <EditorialLinkCard
             key={comparison.slug}
@@ -46,6 +47,7 @@ export default function ComparativasIndexPage() {
             description={comparison.description}
             actionLabel="Ver comparativa"
             headingLevel={2}
+            layout="row"
           />
         ))}
       </div>

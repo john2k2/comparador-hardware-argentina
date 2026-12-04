@@ -26,7 +26,8 @@ export default function GuiasIndexPage() {
         </div>
       </header>
 
-      <div className="mb-8 grid gap-6 md:grid-cols-3" aria-label="Guías por presupuesto">
+      {/* En celular (< 640 px), filas de una lista como en la portada; desde 640 px, las tarjetas de siempre. */}
+      <div className="mb-8 grid gap-6 md:grid-cols-3 max-sm:mb-6 max-sm:gap-[3px] max-sm:border-4 max-sm:border-border max-sm:bg-border max-sm:shadow-[6px_6px_0px_0px_var(--color-primary)]" aria-label="Guías por presupuesto">
         {BUDGET_GUIDES.map((guide) => (
           <EditorialLinkCard
             key={guide.slug}
@@ -35,15 +36,16 @@ export default function GuiasIndexPage() {
             description={guide.description}
             actionLabel="Ver guía"
             headingLevel={2}
+            layout="row"
           />
         ))}
       </div>
 
-      <section className="bg-card border-4 border-border p-5 md:p-6 pixel-shadow mb-8">
+      <section className="bg-card border-4 border-border p-5 md:p-6 max-sm:p-4 pixel-shadow mb-8 max-sm:mb-6">
         <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
           [ CÓMO USAR ESTAS GUÍAS ]
         </h2>
-        <div className="space-y-3 text-[12px] md:text-[12px] leading-relaxed normal-case text-foreground/85 font-mono">
+        <div className="space-y-3 text-[12px] md:text-[12px] leading-relaxed normal-case text-foreground/85 font-mono max-sm:font-sans">
           <p>
             Cada guía parte de un presupuesto en pesos argentinos. Las piezas se eligen del catálogo con
             disponibilidad informada. Revisá la fecha de cada oferta: el stock y el precio final se confirman
@@ -63,11 +65,11 @@ export default function GuiasIndexPage() {
         </div>
       </section>
 
-      <section className="bg-card border-4 border-border p-5 md:p-6 pixel-shadow mb-8">
+      <section className="bg-card border-4 border-border p-5 md:p-6 max-sm:p-4 pixel-shadow mb-8 max-sm:mb-6">
         <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
           [ CONSEJOS GENERALES ]
         </h2>
-        <ul className="space-y-2 text-[12px] leading-relaxed normal-case text-foreground/85 font-mono">
+        <ul className="space-y-2 text-[12px] leading-relaxed normal-case text-foreground/85 font-mono max-sm:font-sans">
           <li className="flex items-start gap-2">
             <span className="text-primary font-bold shrink-0">01.</span>
             <span>Priorizá la GPU para gaming. Es el componente que más impacta en FPS.</span>
@@ -91,11 +93,11 @@ export default function GuiasIndexPage() {
         </ul>
       </section>
 
-      <section className="bg-card border-4 border-primary p-5 md:p-6 pixel-shadow mb-8">
+      <section className="bg-card border-4 border-primary p-5 md:p-6 max-sm:p-4 pixel-shadow mb-8 max-sm:mb-6">
         <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-3">
           [ ARMA CON TU PRESUPUESTO ]
         </h2>
-        <p className="text-[12px] md:text-[12px] leading-relaxed normal-case text-foreground/85 font-mono mb-4">
+        <p className="text-[12px] md:text-[12px] leading-relaxed normal-case text-foreground/85 font-mono max-sm:font-sans mb-4">
           Ingresá tu monto, ajustá cada pieza y compará ofertas. Podés compartir el armado o descargar el presupuesto sin crear una cuenta.
         </p>
         <Link
@@ -106,11 +108,11 @@ export default function GuiasIndexPage() {
         </Link>
       </section>
 
-      <section className="mt-8 bg-card border-4 border-border p-5 md:p-6 pixel-shadow">
+      <section className="mt-8 max-sm:mt-6 bg-card border-4 border-border p-5 md:p-6 max-sm:p-4 pixel-shadow">
         <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-3">
           [ COMPARA ANTES DE ELEGIR ]
         </h2>
-        <p className="text-[12px] md:text-[12px] leading-relaxed normal-case text-foreground/85 font-mono mb-4">
+        <p className="text-[12px] md:text-[12px] leading-relaxed normal-case text-foreground/85 font-mono max-sm:font-sans mb-4">
           Si ya tenés dos modelos en mente, compará sus ofertas y diferencias para gaming o productividad.
           También podés explorar procesadores y placas de video con precios de varias tiendas.
         </p>
@@ -127,23 +129,24 @@ export default function GuiasIndexPage() {
         </div>
       </section>
 
-      <section className="mt-8 bg-card border-4 border-border p-5 md:p-6 pixel-shadow">
+      <section className="mt-8 max-sm:mt-6 bg-card border-4 border-border p-5 md:p-6 max-sm:p-4 pixel-shadow">
         <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
           [ PREGUNTAS FRECUENTES ]
         </h2>
-        <div className="space-y-3 text-[12px] md:text-[12px] leading-relaxed normal-case text-foreground/85 font-mono">
-          <div>
-            <p className="font-bold text-primary mb-1">¿Se pueden comprar las partes por separado?</p>
-            <p>Sí. Las partes con ofertas observadas recientemente enlazan a la publicación de la tienda y a la ficha para comparar. Confirmá precio y stock antes de comprar.</p>
-          </div>
-          <div>
-            <p className="font-bold text-primary mb-1">¿Los precios incluyen envío?</p>
-            <p>No, los precios son del producto solamente. El envío varía según la tienda y tu ubicación. Algunas tiendas ofrecen envío gratis en CABA y GBA.</p>
-          </div>
-          <div>
-            <p className="font-bold text-primary mb-1">¿Qué pasa si un componente no tiene stock?</p>
-            <p>Buscamos la siguiente oferta disponible que corresponda a la pieza elegida y haya sido observada en las últimas 3 horas. Solo las ofertas que cumplen esos controles aparecen en la lista de compra. Si falta una pieza, el subtotal se identifica como parcial.</p>
-          </div>
+        {/* Desplegables nativos como en la búsqueda y la comparativa: el texto sigue en el HTML. */}
+        <div className="divide-y-2 divide-border border-y-2 border-border text-[12px] md:text-[12px] leading-relaxed normal-case text-foreground/85 font-mono max-sm:font-sans">
+          <details>
+            <summary className="min-h-11 cursor-pointer py-3 font-bold text-primary marker:text-secondary">¿Se pueden comprar las partes por separado?</summary>
+            <p className="pb-4">Sí. Las partes con ofertas observadas recientemente enlazan a la publicación de la tienda y a la ficha para comparar. Confirmá precio y stock antes de comprar.</p>
+          </details>
+          <details>
+            <summary className="min-h-11 cursor-pointer py-3 font-bold text-primary marker:text-secondary">¿Los precios incluyen envío?</summary>
+            <p className="pb-4">No, los precios son del producto solamente. El envío varía según la tienda y tu ubicación. Algunas tiendas ofrecen envío gratis en CABA y GBA.</p>
+          </details>
+          <details>
+            <summary className="min-h-11 cursor-pointer py-3 font-bold text-primary marker:text-secondary">¿Qué pasa si un componente no tiene stock?</summary>
+            <p className="pb-4">Buscamos la siguiente oferta disponible que corresponda a la pieza elegida y haya sido observada en las últimas 3 horas. Solo las ofertas que cumplen esos controles aparecen en la lista de compra. Si falta una pieza, el subtotal se identifica como parcial.</p>
+          </details>
         </div>
       </section>
     </div>
