@@ -45,6 +45,8 @@ export const WOOCOMMERCE_STORES: WooStore[] = [
   // Prueba en vivo: lote Store API con control HTML aprobado e inventario completo.
   { id: 'auragamer', name: 'AuraGamer', baseUrl: 'https://auragamer.com.ar' },
   { id: 'bithard', name: 'BitHard', baseUrl: 'https://bithard.com.ar' },
+  // Click Gaming dejó Qloud por WooCommerce (sus URLs Qloud daban 404).
+  { id: 'clickgaming', name: 'Click Gaming', baseUrl: 'https://clickgaming.com.ar' },
 ];
 
 export const SCRAPE_HEADERS = {
@@ -150,7 +152,9 @@ async function scrapeWooPage(
     const anyPrice = $(el).find('.woocommerce-Price-amount bdi').first().text().trim();
     const rawAmount = $(el).find('span.amount bdi, span.amount').first().text().trim();
     const classPrice = $(el).find('.price, [class*="price"]').first().text().trim();
-    const storePrice = store.id === 'scphardstore' ? $(el).find('.scp-cat-card__price-current').first().text().trim() : '';
+    // Click Gaming: la tarjeta muestra lista tachada, precio especial y lista con cuotas; vale el especial.
+    const storePrice = store.id === 'scphardstore' ? $(el).find('.scp-cat-card__price-current').first().text().trim()
+      : store.id === 'clickgaming' ? $(el).find('.cg-card-valor').first().text().trim() : '';
     const priceText = storePrice || insPrice || anyPrice || rawAmount || classPrice;
     const price = parseScrapedArsPrice(priceText);
     if (price <= 0) return;
@@ -172,6 +176,7 @@ async function scrapeWooPage(
     });
 
     if (product) {
+      if (store.id === 'clickgaming' && storePrice) product.prices[0].priceCondition = 'special';
       products.push(product);
     }
   });
@@ -423,7 +428,10 @@ export function parseWooProductDetail(
   // El importe sin impuestos de SCP también usa las clases estándar de Woo.
   const storePrice = goldenDetail ? goldenVisibleText($, primary('.gt-ficha-cash__now'))
     : store.id === 'scphardstore' ? primary('.scp-price-main__current').first().text().trim()
-    : store.id === 'maxtecno' ? primary('main.product .price-showcase-box .price-main').first().text().trim() : '';
+    : store.id === 'maxtecno' ? primary('main.product .price-showcase-box .price-main').first().text().trim()
+    // Click Gaming (04/12/2026): su bloque .product_field.price mezcla lista, ahorro y "10% dcto";
+    // el principal es el precio especial efectivo/transferencia, igual al de su Store API.
+    : store.id === 'clickgaming' ? primary('.cg-pe .cg-pe-precio').first().text().trim() : '';
   // Katech retira el importe visible al agotar una ficha pero conserva precio
   // en OpenGraph/JSON-LD. Esa metadata no es una nueva observación de precio.
   const katechPriceNode = store.id === 'katech' ? primaryPrices.filter('.product_field.price, p.price')
@@ -508,7 +516,7 @@ export function parseWooProductDetail(
   const skuNode = primary(goldenDetail ? '.gt-ficha__sku' : '.sku').first();
   const sku = (goldenDetail ? goldenVisibleText($, skuNode) : skuNode.text()).replace(/^sku\s*:\s*/i, '').trim();
   if (product && sku && sku !== 'N/A') product.specs.SKU = sku;
-  if (product && store.id === 'maxtecno' && storePrice) product.prices[0].priceCondition = 'special';
+  if (product && (store.id === 'maxtecno' || store.id === 'clickgaming') && storePrice) product.prices[0].priceCondition = 'special';
   if (product && goldenDetail) product.prices[0].priceCondition = 'special';
   if (product && store.id === 'katech' && katechSpecialPriceMatches($, primaryPrices, price)) product.prices[0].priceCondition = 'special';
   return product;
