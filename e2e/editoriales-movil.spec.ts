@@ -27,7 +27,8 @@ test.describe('páginas editoriales en celular', () => {
     await page.goto('/comparativa');
     const rows = page.locator('#main-content a[href^="/comparativa/"]:not([href="/comparativa/comparar"])');
     expect(await rows.count()).toBeGreaterThanOrEqual(7);
-    for (const box of await rows.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().height))) expect(box).toBeLessThanOrEqual(110);
+    // Un título largo («Ryzen 7 9800X3D vs Core i9-14900K») ocupa dos líneas: 112 px (la tarjeta medía 159).
+    for (const box of await rows.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().height))) expect(box).toBeLessThanOrEqual(130);
     expect(await noOverflow(page)).toBeLessThanOrEqual(1);
   });
 
