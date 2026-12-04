@@ -11,14 +11,15 @@ export function ComparisonBenchSources({ sources }: { sources: ComparisonSource[
         Las cifras de FPS y deltas salen de reviews de TechPowerUp. No copiamos tablas ni texto: resumimos
         la conclusión y linkeamos la fuente. El dato propio es precio y stock en Argentina.
       </p>
-      <ul className="space-y-2 text-[12px] font-mono">
+      {/* Cada fuente es el único contenido de su ítem: 44 px de alto, sin espacio extra entre ellas. */}
+      <ul className="text-[12px] font-mono">
         {sources.map((source) => (
           <li key={source.url}>
             <a
               href={source.url}
               rel="noopener noreferrer"
               target="_blank"
-              className="text-primary hover:underline break-words"
+              className="inline-flex min-h-11 items-center text-primary hover:underline break-words"
             >
               {source.name}
             </a>

@@ -4,7 +4,9 @@ import { SITE_BRAND_SHORT } from '@/lib/site-config';
 import { AnalyticsPreferencesButton } from '@/components/functional/AnalyticsPreferences';
 
 const columnTitleClass = 'font-semibold text-card-foreground mb-2 md:mb-4 text-[12px] uppercase';
-// En celular cada enlace mide 44 px de alto: no necesita separación extra.
+// Cada enlace mide 44 px de alto en celular y 24 px desde 768 px (WCAG 2.5.8): no necesita separación extra.
+// El botón «Preferencias de privacidad» usa la misma clase: se ve y mide como sus vecinos.
+const footerLinkClass = 'min-h-11 md:min-h-6 flex items-center hover:text-primary transition-colors';
 const listClass = 'md:space-y-1 text-[12px] md:text-sm text-muted-foreground';
 
 export function SiteFooter() {
@@ -22,32 +24,32 @@ export function SiteFooter() {
           <div>
             <p className={columnTitleClass}>Categorías</p>
             <ul className={listClass}>
-              <li><Link prefetch={false} href="/comparar/procesadores" className="min-h-11 md:min-h-0 flex items-center hover:text-primary transition-colors">Procesadores</Link></li>
-              <li><Link prefetch={false} href="/comparar/placas-de-video" className="min-h-11 md:min-h-0 flex items-center hover:text-primary transition-colors">Placas de video</Link></li>
-              <li><Link prefetch={false} href="/comparar/motherboards" className="min-h-11 md:min-h-0 flex items-center hover:text-primary transition-colors">Motherboards</Link></li>
-              <li><Link prefetch={false} href="/comparar/memoria-ram" className="min-h-11 md:min-h-0 flex items-center hover:text-primary transition-colors">Memoria RAM</Link></li>
-              <li><Link prefetch={false} href="/comparar/perifericos" className="min-h-11 md:min-h-0 flex items-center hover:text-primary transition-colors">Periféricos</Link></li>
+              <li><Link prefetch={false} href="/comparar/procesadores" className={footerLinkClass}>Procesadores</Link></li>
+              <li><Link prefetch={false} href="/comparar/placas-de-video" className={footerLinkClass}>Placas de video</Link></li>
+              <li><Link prefetch={false} href="/comparar/motherboards" className={footerLinkClass}>Motherboards</Link></li>
+              <li><Link prefetch={false} href="/comparar/memoria-ram" className={footerLinkClass}>Memoria RAM</Link></li>
+              <li><Link prefetch={false} href="/comparar/perifericos" className={footerLinkClass}>Periféricos</Link></li>
             </ul>
           </div>
           <div>
             <p className={columnTitleClass}>Comparar</p>
             <ul className={listClass}>
-              <li><Link prefetch={false} href="/comparativa/comparar" className="min-h-11 md:min-h-0 flex items-center hover:text-primary transition-colors">Comparar dos productos</Link></li>
-              <li><Link prefetch={false} href="/search" className="min-h-11 md:min-h-0 flex items-center hover:text-primary transition-colors">Buscar precios</Link></li>
-              <li><Link prefetch={false} href="/comparativa" className="min-h-11 md:min-h-0 flex items-center hover:text-primary transition-colors">Comparativas verificadas</Link></li>
-              <li><Link prefetch={false} href="/guia/armar" className="min-h-11 md:min-h-0 flex items-center hover:text-primary transition-colors">Armar una PC</Link></li>
+              <li><Link prefetch={false} href="/comparativa/comparar" className={footerLinkClass}>Comparar dos productos</Link></li>
+              <li><Link prefetch={false} href="/search" className={footerLinkClass}>Buscar precios</Link></li>
+              <li><Link prefetch={false} href="/comparativa" className={footerLinkClass}>Comparativas verificadas</Link></li>
+              <li><Link prefetch={false} href="/guia/armar" className={footerLinkClass}>Armar una PC</Link></li>
             </ul>
           </div>
           <div className="col-span-2 md:col-span-1">
             <p className={columnTitleClass}>Información</p>
             <ul className={`grid grid-cols-2 gap-x-4 md:block ${listClass}`}>
-              <li><Link prefetch={false} href="/acerca" className="min-h-11 md:min-h-0 flex items-center hover:text-primary transition-colors">Acerca de y cómo funciona</Link></li>
-              <li><Link prefetch={false} href="/privacidad" className="min-h-11 md:min-h-0 flex items-center hover:text-primary transition-colors">Política de privacidad</Link></li>
-              <li><AnalyticsPreferencesButton enabled={Boolean(process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID)} /></li>
-              <li><Link prefetch={false} href="/terminos" className="min-h-11 md:min-h-0 flex items-center hover:text-primary transition-colors">Términos de uso</Link></li>
-              <li><Link prefetch={false} href="/contacto" className="min-h-11 md:min-h-0 flex items-center hover:text-primary transition-colors">Contacto</Link></li>
+              <li><Link prefetch={false} href="/acerca" className={footerLinkClass}>Acerca de y cómo funciona</Link></li>
+              <li><Link prefetch={false} href="/privacidad" className={footerLinkClass}>Política de privacidad</Link></li>
+              <li><AnalyticsPreferencesButton enabled={Boolean(process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID)} className={`${footerLinkClass} text-left`} /></li>
+              <li><Link prefetch={false} href="/terminos" className={footerLinkClass}>Términos de uso</Link></li>
+              <li><Link prefetch={false} href="/contacto" className={footerLinkClass}>Contacto</Link></li>
               {process.env.ENEBA_AFFILIATE_PILOT_ENABLED === '1' && (
-                <li><Link prefetch={false} href="/juegos-digitales" className="min-h-11 md:min-h-0 flex items-center hover:text-primary transition-colors">Juegos digitales · enlaces afiliados</Link></li>
+                <li><Link prefetch={false} href="/juegos-digitales" className={footerLinkClass}>Juegos digitales · enlaces afiliados</Link></li>
               )}
             </ul>
           </div>

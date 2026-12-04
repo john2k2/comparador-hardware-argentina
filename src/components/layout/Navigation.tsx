@@ -125,7 +125,7 @@ export function Navigation({ showGames = false }: { showGames?: boolean } = {}) 
               // WCAG 2.5.3: el nombre accesible contiene el texto visible.
               aria-label="Comparador Hardware AR · Inicio"
               aria-current={pathname === '/' ? 'page' : undefined}
-              className="group flex shrink-0 items-center gap-3 transition-transform motion-safe:hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
+              className="group flex min-h-11 shrink-0 items-center gap-3 transition-transform motion-safe:hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
             >
               {/* Logo Icon Box */}
               <div className="w-10 h-10 md:w-12 md:h-12 relative flex-shrink-0" style={{ boxShadow: '4px 4px 0px 0px #1a1a1a' }}>

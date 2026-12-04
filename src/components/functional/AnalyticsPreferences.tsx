@@ -125,7 +125,7 @@ export function AnalyticsPreferences({ nonce }: { nonce?: string } = {}) {
   );
 }
 
-export function AnalyticsPreferencesButton({ enabled = true }: { enabled?: boolean }) {
+export function AnalyticsPreferencesButton({ enabled = true, className = 'min-h-11 text-left hover:text-primary underline underline-offset-4' }: { enabled?: boolean; className?: string }) {
   if (!enabled) return null;
-  return <button type="button" className="min-h-11 text-left hover:text-primary underline underline-offset-4" onClick={() => window.dispatchEvent(new Event(ANALYTICS_CONSENT_EVENT))}>Preferencias de privacidad</button>;
+  return <button type="button" className={className} onClick={() => window.dispatchEvent(new Event(ANALYTICS_CONSENT_EVENT))}>Preferencias de privacidad</button>;
 }
