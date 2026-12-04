@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseRoutes, matchRoutes } from 'miniflare';
 import { readFileSync } from 'node:fs';
 import { createMacCatalogProxy, MAC_ORIGIN, LEGACY_ORIGIN, routeKind, DOCUMENT_FRESH_MS, DOCUMENT_STALE_MS, SITEMAP_FRESH_MS,
-  SITEMAP_STALE_IF_ERROR_MS, sitemapCacheEligible } from './mac-catalog-proxy.mjs';
+  SITEMAP_STALE_IF_ERROR_MS, SITEMAP_DEGRADED_FRESH_MS, sitemapCacheEligible } from './mac-catalog-proxy.mjs';
 
 const secret = 'origin-'.repeat(8), pilotSecret = 'pilot-'.repeat(8), host = 'catalog-proof.example.workers.dev';
 const assets = { fetch: async () => new Response('static-from-cloudflare', { headers: { 'Cache-Control': 'public,max-age=31536000,immutable' } }) };
@@ -578,4 +578,52 @@ test('sitemap: 404, redirecciones y respuestas que no son sitemap no reemplazan 
   const passed = await fresh.proxy.fetch(request('/product-sitemap/9.xml'), fresh.env, fresh.context); await fresh.finish();
   assert.equal(passed.status, 200); assert.equal(await passed.text(), '<html>raro</html>'); assert.equal(fresh.store.size, 0);
   assert.equal(passed.headers.get('cache-control'), 'no-store');
+});
+
+const filtered = (edition, filter) => sitemapOrigin(sitemapXml(edition), { headers: { 'X-Comparador-Sitemap-Filter': filter } });
+
+test('sitemap: una página sin filtrar o filtrada a medias no pisa la copia filtrada', async () => {
+  let respond = () => filtered('primera', 'applied; dropped=194; undecided=0; ms=2300');
+  const s = cacheSetup(() => respond());
+  await s.proxy.fetch(request('/product-sitemap/1.xml'), s.env, s.context); await s.finish();
+  for (const filter of ['skipped', 'skipped; ms=12', 'partial; dropped=90; undecided=400; ms=9800']) {
+    s.advance(SITEMAP_FRESH_MS + 1000); respond = () => filtered('segunda', filter);
+    const kept = await s.proxy.fetch(request('/product-sitemap/1.xml'), s.env, s.context); await s.finish();
+    assert.equal(kept.status, 200, filter); assert.equal(kept.headers.get('x-comparador-render'), 'sitemap-stale', filter);
+    assert.equal(kept.headers.get('cache-control'), `public, max-age=${SITEMAP_DEGRADED_FRESH_MS / 1000}`);
+    assert.match(kept.headers.get('x-comparador-sitemap-filter'), /^applied/); assert.match(await kept.text(), /agrupado-primera/);
+  }
+  const [[, stored]] = [...s.store]; assert.match(await stored.clone().text(), /agrupado-primera/);
+  // Cuando el VPS vuelve a filtrar entero, renueva la copia.
+  s.advance(SITEMAP_FRESH_MS + 1000); respond = () => filtered('tercera', 'applied; dropped=200; undecided=0; ms=3100');
+  const renewed = await s.proxy.fetch(request('/product-sitemap/1.xml'), s.env, s.context); await s.finish();
+  assert.equal(renewed.headers.get('x-comparador-render'), 'sitemap-origin'); assert.match(await renewed.text(), /agrupado-tercera/);
+  assert.equal(renewed.headers.get('cache-control'), `public, max-age=${SITEMAP_FRESH_MS / 1000}`);
+  assert.equal(s.calls.length, 5);
+});
+
+test('sitemap: sin copia filtrada, la página sin filtrar se sirve y se guarda por un minuto', async () => {
+  let respond = () => filtered('primera', 'skipped; ms=5001');
+  const s = cacheSetup(() => respond());
+  const first = await s.proxy.fetch(request('/product-sitemap/1.xml'), s.env, s.context); await s.finish();
+  assert.equal(first.headers.get('x-comparador-render'), 'sitemap-origin');
+  assert.equal(first.headers.get('cache-control'), `public, max-age=${SITEMAP_DEGRADED_FRESH_MS / 1000}`);
+  assert.equal(s.store.size, 1);
+  s.advance(SITEMAP_DEGRADED_FRESH_MS - 1000);
+  const cached = await s.proxy.fetch(request('/product-sitemap/1.xml'), s.env, s.context);
+  assert.equal(cached.headers.get('x-comparador-render'), 'sitemap-cache');
+  assert.equal(cached.headers.get('cache-control'), `public, max-age=${SITEMAP_DEGRADED_FRESH_MS / 1000}`);
+  assert.equal(s.calls.length, 1);
+  // Si el VPS falla, la copia sin filtrar sigue siendo mejor que un 503.
+  s.advance(2000); respond = () => new Response('fallo', { status: 503 });
+  const stale = await s.proxy.fetch(request('/product-sitemap/1.xml'), s.env, s.context);
+  assert.equal(stale.status, 200); assert.equal(stale.headers.get('x-comparador-render'), 'sitemap-stale');
+  // Una página filtrada reemplaza a la que no lo estaba y vuelve a valer 10 minutos.
+  respond = () => filtered('segunda', 'applied; dropped=194; undecided=0; ms=4200');
+  const renewed = await s.proxy.fetch(request('/product-sitemap/1.xml'), s.env, s.context); await s.finish();
+  assert.equal(renewed.headers.get('x-comparador-render'), 'sitemap-origin'); assert.match(await renewed.text(), /agrupado-segunda/);
+  s.advance(SITEMAP_FRESH_MS - 1000);
+  const fresh = await s.proxy.fetch(request('/product-sitemap/1.xml'), s.env, s.context);
+  assert.equal(fresh.headers.get('x-comparador-render'), 'sitemap-cache'); assert.match(await fresh.text(), /agrupado-segunda/);
+  assert.equal(s.calls.length, 3);
 });

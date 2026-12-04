@@ -165,6 +165,13 @@ const defaultDocumentCache = () => globalThis.caches?.default;
 // ninguno, así no se repite ningún nonce. La Cache API es de cada centro de datos y puede
 // descartar copias poco pedidas: no reemplaza una lectura rápida en el VPS.
 export const SITEMAP_FRESH_MS = 600_000, SITEMAP_STALE_IF_ERROR_MS = 7 * 24 * 3_600_000;
+// Las páginas de fichas pasan por el filtro de indexables del VPS (`X-Comparador-Sitemap-Filter`).
+// Si no terminó (`skipped`: sin filtrar; `partial`: a medias) la página es válida pero peor: no
+// reemplaza una copia filtrada de menos de 7 días, y la propia copia a medias vale sólo 1 minuto
+// para que el próximo pedido vuelva a intentar. El 03/12/2026 `product-sitemap/1.xml` quedó
+// `skipped` con 1.000 URLs en el borde porque el primer pedido tras el despliegue llegó en frío.
+export const SITEMAP_DEGRADED_FRESH_MS = 60_000;
+const degradedSitemap = headers => /^\s*(?:skipped|partial)\b/i.test(headers.get('x-comparador-sitemap-filter') ?? '');
 const SITEMAP_CACHE_PREFIX = '/__catalog-sitemap-cache/', SITEMAP_MAX_CHARS = 10_000_000;
 const SITEMAP_CSP = "default-src 'none'; frame-ancestors 'none'";
 const sitemapDocument = /^\s*(?:<\?xml[^>]*\?>\s*)?<(?:urlset|sitemapindex)[\s>]/;
@@ -185,8 +192,9 @@ function sitemapHeaders(source, render) {
   for (const name of sitemapDroppedHeaders) headers.delete(name);
   headers.set('content-type', 'application/xml; charset=utf-8');
   headers.set('content-security-policy', SITEMAP_CSP);
-  // La copia vencida se ofrece por poco tiempo: el próximo pedido vuelve a intentar con el VPS.
-  headers.set('cache-control', render === 'sitemap-stale' ? 'public, max-age=60' : `public, max-age=${SITEMAP_FRESH_MS / 1000}`);
+  // La copia vencida o sin filtrar se ofrece por poco tiempo: el próximo pedido vuelve a intentar con el VPS.
+  const short = render === 'sitemap-stale' || degradedSitemap(headers);
+  headers.set('cache-control', short ? `public, max-age=${SITEMAP_DEGRADED_FRESH_MS / 1000}` : `public, max-age=${SITEMAP_FRESH_MS / 1000}`);
   headers.set('x-comparador-render', render);
   return headers;
 }
@@ -196,12 +204,13 @@ async function serveSitemap({ request, url, target, env, context, cache, fetcher
   if (cache) {
     try {
       const cached = await cache.match(key);
-      if (cached) copy = { cachedAt: Number(cached.headers.get('x-comparador-cached-at')), headers: cached.headers, body: await cached.text() };
+      if (cached) copy = { cachedAt: Number(cached.headers.get('x-comparador-cached-at')), headers: cached.headers,
+        body: await cached.text(), degraded: degradedSitemap(cached.headers) };
     } catch { copy = null; }
   }
   const age = copy ? clock() - copy.cachedAt : NaN;
   const respond = (headers, body, render) => new Response(request.method === 'HEAD' ? null : body, { status: 200, headers: sitemapHeaders(headers, render) });
-  if (copy && age >= 0 && age < SITEMAP_FRESH_MS) return respond(copy.headers, copy.body, 'sitemap-cache');
+  if (copy && age >= 0 && age < (copy.degraded ? SITEMAP_DEGRADED_FRESH_MS : SITEMAP_FRESH_MS)) return respond(copy.headers, copy.body, 'sitemap-cache');
   const fallback = () => copy && age >= 0 && age < SITEMAP_STALE_IF_ERROR_MS
     ? respond(copy.headers, copy.body, 'sitemap-stale') : failure(503, 'catalog_temporarily_unavailable');
   let upstream, body;
@@ -218,6 +227,8 @@ async function serveSitemap({ request, url, target, env, context, cache, fetcher
     if (copy && age >= 0 && age < SITEMAP_STALE_IF_ERROR_MS) return fallback();
     return wrapResponse(new Response(body, { status: upstream.status, statusText: upstream.statusText, headers: upstream.headers }), 'catalog', request.method);
   }
+  // Una página sin filtrar no pisa la última copia filtrada: se sirve esa y se reintenta en el próximo pedido.
+  if (degradedSitemap(upstream.headers) && copy && !copy.degraded && age >= 0 && age < SITEMAP_STALE_IF_ERROR_MS) return fallback();
   if (cache) {
     const headers = sitemapHeaders(upstream.headers, 'sitemap-origin');
     headers.delete('x-comparador-render'); headers.set('x-comparador-cached-at', String(clock()));
