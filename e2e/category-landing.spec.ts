@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForHydration } from './fixtures/hydration';
 
 // ============================================================================
 // E2E: CATEGORÍAS - Landing SEO, H1, filtros, navegación
@@ -44,7 +45,10 @@ test.describe('Category Landing Pages', () => {
         // Click en otra categoría usando el texto del botón
         const otherCategory = categories.find(c => c.slug !== cat.slug);
         if (otherCategory) {
-          await page.getByRole('combobox', { name: 'CATEGORÍA', exact: true }).selectOption(otherCategory.slug);
+          const category = page.getByRole('combobox', { name: 'CATEGORÍA', exact: true });
+          // Elegir antes de la hidratación se pierde y la navegación nunca llega (falló 2 de 3 corridas completas).
+          await waitForHydration(category);
+          await category.selectOption(otherCategory.slug);
           await page.waitForURL(new RegExp(`${otherCategory.landing}$`));
           await expect(page).toHaveURL(new RegExp(`${otherCategory.landing}$`));
         }

@@ -7,6 +7,13 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const generated = 'src/lib/catalog/prepared-policy.generated.ts';
+/**
+ * Hash del contenido con fin de línea LF. En Windows, con core.autocrlf=true, los fuentes salen con
+ * CRLF: el hash cambiaba en cada build y el `.generated.ts` quedaba modificado sin cambios de código.
+ */
+export function hashSource(content) {
+  return createHash('sha256').update(content.toString('utf8').replaceAll('\r\n', '\n')).digest('hex');
+}
 export async function computePreparedPolicy() {
   const compiled = await build({ absWorkingDir: root,
     entryPoints: ['scripts/pilots/cloudflare-catalog/prepared-product-builder.ts'],
@@ -16,7 +23,7 @@ export async function computePreparedPolicy() {
     .filter(file => file !== generated);
   files.push('package-lock.json', 'tsconfig.json', 'scripts/pilots/cloudflare-catalog/prepared-policy.mjs');
   const uniqueFiles = [...new Set(files)].sort();
-  const inputs = uniqueFiles.map(file => [file, createHash('sha256').update(readFileSync(resolve(root, file))).digest('hex')]);
+  const inputs = uniqueFiles.map(file => [file, hashSource(readFileSync(resolve(root, file)))]);
   return createHash('sha256').update(JSON.stringify({ version: 1, inputs })).digest('hex');
 }
 export async function updatePreparedPolicy({ check = false } = {}) {

@@ -33,9 +33,10 @@ export async function GET(request: NextRequest) {
   const query = normalizeSuggestionQuery(raw);
   if (raw.length > 256 || query.length > 128) return NextResponse.json({ error: 'Consulta demasiado larga' }, { status: 400 });
   if (!isSuggestionQuery(query)) return NextResponse.json({ query, suggestions: [] }, { headers: { 'Cache-Control': 'no-store' } });
-  const rate = await checkRateLimit(`search-suggestions:${getRequestIp(request)}`, { limit: 60, windowMs: 60_000 });
-  const headers = { ...buildRateLimitHeaders(rate), 'Cache-Control': 'private, max-age=60' };
-  if (!rate.allowed) return NextResponse.json({ error: 'Demasiadas consultas' }, { status: 429, headers: { ...headers, 'Cache-Control': 'no-store', 'Retry-After': String(rate.retryAfterSeconds) } });
+  // Sin límite en el modo estable (e2e): ver search-route-handler.ts.
+  const rate = isStableRuntimeMode() ? null : await checkRateLimit(`search-suggestions:${getRequestIp(request)}`, { limit: 60, windowMs: 60_000 });
+  const headers = { ...(rate ? buildRateLimitHeaders(rate) : {}), 'Cache-Control': 'private, max-age=60' };
+  if (rate && !rate.allowed) return NextResponse.json({ error: 'Demasiadas consultas' }, { status: 429, headers: { ...headers, 'Cache-Control': 'no-store', 'Retry-After': String(rate.retryAfterSeconds) } });
   try { return NextResponse.json({ query, suggestions: await readSuggestions(query) }, { headers }); }
   catch { return NextResponse.json({ error: 'Sugerencias no disponibles' }, { status: 503, headers: { ...headers, 'Cache-Control': 'no-store' } }); }
 }

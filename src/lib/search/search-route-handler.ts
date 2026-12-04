@@ -247,9 +247,13 @@ export async function GET(request: NextRequest) {
     })
     : null;
 
-  const rateResult = await measure('rate_limit', () => checkRateLimit(`/api/search:${getRequestIp(request)}`, SEARCH_RATE_LIMIT));
-  defaultRateLimitHeaders = buildRateLimitHeaders(rateResult);
-  if (!rateResult.allowed) {
+  // El modo estable (e2e) responde con fixtures y todos los pedidos llegan desde 127.0.0.1: con el
+  // límite por IP, una suite larga recibía 429 según cuántas búsquedas hicieron las pruebas anteriores.
+  const rateResult = stableRuntimeMode
+    ? null
+    : await measure('rate_limit', () => checkRateLimit(`/api/search:${getRequestIp(request)}`, SEARCH_RATE_LIMIT));
+  if (rateResult) defaultRateLimitHeaders = buildRateLimitHeaders(rateResult);
+  if (rateResult && !rateResult.allowed) {
     return respond(
       { error: 'Demasiadas solicitudes. Intenta nuevamente en unos segundos.' },
       { status: 429, headers: { 'Retry-After': String(rateResult.retryAfterSeconds) } },

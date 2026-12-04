@@ -26,6 +26,13 @@ describe('API de sugerencias de sólo lectura', () => {
     expect((await (await GET(request('ryzen'))).json()).suggestions[0].id).toBe('fixture-ryzen');
     expect(read).not.toHaveBeenCalled();
   });
+  it('en modo de pruebas no aplica el límite por IP: toda la suite llega desde 127.0.0.1', async () => {
+    stable.mockReturnValue(true);
+    rate.mockResolvedValue({ allowed: false, retryAfterSeconds: 30 });
+    const { GET } = await import('./search-suggestions-handler');
+    expect((await GET(request('ryzen'))).status).toBe(200);
+    expect(rate).not.toHaveBeenCalled();
+  });
   it('lee una página de cinco fichas y sólo devuelve identificación y categoría', async () => {
     const { GET } = await import('./search-suggestions-handler');
     const response = await GET(request(' ryzen '));

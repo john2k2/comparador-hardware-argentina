@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  // El tablero de medición usa su propio backend de prueba: playwright.measurement.config.ts.
+  testIgnore: ['measurement-dashboard.spec.ts'],
   timeout: 60_000,
   fullyParallel: false,
   workers: 1,
@@ -35,7 +37,9 @@ export default defineConfig({
       E2E_STABLE_MODE: '1',
       CI_E2E: '1',
       SUPPORT_EMAIL: 'qa@example.test',
-      ENEBA_AFFILIATE_PILOT_ENABLED: process.env.ENEBA_AFFILIATE_PILOT_ENABLED ?? '0',
+      // Activado como en producción (wrangler.jsonc) y en verify: con '0' fallaban ~22 pruebas de
+      // Eneba en `npm run test:e2e`. Para probar el sitio sin el piloto: ENEBA_AFFILIATE_PILOT_ENABLED=0.
+      ENEBA_AFFILIATE_PILOT_ENABLED: process.env.ENEBA_AFFILIATE_PILOT_ENABLED ?? '1',
     },
   },
   projects: [
