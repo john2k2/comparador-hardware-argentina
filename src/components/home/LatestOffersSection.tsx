@@ -25,6 +25,7 @@ export async function LatestOffersSection() {
       <ProductGrid
         products={latestOfferProducts}
         compact
+        layout="row"
         emptyMessage={loadFailed
           ? 'No pudimos cargar las últimas ofertas. Podés explorar el catálogo o volver más tarde.'
           : 'Todavía no hay ofertas recientes verificadas para mostrar. Podés explorar el catálogo.'}

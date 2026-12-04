@@ -32,12 +32,12 @@ export default function HomePage() {
       <HomePageClient
         showGamesPromotion={isEnebaPilotEnabled()}
         latestOffersSection={
-          <Suspense fallback={<ProductGridSkeleton count={4} />}>
+          <Suspense fallback={<ProductGridSkeleton count={4} layout="row" />}>
             <LatestOffersSection />
           </Suspense>
         }
         priceDropSection={
-          <Suspense fallback={<ProductGridSkeleton count={4} />}>
+          <Suspense fallback={<ProductGridSkeleton count={4} layout="row" />}>
             <PriceDropSection />
           </Suspense>
         }

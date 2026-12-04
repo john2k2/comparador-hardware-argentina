@@ -54,6 +54,17 @@ describe('tarjeta de producto', () => {
     expect(card('article').attr('class')).toContain('pixel-shadow-primary');
   });
 
+  it('la fila compacta de la portada conserva desde 640 px la tarjeta compacta', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(observedAt.getTime() + 2 * 3_600_000));
+    const $ = load(renderToStaticMarkup(createElement(ProductCard, { product: product(), layout: 'row', compact: true })));
+    const article = $('article').attr('class') ?? '';
+    expect(article).toContain('sm:grid-cols-[120px_minmax(0,1fr)]');
+    expect(article).not.toContain('sm:flex-col');
+    expect($('a:contains("Reportar precio o enlace")').attr('class')).toContain('max-sm:hidden');
+    expect($('h3').attr('class')).toContain('max-sm:line-clamp-4');
+  });
+
   it('en la fila sigue mostrando que un precio es una referencia vieja', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(observedAt.getTime() + 3 * 24 * 3_600_000));

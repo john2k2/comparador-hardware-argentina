@@ -35,7 +35,7 @@ export function ProductGrid({
   priorityCount = 0,
   layout = 'card',
 }: ProductGridProps) {
-  const row = layout === 'row' && !compact;
+  const row = layout === 'row';
   if (isLoading) {
     return <ProductGridSkeleton count={8} layout={row ? 'row' : 'card'} />;
   }
@@ -55,7 +55,7 @@ export function ProductGrid({
     // de 3 px entre resultados.
     <div
       className={row
-        ? `flex flex-col gap-[3px] max-sm:border-[3px] max-sm:border-border max-sm:bg-border max-sm:shadow-[6px_6px_0px_0px_var(--color-primary)] sm:grid sm:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] sm:auto-rows-fr sm:gap-5 lg:gap-6 ${className || ''}`
+        ? `flex flex-col gap-[3px] max-sm:border-[3px] max-sm:border-border max-sm:bg-border max-sm:shadow-[6px_6px_0px_0px_var(--color-primary)] sm:grid ${compact ? 'sm:grid-cols-1 md:grid-cols-2 md:auto-rows-fr' : 'sm:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] sm:auto-rows-fr'} sm:gap-5 lg:gap-6 ${className || ''}`
         : `grid ${compact ? 'grid-cols-1 md:grid-cols-2 md:auto-rows-fr' : 'grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] sm:auto-rows-fr'} gap-4 sm:gap-5 lg:gap-6 ${className || ''}`}
     >
       {products.map((product, index) => (
