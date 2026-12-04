@@ -12,16 +12,18 @@ test.describe('Auth Flow', () => {
     await page.goto('/auth');
 
     // Formulario de login visible
-    await expect(page.getByRole('heading', { level: 2, name: /entrar o crear cuenta/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /ingresá o creá tu cuenta/i })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible();
     await expect(page.locator('input[type="password"]')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'INGRESAR' })).toBeVisible();
+    await expect(page.locator('form').getByRole('button', { name: 'Ingresar', exact: true })).toBeVisible();
 
-    // Opción de registro - el tab dice "CREAR CUENTA"
-    await expect(page.getByRole('button', { name: 'CREAR CUENTA' })).toBeVisible();
+    // Opción de registro: la pestaña «Crear cuenta»
+    await expect(page.getByRole('button', { name: 'Crear cuenta', exact: true })).toBeVisible();
 
     // Login con Google
-    await expect(page.getByRole('button', { name: 'CONTINUAR CON GOOGLE' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continuar con Google', exact: true })).toBeVisible();
+    // Recuperar la contraseña (04/12/2026).
+    await expect(page.getByRole('button', { name: 'Olvidé mi contraseña', exact: true })).toBeVisible();
   });
 
   test('login con credenciales invalidas muestra error', async ({ page }) => {
@@ -44,7 +46,9 @@ test.describe('Auth Flow', () => {
 
     await submitButton.click();
 
-    await expect(page.getByText('Invalid login credentials', { exact: true })).toBeVisible();
+    // El error de Supabase se traduce; no se muestra en inglés.
+    await expect(page.getByText('El email o la contraseña no coinciden.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Invalid login credentials')).toHaveCount(0);
     expect(submitted).toHaveLength(1);
     expect(submitted[0]).toMatchObject({ email: 'invalid@test.com', password: 'wrongpassword123' });
     await expect(submitButton).toBeEnabled();

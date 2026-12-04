@@ -6,13 +6,13 @@ import { buildNoIndexMetadata } from '@/lib/seo/metadata';
 export const metadata: Metadata = buildNoIndexMetadata({
   path: '/auth',
   title: 'Cuenta de usuario',
-  description: 'Iniciá sesión o creá tu cuenta para guardar favoritos, preparar alertas de precio y volver rápido a tus productos de hardware comparados.',
+  description: 'Ingresá o creá tu cuenta en el comparador de hardware.',
 });
 
 export default function AuthPage() {
   return (
     <>
-      <h1 className="sr-only">Entrar o crear cuenta</h1>
+      <h1 className="sr-only">Ingresá o creá tu cuenta</h1>
       <Suspense fallback={null}>
         <AuthScreen />
       </Suspense>

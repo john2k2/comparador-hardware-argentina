@@ -27,22 +27,23 @@ test('inicia, recupera tras recarga y cierra la sesión sin volver a pedir contr
   });
   await page.goto('/auth?next=%2Fauth');
   await page.getByRole('textbox', { name: 'EMAIL' }).fill(user.email);
-  await page.getByLabel('PASSWORD').fill('qa-password');
-  await page.getByRole('button', { name: 'INGRESAR', exact: true }).click();
+  await page.getByLabel('Contraseña').fill('qa-password');
+  await page.locator('form').getByRole('button', { name: 'Ingresar', exact: true }).click();
   await expect(page.getByText('[ Cuenta activa ]', { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Bienvenido, Usuario de prueba' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hola, Usuario de prueba' })).toBeVisible();
   await page.reload();
   await expect(page.getByText('[ Cuenta activa ]', { exact: true })).toBeVisible();
   expect(logins).toBe(1);
   await expect.poll(() => sync.includes('POST')).toBe(true);
-  await page.getByRole('button', { name: 'CERRAR SESION', exact: true }).click();
+  // El encabezado también tiene «Cerrar sesión» (aria-label): éste es el de la cuenta.
+  await page.locator('#main-content').getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
   // Comprobar el formulario tras salir, no el h1 de página que existe siempre.
-  await expect(page.getByRole('heading', { name: 'Entrar o crear cuenta', level: 2, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ingresá o creá tu cuenta', level: 2, exact: true })).toBeVisible();
   await expect.poll(() => logouts).toBe(1);
   await expect.poll(() => sync.at(-1)).toBe('DELETE');
   await expect.poll(async () => (await context.cookies()).some(c => c.name === 'sb-access-token')).toBe(false);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'INGRESAR', exact: true })).toBeVisible();
+  await expect(page.locator('form').getByRole('button', { name: 'Ingresar', exact: true })).toBeVisible();
   expect(logins).toBe(1);
 });
 
@@ -54,11 +55,11 @@ test('registro pendiente de confirmación no concede una cuenta activa', async (
     await route.fulfill({ json: { ...user, identities: [] } });
   });
   await page.goto('/auth');
-  await page.getByRole('button', { name: 'CREAR CUENTA', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Crear cuenta', exact: true }).first().click();
   await page.getByRole('textbox', { name: 'EMAIL' }).fill(user.email);
-  await page.getByLabel('PASSWORD').fill('qa-password');
-  await page.locator('form').getByRole('button', { name: 'CREAR CUENTA', exact: true }).click();
-  await expect(page.getByText('Cuenta creada. Revisa tu email para confirmar la cuenta.', { exact: true })).toBeVisible();
+  await page.getByLabel('Contraseña').fill('qa-password');
+  await page.locator('form').getByRole('button', { name: 'Crear cuenta', exact: true }).click();
+  await expect(page.getByText('Cuenta creada. Te mandamos un email: confirmala desde el enlace. Si no llega, mirá en spam.', { exact: true })).toBeVisible();
   await expect(page.getByText('[ Cuenta activa ]', { exact: true })).toHaveCount(0);
   expect(signups).toBe(1);
 });
@@ -81,11 +82,11 @@ for (const scenario of [
     await page.route('**/api/auth/session', route => route.fulfill({ json: { ok: true } }));
     await page.goto('/auth?next=%2Fauth');
     await page.getByRole('textbox', { name: 'EMAIL' }).fill(user.email);
-    await page.getByLabel('PASSWORD').fill('qa-password');
-    await page.getByRole('button', { name: 'INGRESAR', exact: true }).click();
+    await page.getByLabel('Contraseña').fill('qa-password');
+    await page.locator('form').getByRole('button', { name: 'Ingresar', exact: true }).click();
     await expect(page.getByText('[ Cuenta activa ]', { exact: true })).toBeVisible();
 
-    const accountPanel = page.getByRole('main').getByRole('link', { name: 'PANEL ADMIN', exact: true });
+    const accountPanel = page.getByRole('main').getByRole('link', { name: 'Ver el seguimiento', exact: true });
     const desktopPanel = page.getByRole('banner').getByRole('link', { name: 'Panel admin', exact: true });
     if (scenario.admin) {
       await expect(accountPanel).toHaveAttribute('href', '/admin/seguimiento');

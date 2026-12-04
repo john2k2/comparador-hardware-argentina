@@ -26,8 +26,8 @@ test('CSP permite hidratar Next.js y cambiar el formulario de cuenta', async ({ 
   expect(flightNonces.length).toBeGreaterThan(0);
   expect(flightNonces.every((value) => value === nonce)).toBe(true);
 
-  await page.getByRole('button', { name: 'CREAR CUENTA', exact: true }).click();
-  await expect(page.locator('button[type="submit"]')).toHaveText('CREAR CUENTA');
+  await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
+  await expect(page.locator('button[type="submit"]')).toHaveText('Crear cuenta');
   await expect(page.locator('input[type="password"]')).toHaveAttribute('autocomplete', 'new-password');
   expect(await page.evaluate(() => Reflect.get(window, 'scriptCspViolations'))).toEqual([]);
 });

@@ -1,28 +1,38 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import type { User } from '@supabase/supabase-js';
 import { ChartNoAxesCombined, LogIn, LogOut, Mail, UserRound } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { getUserDisplayName, resolveSafeNextPath } from '@/lib/client/auth';
 import { syncServerSession } from '@/lib/client/session-sync';
 import { hasAdminRole } from '@/lib/server/admin-role';
+import { AUTH_UNAVAILABLE, isRateLimitError, translateAuthError } from '@/lib/auth/auth-messages';
+import { cn } from '@/lib/utils';
 
-type AuthMode = 'sign-in' | 'sign-up';
+type AuthMode = 'sign-in' | 'sign-up' | 'reset';
+
+/** Página de destino del enlace para elegir una contraseña nueva (permitida en Supabase). */
+export const NEW_PASSWORD_PATH = '/auth/nueva-clave';
+
+// Mismo destino que antes, leído al usarlo: con useSearchParams la página no se renderizaba en el
+// servidor (llegaba vacía y el formulario empujaba el pie al hidratar: CLS de 0,35 a 768 px).
+function readNextPath(): string {
+  return resolveSafeNextPath(new URLSearchParams(window.location.search).get('next'), '/');
+}
+
+const label = 'block font-body text-sm font-bold text-foreground';
+const field = 'mt-2 w-full min-h-11 border-2 border-border bg-background px-3 py-2 font-body text-base normal-case focus:border-primary focus:outline-none';
+const tab = 'min-h-11 flex-1 border-2 px-3 py-2 font-body text-sm font-bold';
+const link = 'inline-flex min-h-11 items-center font-body text-sm text-secondary underline underline-offset-4 hover:text-primary';
 
 export function AuthScreen() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const nextPath = useMemo(
-    () => resolveSafeNextPath(searchParams.get('next'), '/'),
-    [searchParams],
-  );
-
   const [mode, setMode] = useState<AuthMode>('sign-in');
   const [user, setUser] = useState<User | null>(null);
-  const [isLoadingUser, setIsLoadingUser] = useState(true);
+  const [nextPath, setNextPath] = useState('/');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,92 +40,98 @@ export function AuthScreen() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    setNextPath(readNextPath());
     let mounted = true;
-    if (!supabase) {
-      setIsLoadingUser(false);
-      return () => {
-        mounted = false;
-      };
-    }
+    if (!supabase) return () => { mounted = false; };
 
     supabase.auth.getUser().then(({ data }) => {
-      if (!mounted) return;
-      setUser(data.user ?? null);
-      setIsLoadingUser(false);
+      if (mounted) setUser(data.user ?? null);
     });
-
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return;
-      setUser(session?.user ?? null);
-      setIsLoadingUser(false);
+      if (mounted) setUser(session?.user ?? null);
     });
-
     return () => {
       mounted = false;
       authListener.subscription.unsubscribe();
     };
   }, []);
 
+  const switchMode = (next: AuthMode) => {
+    setMode(next);
+    setError('');
+    setMessage('');
+  };
+
   const handleEmailAuth = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase) {
-      setError('Supabase no esta configurado.');
+      setError(AUTH_UNAVAILABLE);
       return;
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail || password.length < 6) {
-      setError('Ingresa un email valido y password de al menos 6 caracteres.');
+    if (mode === 'reset') {
+      if (!normalizedEmail) {
+        setError('Escribí el email de tu cuenta.');
+        return;
+      }
+    } else if (!normalizedEmail || password.length < 6) {
+      setError('Revisá el email y usá una contraseña de al menos 6 caracteres.');
       return;
     }
 
     setIsSubmitting(true);
     setError('');
     setMessage('');
+    const destination = readNextPath();
 
     try {
-      if (mode === 'sign-in') {
-        const { data, error: signInError } = await supabase.auth.signInWithPassword({
-          email: normalizedEmail,
-          password,
+      if (mode === 'reset') {
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+          redirectTo: `${window.location.origin}${NEW_PASSWORD_PATH}`,
         });
-        if (signInError) {
-          setError(signInError.message);
+        // Sólo se informa el límite de intentos: cualquier otra respuesta muestra el mismo mensaje,
+        // para no revelar si el email tiene cuenta.
+        if (resetError && isRateLimitError(resetError)) {
+          setError(translateAuthError(resetError));
           return;
         }
+        setMessage('Si hay una cuenta con ese email, te mandamos un enlace para elegir una contraseña nueva. Si no llega, mirá en spam.');
+        return;
+      }
 
+      if (mode === 'sign-in') {
+        const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+        if (signInError) {
+          setError(translateAuthError(signInError));
+          return;
+        }
         await syncServerSession(data.session ?? null);
-        setMessage('Sesion iniciada correctamente.');
-        router.replace(nextPath);
+        setMessage('Listo, ya ingresaste.');
+        router.replace(destination);
         router.refresh();
         return;
       }
 
-      const origin = window.location.origin;
       const { data, error: signUpError } = await supabase.auth.signUp({
         email: normalizedEmail,
         password,
-        options: {
-          emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
-        },
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(destination)}` },
       });
       if (signUpError) {
-        setError(signUpError.message);
+        setError(translateAuthError(signUpError));
         return;
       }
-
       if (!data.session) {
-        setMessage('Cuenta creada. Revisa tu email para confirmar la cuenta.');
+        setMessage('Cuenta creada. Te mandamos un email: confirmala desde el enlace. Si no llega, mirá en spam.');
         return;
       }
-
       await syncServerSession(data.session);
-      setMessage('Cuenta creada e inicio de sesion completado.');
-      router.replace(nextPath);
+      setMessage('Listo: creaste tu cuenta y ya ingresaste.');
+      router.replace(destination);
       router.refresh();
-    } catch (caughtError) {
-      const messageText = caughtError instanceof Error ? caughtError.message : 'Error inesperado al autenticar.';
-      setError(messageText);
+    } catch {
+      setError(translateAuthError(null));
     } finally {
       setIsSubmitting(false);
     }
@@ -123,30 +139,23 @@ export function AuthScreen() {
 
   const handleGoogleSignIn = async () => {
     if (!supabase) {
-      setError('Supabase no esta configurado.');
+      setError(AUTH_UNAVAILABLE);
       return;
     }
-
     setIsSubmitting(true);
     setError('');
     setMessage('');
-
     try {
-      const origin = window.location.origin;
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: {
-          redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
-        },
+        options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(readNextPath())}` },
       });
-
       if (oauthError) {
-        setError(oauthError.message);
+        setError('No pudimos ingresar con Google. Probá de nuevo.');
         setIsSubmitting(false);
       }
-    } catch (caughtError) {
-      const messageText = caughtError instanceof Error ? caughtError.message : 'No se pudo iniciar sesion con Google.';
-      setError(messageText);
+    } catch {
+      setError('No pudimos ingresar con Google. Probá de nuevo.');
       setIsSubmitting(false);
     }
   };
@@ -156,154 +165,132 @@ export function AuthScreen() {
     setIsSubmitting(true);
     setError('');
     setMessage('');
-
     const { error: signOutError } = await supabase.auth.signOut();
     if (signOutError) {
-      setError(signOutError.message);
+      setError('No pudimos cerrar la sesión. Probá de nuevo.');
       setIsSubmitting(false);
       return;
     }
-
     await syncServerSession(null);
     setUser(null);
     setIsSubmitting(false);
-    setMessage('Sesion cerrada.');
+    setMessage('Cerraste sesión.');
     router.refresh();
   };
 
-  if (isLoadingUser) {
-    return (
-      <section className="w-full max-w-xl mx-auto py-12 px-4">
-        <div className="border-4 border-border bg-card p-6 pixel-shadow text-center">
-          <p className="text-[10px] uppercase text-muted-foreground">Cargando sesion...</p>
-        </div>
-      </section>
-    );
-  }
+  const status = (
+    <>
+      {message ? <p role="status" className="mt-4 font-body text-sm text-secondary">{message}</p> : null}
+      {error ? <p role="alert" className="mt-4 font-body text-sm text-primary">{error}</p> : null}
+    </>
+  );
 
   if (user) {
+    const admin = hasAdminRole(user);
     return (
       <section className="w-full max-w-xl mx-auto py-12 px-4">
         <div className="border-4 border-border bg-card p-6 pixel-shadow">
-          <p className="text-[9px] uppercase text-secondary font-bold mb-2">[ Cuenta activa ]</p>
-          <h2 className="text-[13px] uppercase text-foreground mb-4">Bienvenido, {getUserDisplayName(user)}</h2>
-          <p className="text-[9px] uppercase text-muted-foreground mb-6">{user.email}</p>
-
+          <p className="font-mono text-sm font-bold text-secondary mb-2">[ Cuenta activa ]</p>
+          <h2 className="text-base normal-case tracking-normal text-foreground mb-2">Hola, {getUserDisplayName(user)}</h2>
+          <p className="font-body text-sm text-muted-foreground mb-6 break-all">{user.email}</p>
           <div className="flex flex-wrap gap-3">
-            {hasAdminRole(user) ? (
-              <Link href="/admin/seguimiento" prefetch={false} className="pixel-button text-[10px] inline-flex items-center gap-2">
+            {admin ? (
+              <Link href="/admin/seguimiento" prefetch={false} className="pixel-button min-h-11 gap-2 font-body text-sm font-bold">
                 <ChartNoAxesCombined className="w-4 h-4" aria-hidden="true" />
-                PANEL ADMIN
+                Ver el seguimiento
               </Link>
             ) : null}
-            <Link href={nextPath} className="pixel-button text-[10px] inline-flex items-center gap-2">
-              <UserRound className="w-4 h-4" />
-              IR A LA APP
+            <Link href={nextPath} className="pixel-button min-h-11 gap-2 font-body text-sm font-bold">
+              <UserRound className="w-4 h-4" aria-hidden="true" />
+              Seguir comparando
             </Link>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              disabled={isSubmitting}
-              className="pixel-button text-[10px] inline-flex items-center gap-2 disabled:opacity-70"
-            >
-              <LogOut className="w-4 h-4" />
-              CERRAR SESION
+            <button type="button" onClick={handleSignOut} disabled={isSubmitting}
+              className="min-h-11 inline-flex items-center gap-2 border-2 border-border bg-card px-4 font-body text-sm font-bold hover:border-secondary disabled:opacity-70">
+              <LogOut className="w-4 h-4" aria-hidden="true" />
+              Cerrar sesión
             </button>
           </div>
-
-          <p className="text-[9px] uppercase text-muted-foreground mt-6">
-            {hasAdminRole(user)
+          <p className="font-body text-sm text-muted-foreground mt-6">
+            {admin
               ? 'En el panel podés revisar las métricas, las conexiones y el estado del proyecto.'
-              : 'Tu sesión está activa. Podés guardar favoritos y crear alertas de precio.'}
+              : 'Ya ingresaste. Las alertas de precio las pedís desde la ficha de cada producto.'}
           </p>
+          {status}
         </div>
       </section>
     );
   }
 
+  const reset = mode === 'reset';
   return (
     <section className="w-full max-w-xl mx-auto py-12 px-4">
       <div className="border-4 border-border bg-card p-6 pixel-shadow">
-        <p className="text-[9px] uppercase text-secondary font-bold mb-2">[ Auth ]</p>
-        <h2 className="text-[13px] uppercase text-foreground mb-4">Entrar o crear cuenta</h2>
-        <p className="text-[9px] uppercase text-muted-foreground mb-6">
-          Necesario para favoritos y alertas cuando baje de precio.
+        <p className="font-mono text-sm font-bold text-secondary mb-2">[ Tu cuenta ]</p>
+        <h2 className="text-base normal-case tracking-normal text-foreground mb-3">
+          {reset ? 'Elegí una contraseña nueva' : 'Ingresá o creá tu cuenta'}
+        </h2>
+        <p className="font-body text-sm text-muted-foreground mb-6">
+          {reset
+            ? 'Escribí el email de tu cuenta y te mandamos un enlace para elegir una contraseña nueva.'
+            : 'Para las alertas de precio no hace falta cuenta: las pedís desde la ficha de cualquier producto.'}
         </p>
 
-        <div className="flex gap-3 mb-5">
-          <button
-            type="button"
-            onClick={() => setMode('sign-in')}
-            className={`min-h-11 px-3 py-2 border-2 text-[9px] uppercase font-bold ${mode === 'sign-in' ? 'border-primary text-primary' : 'border-border text-muted-foreground'}`}
-          >
-            INICIAR SESION
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('sign-up')}
-            className={`min-h-11 px-3 py-2 border-2 text-[9px] uppercase font-bold ${mode === 'sign-up' ? 'border-primary text-primary' : 'border-border text-muted-foreground'}`}
-          >
-            CREAR CUENTA
-          </button>
-        </div>
+        {!reset ? (
+          <div className="flex gap-3 mb-5" role="group" aria-label="Elegí qué querés hacer">
+            <button type="button" aria-pressed={mode === 'sign-in'} onClick={() => switchMode('sign-in')}
+              className={cn(tab, mode === 'sign-in' ? 'border-primary text-primary' : 'border-border text-muted-foreground')}>
+              Ingresar
+            </button>
+            <button type="button" aria-pressed={mode === 'sign-up'} onClick={() => switchMode('sign-up')}
+              className={cn(tab, mode === 'sign-up' ? 'border-primary text-primary' : 'border-border text-muted-foreground')}>
+              Crear cuenta
+            </button>
+          </div>
+        ) : null}
 
-        <form onSubmit={handleEmailAuth} className="space-y-4">
-          <label className="block">
-            <span className="text-[9px] uppercase text-muted-foreground">Email</span>
-            <input
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className="w-full min-h-11 mt-2 border-2 border-border bg-background px-3 py-2 text-[10px] uppercase"
-              placeholder="usuario@email.com"
-              autoComplete="email"
-              required
-            />
+        <form onSubmit={handleEmailAuth} className="space-y-4" noValidate>
+          <label className={label}>
+            Email
+            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} className={field}
+              placeholder="tu@email.com" autoComplete="email" inputMode="email" required />
           </label>
 
-          <label className="block">
-            <span className="text-[9px] uppercase text-muted-foreground">Password</span>
-            <input
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className="w-full min-h-11 mt-2 border-2 border-border bg-background px-3 py-2 text-[10px]"
-              placeholder="******"
-              autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
-              required
-            />
-          </label>
+          {!reset ? (
+            <div>
+              <label className={label}>
+                Contraseña
+                <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} className={field}
+                  autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'} minLength={6} required
+                  aria-describedby={mode === 'sign-up' ? 'auth-password-help' : undefined} />
+              </label>
+              {mode === 'sign-up' ? <p id="auth-password-help" className="mt-1 font-body text-sm text-muted-foreground">Mínimo 6 caracteres.</p> : null}
+              {mode === 'sign-in' ? (
+                <button type="button" onClick={() => switchMode('reset')} className={link}>Olvidé mi contraseña</button>
+              ) : null}
+            </div>
+          ) : null}
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="pixel-button text-[10px] w-full min-h-11 !inline-flex !items-center !justify-center gap-2 leading-none disabled:opacity-70"
-          >
-            <span className="inline-flex items-center justify-center gap-2 leading-none">
-              <LogIn className="w-4 h-4 shrink-0" />
-              <span className="leading-none">{mode === 'sign-in' ? 'INGRESAR' : 'CREAR CUENTA'}</span>
-            </span>
+          <button type="submit" disabled={isSubmitting} className="pixel-button w-full min-h-11 gap-2 font-body text-sm font-bold disabled:opacity-70">
+            {reset ? <Mail className="w-4 h-4 shrink-0" aria-hidden="true" /> : <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />}
+            {reset ? 'Mandarme el enlace' : mode === 'sign-in' ? 'Ingresar' : 'Crear cuenta'}
           </button>
         </form>
 
-        <div className="my-5 border-t-2 border-dashed border-border" />
-
-        <button
-          type="button"
-          onClick={handleGoogleSignIn}
-          disabled={isSubmitting}
-          className="w-full min-h-11 border-2 border-border px-3 py-2 text-[10px] uppercase font-bold inline-flex items-center justify-center gap-2 hover:border-secondary hover:text-secondary transition-colors disabled:opacity-70"
-        >
-          <Mail className="w-4 h-4" />
-          CONTINUAR CON GOOGLE
-        </button>
-
-        {message ? (
-          <p className="mt-4 text-[9px] uppercase text-secondary">{message}</p>
-        ) : null}
-        {error ? (
-          <p className="mt-4 text-[9px] uppercase text-primary">{error}</p>
-        ) : null}
+        {reset ? (
+          <button type="button" onClick={() => switchMode('sign-in')} className={cn(link, 'mt-3')}>Volver a ingresar</button>
+        ) : (
+          <>
+            <div className="my-5 flex items-center gap-3 font-body text-sm text-muted-foreground" aria-hidden="true">
+              <span className="h-0.5 flex-1 bg-border" />o<span className="h-0.5 flex-1 bg-border" />
+            </div>
+            <button type="button" onClick={handleGoogleSignIn} disabled={isSubmitting}
+              className="w-full min-h-11 border-2 border-border px-3 py-2 font-body text-sm font-bold inline-flex items-center justify-center gap-2 hover:border-secondary hover:text-secondary transition-colors disabled:opacity-70">
+              <Mail className="w-4 h-4" aria-hidden="true" />
+              Continuar con Google
+            </button>
+          </>
+        )}
+        {status}
       </div>
     </section>
   );
