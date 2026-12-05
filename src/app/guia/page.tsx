@@ -5,7 +5,7 @@ import { formatPriceARS } from '@/lib/price-utils';
 import { resolveGuiasHubMetadata } from '@/lib/seo/landing-metadata';
 import { EditorialUpdatedStamp } from '@/components/seo/EditorialUpdatedStamp';
 import { EditorialLinkCard } from '@/components/seo/EditorialLinkCard';
-import Link from 'next/link';
+import { Button } from '@/components/ui/Button';
 
 export const metadata: Metadata = resolveGuiasHubMetadata();
 
@@ -108,29 +108,19 @@ export default function GuiasIndexPage() {
             También podés explorar procesadores y placas de video con precios de varias tiendas.
           </p>
         </div>
-        <ul className="flex flex-wrap gap-3 text-[12px] font-mono font-bold uppercase" aria-label="Armar o comparar">
+        {/* Una acción principal, una secundaria y dos de navegación (Button compartido, 05/12/2026). */}
+        <ul className="flex flex-wrap gap-3 uppercase" aria-label="Armar o comparar">
           <li>
-            <Link
-              href="/guia/armar"
-              className="inline-flex min-h-11 items-center border-4 border-primary bg-primary px-4 text-primary-foreground"
-            >
-              Armá tu PC →
-            </Link>
+            <Button href="/guia/armar">Armá tu PC →</Button>
           </li>
           <li>
-            <Link href="/comparativa/comparar" className="inline-flex min-h-11 items-center border-2 border-primary px-3 text-primary hover:bg-primary hover:text-primary-foreground transition-colors">
-              Comparar productos →
-            </Link>
+            <Button href="/comparativa/comparar" variant="secondary">Comparar productos →</Button>
           </li>
           <li>
-            <Link href="/comparar/procesadores" className="inline-flex min-h-11 items-center border-2 border-border px-3 text-foreground hover:border-primary transition-colors">
-              Ver procesadores →
-            </Link>
+            <Button href="/comparar/procesadores" variant="outline">Ver procesadores →</Button>
           </li>
           <li>
-            <Link href="/comparar/placas-de-video" className="inline-flex min-h-11 items-center border-2 border-border px-3 text-foreground hover:border-primary transition-colors">
-              Ver placas de video →
-            </Link>
+            <Button href="/comparar/placas-de-video" variant="outline">Ver placas de video →</Button>
           </li>
         </ul>
       </section>
