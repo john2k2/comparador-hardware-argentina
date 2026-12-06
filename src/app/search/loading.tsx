@@ -1,3 +1,4 @@
+import { ProductGridSkeleton } from '@/components/ui/Skeleton';
 export default function SearchLoading() {
   return (
     <div className="w-full max-w-[1800px] mx-auto px-4 xl:px-8 py-6">
@@ -49,17 +50,8 @@ export default function SearchLoading() {
           </div>
 
           <div className="bg-muted p-4 border-4 border-border relative">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {[...Array(8)].map((_, i) => (
-                <div key={i} className="bg-card border-4 border-border p-3 pixel-shadow">
-                  <div className="aspect-square bg-muted animate-pulse mb-3 border-2 border-border" />
-                  <div className="h-3 bg-muted animate-pulse mb-2" />
-                  <div className="h-2 bg-muted animate-pulse w-3/4 mb-2" />
-                  <div className="h-4 bg-primary/20 animate-pulse w-1/2 mt-4" />
-                  <div className="h-2 bg-muted animate-pulse w-1/3 mt-2" />
-                </div>
-              ))}
-            </div>
+            {/* El mismo esqueleto que los resultados: filas de tabla desde 1024 px (06/12/2026). */}
+            <ProductGridSkeleton count={8} layout="table" />
           </div>
         </div>
       </div>

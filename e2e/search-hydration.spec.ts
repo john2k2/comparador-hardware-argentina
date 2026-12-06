@@ -35,7 +35,9 @@ for (const query of ['ryzen', 'producto-inexistente-medicion']) {
   }
 }
 
-test('cards use available content width and keep equal heights beside the sidebar', async ({ page }, testInfo) => {
+// Desde 1024 px los resultados son filas de tabla (rediseño del 06/12/2026): una debajo de la otra, a todo el
+// ancho disponible junto a la barra de filtros y con el mismo alto.
+test('result rows use available content width and keep equal heights beside the sidebar', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1068, height: 1006 });
   await page.goto('/search?q=ryzen');
   const cards = page.locator('#product-grid-start article');
@@ -43,9 +45,10 @@ test('cards use available content width and keep equal heights beside the sideba
   const sizes = await cards.evaluateAll(items => items.map(item => {
     const r = item.getBoundingClientRect(); return { width:r.width, height:r.height, x:r.x, y:r.y };
   }));
-  expect(Math.min(...sizes.map(size => size.width))).toBeGreaterThanOrEqual(260);
+  expect(Math.min(...sizes.map(size => size.width))).toBeGreaterThanOrEqual(600);
   expect(Math.abs(sizes[0].height - sizes[1].height)).toBeLessThanOrEqual(1);
-  expect(sizes[0].y).toBe(sizes[1].y);
+  expect(sizes[1].y).toBeGreaterThan(sizes[0].y);
+  expect(sizes[0].x).toBe(sizes[1].x);
   expect(await page.locator('html').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   // En la carpeta de la prueba: outputs/ se archivó (e34eaf2) y sólo existía si otra prueba la creaba antes.
   writeFileSync(testInfo.outputPath('performance-after.json'), JSON.stringify({ viewport:1068, cards:sizes }, null, 2));

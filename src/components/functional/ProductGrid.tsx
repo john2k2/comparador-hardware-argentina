@@ -21,7 +21,8 @@ export interface ProductGridProps {
    */
   priorityCount?: number;
   /** row: lista continua de filas en celular (ver ProductCard); desde 640 px, la grilla de siempre. */
-  layout?: 'card' | 'row';
+  /** table: como row y, desde 1024 px, filas de tabla en una lista (búsqueda y categorías). */
+  layout?: 'card' | 'row' | 'table';
 }
 
 export function ProductGrid({
@@ -35,9 +36,10 @@ export function ProductGrid({
   priorityCount = 0,
   layout = 'card',
 }: ProductGridProps) {
-  const row = layout === 'row';
+  const row = layout !== 'card';
+  const table = layout === 'table';
   if (isLoading) {
-    return <ProductGridSkeleton count={8} layout={row ? 'row' : 'card'} />;
+    return <ProductGridSkeleton count={8} layout={table ? 'table' : row ? 'row' : 'card'} />;
   }
 
   if (products.length === 0) {
@@ -55,7 +57,7 @@ export function ProductGrid({
     // de 3 px entre resultados.
     <div
       className={row
-        ? `flex flex-col gap-[3px] max-sm:border-[3px] max-sm:border-border max-sm:bg-border max-sm:shadow-[6px_6px_0px_0px_var(--color-primary)] sm:grid ${compact ? 'sm:grid-cols-1 md:grid-cols-2 md:auto-rows-fr' : 'sm:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] sm:auto-rows-fr'} sm:gap-5 lg:gap-6 ${className || ''}`
+        ? `flex flex-col gap-[3px] max-sm:border-[3px] max-sm:border-border max-sm:bg-border max-sm:shadow-[6px_6px_0px_0px_var(--color-primary)] sm:grid ${compact ? 'sm:grid-cols-1 md:grid-cols-2 md:auto-rows-fr' : 'sm:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] sm:auto-rows-fr'} sm:gap-5 lg:gap-6 ${table ? 'lg:flex lg:flex-col lg:gap-[3px] lg:border-[3px] lg:border-border lg:bg-border lg:shadow-[6px_6px_0px_0px_var(--color-primary)]' : ''} ${className || ''}`
         : `grid ${compact ? 'grid-cols-1 md:grid-cols-2 md:auto-rows-fr' : 'grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] sm:auto-rows-fr'} gap-4 sm:gap-5 lg:gap-6 ${className || ''}`}
     >
       {products.map((product, index) => (

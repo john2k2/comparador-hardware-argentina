@@ -123,7 +123,8 @@ export function SearchPageView({
           {isBusy && <LoadingState searchQuery={searchQuery} />}
           {/* En celular la lista de filas trae su propio borde y sombra: sin el marco gris, que
               sumaba 32 px de ancho perdido (03/12/2026). Desde 640 px no cambia. */}
-          <div id="product-grid-start" className="min-w-0 scroll-mt-24 relative sm:bg-muted sm:p-4 sm:border-4 sm:border-border sm:overflow-hidden">
+          {/* Desde 1024 px la lista de filas trae su propio borde y sombra: sin el recuadro gris (06/12/2026). */}
+          <div id="product-grid-start" className="min-w-0 scroll-mt-24 relative sm:bg-muted sm:p-4 sm:border-4 sm:border-border sm:overflow-hidden lg:bg-transparent lg:p-0 lg:border-0 lg:overflow-visible lg:pr-2 lg:pb-2">
             {searchError && <SearchErrorState error={searchError} onRetry={() => onSearch(searchQuery)} />}
             {showNoResultsState && <SearchEmptyState key={searchRoute} searchRoute={searchRoute} hasActiveFilters={hasActiveFilters} onClearFilters={onClearFilters} onRetry={() => onSearch(searchQuery)} onShowReferences={() => onFiltersChange({ includeUnavailable: true })} />}
             {showIdleState && <IdleState />}
@@ -135,7 +136,7 @@ export function SearchPageView({
                 returnTo={searchRoute}
                 surface="search_results"
                 priorityCount={2}
-                layout="row"
+                layout="table"
               />
             )}
             <PaginationControls
