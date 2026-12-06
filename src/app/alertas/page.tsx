@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { alertEnvFromProcess, enabledChannels } from '@/lib/alerts/channels';
+import { SectionTitle } from '@/components/ui/SectionTitle';
 
 export const metadata: Metadata = {
   title: 'Alertas de precio',
@@ -55,7 +56,7 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
         <div className="space-y-6">
           <p className="font-body text-base">Elegí un producto y te avisamos cuando baje. Es gratis y no necesitás cuenta.</p>
           <section aria-labelledby="alertas-como" className={card}>
-            <h2 id="alertas-como" className="text-sm normal-case tracking-normal text-secondary mb-4">Cómo funciona</h2>
+            <SectionTitle id="alertas-como" className="mb-4">Cómo funciona</SectionTitle>
             <ol className="space-y-3 font-body text-base">
               {[
                 'Entrá a la ficha del producto que querés y buscá «Avisame cuando baje».',
@@ -70,9 +71,9 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
             </ol>
           </section>
           <section aria-labelledby="alertas-llega" className={`${card} space-y-3`}>
-            <h2 id="alertas-llega" className="text-sm normal-case tracking-normal text-secondary">Qué te llega</h2>
+            <SectionTitle id="alertas-llega">Qué te llega</SectionTitle>
             <p className="font-body text-base">El mejor precio entre las tiendas que comparamos y el enlace para comparar. Antes de comprar, confirmá precio y stock en la tienda.</p>
-            <h2 className="text-sm normal-case tracking-normal text-secondary pt-2">Cómo darte de baja</h2>
+            <SectionTitle className="pt-2">Cómo darte de baja</SectionTitle>
             <p className="font-body text-base">
               Cada email de aviso trae el enlace «Darme de baja de esta alerta».
               {channels.telegram ? ' En Telegram, escribí /alertas para ver tus alertas o /baja para borrarlas todas.' : ''}

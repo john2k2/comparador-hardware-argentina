@@ -9,6 +9,7 @@ import { COMPARABLE_CATEGORIES } from '@/lib/comparison/dynamic-comparison';
 import { formatPriceARS } from '@/lib/price-utils';
 import { withStoreReferral } from '@/lib/commercial';
 import { SITE_URL } from '@/lib/site-config';
+import { SectionTitle } from '@/components/ui/SectionTitle';
 
 // La consulta compara cada producto con sus 30 días anteriores: alcanza con regenerar cada 30 min.
 export const revalidate = 1800;
@@ -105,7 +106,7 @@ export default async function OffersPage() {
         const rest = group.drops.slice(VISIBLE_PER_CATEGORY);
         return (
           <section key={group.id} id={`bajas-${group.id}`} className="mb-10 scroll-mt-24" aria-labelledby={`bajas-${group.id}-titulo`}>
-            <h2 id={`bajas-${group.id}-titulo`} className="font-pixel text-xs md:text-sm text-secondary mb-4">{group.label}</h2>
+            <SectionTitle id={`bajas-${group.id}-titulo`} className="mb-4">{group.label}</SectionTitle>
             <ul className={dropsGridClass}>
               {group.drops.slice(0, VISIBLE_PER_CATEGORY).map((drop) => <DropCard key={drop.product.id} drop={drop} />)}
             </ul>

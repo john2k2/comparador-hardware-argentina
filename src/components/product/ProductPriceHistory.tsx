@@ -1,5 +1,6 @@
 import { formatPriceARS } from '@/lib/price-utils';
 import { percentAboveLow, type PriceHistoryLow, type PriceHistorySummary } from '@/lib/product/price-history-summary';
+import { SectionTitle } from '@/components/ui/SectionTitle';
 
 const DATE = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' });
 
@@ -29,7 +30,7 @@ export function ProductPriceHistory({ summary, currentLow, storeNames, nowMs }: 
   return (
     <section className="container mx-auto px-4 pb-6" aria-labelledby="historial-precio">
       <div className="bg-card border-[3px] border-border p-4 md:p-6 pixel-shadow">
-        <h2 id="historial-precio" className="font-mono text-base font-bold text-secondary">Historial de precio</h2>
+        <SectionTitle id="historial-precio">Historial de precio</SectionTitle>
         <ul className="font-body text-base leading-relaxed mt-3 space-y-1">
           {summary.low30 && <LowLine label="Más bajo en 30 días" low={summary.low30} storeNames={storeNames} />}
           <LowLine label={shortWindow ? `Más bajo desde el ${DATE.format(new Date(summary.oldest))}` : 'Más bajo en 90 días'} low={low90} storeNames={storeNames} />
