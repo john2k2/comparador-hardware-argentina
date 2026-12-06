@@ -25,4 +25,20 @@ describe('decideProductPageIndexing', () => {
       comparableStoreCount: 2,
     })).toEqual({ status: 'index' });
   });
+
+  it('indexa una ficha de variante con ofertas propias, canónica de sí misma', () => {
+    expect(decideProductPageIndexing({
+      product: { id: 'agrupado-procesadores-ryzen-7-9700x-oem', canonicalProductKey: 'procesadores::cpu:ryzen79700x|packaging=oem|cooler=excluded' },
+      resolvedCanonicalId: 'agrupado-procesadores-ryzen-7-9700x-oem',
+      comparableStoreCount: 2,
+    })).toEqual({ status: 'index' });
+  });
+
+  it('deja noindex una ficha con cooler en conflicto aunque tenga ofertas', () => {
+    expect(decideProductPageIndexing({
+      product: { id: 'agrupado-procesadores-ryzen-5-5600-x', canonicalProductKey: 'procesadores::cpu:ryzen55600|cooler=conflict' },
+      resolvedCanonicalId: 'agrupado-procesadores-ryzen-5-5600-x',
+      comparableStoreCount: 6,
+    })).toEqual({ status: 'noindex', reason: 'variant-conflict' });
+  });
 });
