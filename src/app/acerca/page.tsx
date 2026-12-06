@@ -5,6 +5,7 @@ import { RetroPageShell } from '@/components/layout/RetroPageShell';
 import { buildPublicPageMetadata } from '@/lib/seo/metadata';
 import { SITE_NAME } from '@/lib/site-config';
 import { SCRAPER_USER_AGENT } from '@/lib/scrapers/scraper-user-agent';
+import { SectionTitle } from '@/components/ui/SectionTitle';
 
 export const metadata: Metadata = buildPublicPageMetadata({
   path: '/acerca',
@@ -27,19 +28,19 @@ export default function AcercaPage() {
 
         <div className="grid md:grid-cols-3 gap-4">
           <div className="border-2 border-border p-4 max-sm:p-3 bg-muted/30">
-            <h2 className="text-secondary font-bold mb-2">[ MISIÓN ]</h2>
+            <SectionTitle className="mb-2">MISIÓN</SectionTitle>
             <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
               Ahorrarte tiempo al concentrar precios, stock y enlaces de compra en un solo lugar.
             </p>
           </div>
           <div className="border-2 border-border p-4 max-sm:p-3 bg-muted/30">
-            <h2 className="text-secondary font-bold mb-2">[ FOCO ]</h2>
+            <SectionTitle className="mb-2">FOCO</SectionTitle>
             <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
               Priorizar una comparación útil: mismo producto, múltiples tiendas, mejor contexto antes del clic final.
             </p>
           </div>
           <div className="border-2 border-border p-4 max-sm:p-3 bg-muted/30">
-            <h2 className="text-secondary font-bold mb-2">[ ESTADO ]</h2>
+            <SectionTitle className="mb-2">ESTADO</SectionTitle>
             <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
               Proyecto activo, todavía en mejora de scrapers, cobertura de tiendas y consistencia de datos.
             </p>
@@ -48,13 +49,13 @@ export default function AcercaPage() {
 
         <div className="grid md:grid-cols-2 gap-4">
           <div className="border-2 border-border p-4 max-sm:p-3 bg-muted/30">
-            <h2 className="text-secondary font-bold mb-2">[ CÓMO FUNCIONA ]</h2>
+            <SectionTitle className="mb-2">CÓMO FUNCIONA</SectionTitle>
             <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
               Indexamos productos, agrupamos coincidencias, ordenamos mejores precios por tienda y te redirigimos al comercio elegido para completar la compra.
             </p>
           </div>
           <div className="border-2 border-border p-4 max-sm:p-3 bg-muted/30">
-            <h2 className="text-secondary font-bold mb-2">[ LÍMITES ]</h2>
+            <SectionTitle className="mb-2">LÍMITES</SectionTitle>
             <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
               Los precios, cuotas y stock pueden cambiar entre la última captura y tu visita final a la tienda. Siempre vale el dato del comercio de destino.
             </p>
@@ -62,7 +63,7 @@ export default function AcercaPage() {
         </div>
 
         <div className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 space-y-3">
-          <h2 className="text-secondary font-bold">[ CRITERIO EDITORIAL ]</h2>
+          <SectionTitle>CRITERIO EDITORIAL</SectionTitle>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             El objetivo del proyecto no es listar cualquier resultado sin contexto, sino priorizar coincidencias útiles entre tiendas para que la comparación sea defendible. Cuando una ficha parece duplicada, ambigua o mezcla variantes incompatibles, preferimos marcarla como trabajo en curso antes que mostrar una falsa equivalencia.
           </p>
@@ -72,7 +73,7 @@ export default function AcercaPage() {
         </div>
 
         <div className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 space-y-3">
-          <h2 className="text-secondary font-bold">[ QUÉ ESPERAR DEL SITIO ]</h2>
+          <SectionTitle>QUÉ ESPERAR DEL SITIO</SectionTitle>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             Vas a encontrar enlaces a tiendas, referencias de precio, señales de stock y, cuando aplica, diferencias entre ofertas comparables. Aun así, la decisión final siempre debe validarse dentro de la tienda de destino porque disponibilidad, cuotas, costos de envío y condiciones comerciales pueden cambiar sin previo aviso.
           </p>
@@ -82,7 +83,7 @@ export default function AcercaPage() {
         </div>
 
         <div id="tiendas" className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 space-y-3 scroll-mt-24">
-          <h2 className="text-secondary font-bold">[ PARA TIENDAS ]</h2>
+          <SectionTitle>PARA TIENDAS</SectionTitle>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             Leemos precios y stock de fichas públicas de producto. Nos identificamos con el User-Agent <code className="break-all">{SCRAPER_USER_AGENT}</code>, respetamos el Crawl-delay de robots.txt y espaciamos los pedidos a cada tienda.
           </p>
