@@ -185,7 +185,7 @@ describe('reviewProductOffers', () => {
 
   it('passes the original store title to Jev after catalog normalization', async () => {
     const raw = product(1);
-    raw.name = 'Procesador AMD Ryzen 7 7800X3D BOX con cooler';
+    raw.name = 'Procesador AMD Ryzen 7 7800X3D BOX AM5';
     const normalized = product(1);
     const sourceTitles = collectOfferSourceTitles([raw]);
 
@@ -194,7 +194,7 @@ describe('reviewProductOffers', () => {
     expect(mocks.evaluateOfferIdentity.mock.calls[0][0]).toEqual([{
       name: 'AMD Ryzen 7 7800X3D', category: 'procesadores',
       offerText: 'amd ryzen 7 7800x3d 1',
-      sourceTitle: 'Procesador AMD Ryzen 7 7800X3D BOX con cooler',
+      sourceTitle: 'Procesador AMD Ryzen 7 7800X3D BOX AM5',
     }]);
   });
 

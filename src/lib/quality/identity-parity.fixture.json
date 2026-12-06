@@ -21,7 +21,7 @@
     "model": "9850",
     "suffixes": "x3d",
     "packaging": "",
-    "cooler": "",
+    "cooler": "excluded",
     "condition": ""
    }
   },
@@ -33,7 +33,7 @@
     "model": "9600",
     "suffixes": "x",
     "packaging": "",
-    "cooler": "",
+    "cooler": "excluded",
     "condition": ""
    }
   },
@@ -165,7 +165,7 @@
     "model": "9600",
     "suffixes": "x",
     "packaging": "",
-    "cooler": "",
+    "cooler": "excluded",
     "condition": ""
    }
   },
@@ -201,7 +201,7 @@
     "model": "7800",
     "suffixes": "x3d",
     "packaging": "",
-    "cooler": "",
+    "cooler": "excluded",
     "condition": ""
    }
   },
@@ -1039,7 +1039,7 @@
     "model": "14600",
     "suffixes": "kf",
     "packaging": "",
-    "cooler": "",
+    "cooler": "excluded",
     "condition": ""
    }
   },
@@ -1051,7 +1051,7 @@
     "model": "14700",
     "suffixes": "k",
     "packaging": "",
-    "cooler": "",
+    "cooler": "excluded",
     "condition": ""
    }
   },
@@ -1074,6 +1074,186 @@
     "family": "corei7",
     "model": "14700",
     "suffixes": "k",
+    "packaging": "box",
+    "cooler": "excluded",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Procesador AMD Ryzen 7 7700X 4.5GHz AM5",
+   "expected": {
+    "family": "ryzen7",
+    "model": "7700",
+    "suffixes": "x",
+    "packaging": "",
+    "cooler": "excluded",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Micro AMD Ryzen 7 7700X 5.4 Ghz AM5 C/Cooler",
+   "expected": {
+    "family": "ryzen7",
+    "model": "7700",
+    "suffixes": "x",
+    "packaging": "",
+    "cooler": "included",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Procesador AMD Ryzen 7 5700X3D AM4 Sin Video",
+   "expected": {
+    "family": "ryzen7",
+    "model": "5700",
+    "suffixes": "x3d",
+    "packaging": "",
+    "cooler": "excluded",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Micro AMD Ryzen 9 9950X3D 5.7 Ghz AM5",
+   "expected": {
+    "family": "ryzen9",
+    "model": "9950",
+    "suffixes": "x3d",
+    "packaging": "",
+    "cooler": "excluded",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Micro AMD Ryzen 7 5800XT 4.8 Ghz AM4",
+   "expected": {
+    "family": "ryzen7",
+    "model": "5800",
+    "suffixes": "xt",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "PROCESADOR AMD RYZEN 7 7700 AM5",
+   "expected": {
+    "family": "ryzen7",
+    "model": "7700",
+    "suffixes": "",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Procesador AMD Ryzen 5 5600X AM4",
+   "expected": {
+    "family": "ryzen5",
+    "model": "5600",
+    "suffixes": "x",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Micro Procesador AMD Ryzen 7 9700X 5.5 GHz Turbo (OEM) S/Cooler - AM5",
+   "expected": {
+    "family": "ryzen7",
+    "model": "9700",
+    "suffixes": "x",
+    "packaging": "oem",
+    "cooler": "excluded",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Procesador AMD Ryzen 5 5600 AM4 OEM",
+   "expected": {
+    "family": "ryzen5",
+    "model": "5600",
+    "suffixes": "",
+    "packaging": "oem",
+    "cooler": "excluded",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "CPU INTEL Core I3-12100 Alderlake S1700 Tray",
+   "expected": {
+    "family": "corei3",
+    "model": "12100",
+    "suffixes": "",
+    "packaging": "tray",
+    "cooler": "excluded",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Procesador AMD Ryzen 5 9600X Tray",
+   "expected": {
+    "family": "ryzen5",
+    "model": "9600",
+    "suffixes": "x",
+    "packaging": "tray",
+    "cooler": "excluded",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Micro AMD Ryzen 9 7950X 5.7 Ghz AM5 Outlet",
+   "expected": {
+    "family": "ryzen9",
+    "model": "7950",
+    "suffixes": "x",
+    "packaging": "",
+    "cooler": "excluded",
+    "condition": "outlet"
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Procesador Intel Core i9-14900KF LGA1700",
+   "expected": {
+    "family": "corei9",
+    "model": "14900",
+    "suffixes": "kf",
+    "packaging": "",
+    "cooler": "excluded",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Procesador Intel Core i5-12400 LGA1700 Alder Lake",
+   "expected": {
+    "family": "corei5",
+    "model": "12400",
+    "suffixes": "",
+    "packaging": "",
+    "cooler": "",
+    "condition": ""
+   }
+  },
+  {
+   "category": "procesadores",
+   "title": "Micro Intel Core i7-12700KF S1700 Box",
+   "expected": {
+    "family": "corei7",
+    "model": "12700",
+    "suffixes": "kf",
     "packaging": "box",
     "cooler": "excluded",
     "condition": ""
