@@ -28,8 +28,8 @@ export function ProductPriceHistory({ summary, currentLow, storeNames, nowMs }: 
   const above = currentLow ? percentAboveLow(currentLow, low90.price) : null;
   const shortWindow = nowMs - Date.parse(summary.oldest) < 85 * 24 * 60 * 60 * 1000;
   return (
-    <section className="container mx-auto px-4 pb-6" aria-labelledby="historial-precio">
-      <div className="bg-card border-[3px] border-border p-4 md:p-6 pixel-shadow">
+    <section className="min-w-0 h-full" aria-labelledby="historial-precio">
+      <div className="h-full bg-card border-[3px] border-border p-4 md:p-6 pixel-shadow">
         <SectionTitle id="historial-precio">Historial de precio</SectionTitle>
         <ul className="font-body text-base leading-relaxed mt-3 space-y-1">
           {summary.low30 && <LowLine label="Más bajo en 30 días" low={summary.low30} storeNames={storeNames} />}

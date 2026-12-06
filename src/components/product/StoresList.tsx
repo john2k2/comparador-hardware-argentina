@@ -14,6 +14,7 @@ import { listingReference } from '@/lib/scrapers/listing-reference';
 import { isCatalogOfferFresh } from '@/lib/price-freshness';
 import { formatArgentinaDateTime } from '@/lib/argentina-date';
 import { OfferReportLink } from '@/components/commercial/OfferReportLink';
+import { SectionTitle } from '@/components/ui/SectionTitle';
 
 type StoresListProps = {
   product: Product;
@@ -109,7 +110,8 @@ export function StoresList({ product, merchantPrices, now }: StoresListProps) {
               </div>
             </div>
 
-            <div className="contents sm:flex sm:flex-col sm:items-stretch sm:gap-2 sm:w-auto sm:max-w-[20rem] sm:min-w-0">
+            {/* Desde 1024 px precio, «Ver en tienda» y «Reportar» van en una sola fila: la oferta mide la mitad de alto. */}
+            <div className="contents sm:flex sm:flex-col sm:items-stretch sm:gap-2 sm:w-auto sm:max-w-[20rem] sm:min-w-0 lg:max-w-none lg:flex-row lg:items-center lg:gap-4">
               {validPrice ? <PriceDisplay
                 price={price.price}
                 originalPrice={price.originalPrice}
@@ -161,7 +163,7 @@ export function StoresList({ product, merchantPrices, now }: StoresListProps) {
   }
   return (
     <section id="ofertas-por-tienda" className="scroll-mt-24 bg-card border-[3px] border-border p-4 md:p-6 pixel-shadow min-w-0" aria-labelledby="store-offers-title">
-      <h2 id="store-offers-title" className="text-base md:text-lg font-bold uppercase mb-4 text-accent">Ofertas por tienda</h2>
+      <SectionTitle id="store-offers-title" className="mb-4">Ofertas por tienda</SectionTitle>
       {!merchantPrices.length && <p className="font-body text-base text-muted-foreground">No hay publicaciones con precio para mostrar en esta ficha. Esto no confirma que el producto esté agotado.</p>}
       {recentPrices.length > 0 && <section aria-label="Ofertas recientes comparables">
         <h3 className="mb-2 font-body text-base font-bold">Ofertas recientes para comparar ({recentPrices.length})</h3>
