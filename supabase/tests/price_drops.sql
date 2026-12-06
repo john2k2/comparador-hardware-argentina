@@ -10,7 +10,8 @@ insert into public.products(id,name,model,category,canonical_product_key) values
  ('drop-flat','Procesador AMD Ryzen 5 7600','7600','procesadores','procesadores::cpu:ryzen57600'),
  ('drop-new','Procesador AMD Ryzen 5 9600X','9600X','procesadores','procesadores::cpu:ryzen59600x'),
  ('drop-solo','Procesador AMD Ryzen 9 9900X','9900X','procesadores','procesadores::cpu:ryzen99900x'),
- ('drop-carry','Procesador AMD Ryzen 7 9700X','9700X','procesadores','procesadores::cpu:ryzen79700x');
+ ('drop-carry','Procesador AMD Ryzen 7 9700X','9700X','procesadores','procesadores::cpu:ryzen79700x'),
+ ('drop-oem','Procesador AMD Ryzen 5 5600 (OEM) S/Cooler','5600','procesadores','procesadores::cpu:ryzen55600');
 insert into public.product_prices(product_id,store_id,url,price,stock,last_updated) values
  ('drop-a','mexx','https://www.mexx.com.ar/producto/drop-a',800,'in-stock',now()),
  ('drop-a2','venex','https://www.venex.com.ar/producto/drop-a2',900,'in-stock',now()),
@@ -21,7 +22,9 @@ insert into public.product_prices(product_id,store_id,url,price,stock,last_updat
  ('drop-new','katech','https://katech.com.ar/producto/drop-new',900,'in-stock',now()),
  ('drop-solo','mexx','https://www.mexx.com.ar/producto/drop-solo',500,'in-stock',now()),
  ('drop-carry','katech','https://katech.com.ar/producto/drop-carry',550,'in-stock',now()),
- ('drop-carry','mexx','https://www.mexx.com.ar/producto/drop-carry',1000,'in-stock',now());
+ ('drop-carry','mexx','https://www.mexx.com.ar/producto/drop-carry',1000,'in-stock',now()),
+ ('drop-oem','katech','https://katech.com.ar/producto/drop-oem',500,'in-stock',now()),
+ ('drop-oem','mexx','https://www.mexx.com.ar/producto/drop-oem',900,'in-stock',now());
 -- Ocho días de historia a 1000 para drop-a, drop-a2 y drop-flat; drop-new sólo tiene dos días.
 insert into public.price_history(product_id,store_id,offer_url,price,stock,recorded_at)
 select pid, 'mexx', 'https://www.mexx.com.ar/producto/'||pid, 1000, 'in-stock', now() - (d||' days')::interval
@@ -40,6 +43,10 @@ insert into public.price_history(product_id,store_id,offer_url,price,stock,recor
 insert into public.price_history(product_id,store_id,offer_url,price,stock,recorded_at)
 select 'drop-carry', 'mexx', 'https://www.mexx.com.ar/producto/drop-carry', 1000 + d, 'in-stock', now() - (d||' days')::interval
 from generate_series(2,9) d;
+-- drop-oem: baja con 2 tiendas, pero la ficha lleva variante en el nombre (regla temporal 4).
+insert into public.price_history(product_id,store_id,offer_url,price,stock,recorded_at)
+select 'drop-oem', 'mexx', 'https://www.mexx.com.ar/producto/drop-oem', 1000, 'in-stock', now() - (d||' days')::interval
+from generate_series(2,9) d;
 -- Un precio mal leído un solo día no mueve la mediana.
 insert into public.price_history(product_id,store_id,offer_url,price,stock,recorded_at)
 values ('drop-flat','mexx','https://www.mexx.com.ar/producto/drop-flat',10,'in-stock',now() - interval '5 days 2 hours');
@@ -49,7 +56,8 @@ begin
   set local role anon;
   select array_agg(product_id order by product_id) into got from public.catalog_price_drops(0.05, 5, 50) where product_id like 'drop-%';
   -- drop-a (-20 %) gana su modelo; drop-a2 (-10 %) es el mismo modelo; drop-flat no bajó; drop-new tiene poca
-  -- historia; drop-solo tiene una sola tienda; drop-carry baja 8,33 % contra el típico arrastrado.
+  -- historia; drop-solo tiene una sola tienda; drop-carry baja 8,33 % contra el típico arrastrado; drop-oem
+  -- lleva variante en el nombre.
   assert got = array['drop-a','drop-carry'], format('Bajas: %s', got);
   select drop_pct into pct from public.catalog_price_drops(0.05, 5, 50) where product_id = 'drop-carry';
   assert pct = 0.0833, format('Baja de drop-carry con arrastre: %s', pct);

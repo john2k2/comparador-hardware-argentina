@@ -12,8 +12,12 @@
 --   2. Al menos 2 tiendas con oferta fresca (24 h) y con stock: con una sola, el «típico» sale de un
 --      precio viejo de la misma tienda (repuestos de servidor y outlets daban 60-76 %).
 --   3. Fuera outlet, usado y reacondicionado.
--- Medido en producción (solo lectura, 06/12): 218 bajas (216 hasta 50 %, que es el tope que aplica TS),
--- contra 91 antes; 1,7 s. Misma firma y mismos permisos (CREATE OR REPLACE).
+--   4. TEMPORAL: fuera las fichas cuyo nombre lleva variante (OEM, tray, box, sin/con cooler). El nombre
+--      guardado de la ficha decide qué ofertas pasan la prueba exacta; si cambia de miembro, cambia el
+--      mínimo y aparece una «baja» que es otra variante (el 9700X de SCP). Sacar esta regla cuando entre
+--      el nombre canónico de CPU con clave por variante (PR de Scrapers).
+-- Medido en producción (solo lectura, 06/12): 216 bajas hasta 50 % (el tope que aplica TS) contra 91
+-- antes, menos 5 de fichas con variante en el nombre; la regla 2 deja afuera 410 de una sola tienda. Misma firma y mismos permisos (CREATE OR REPLACE).
 -- Revertir: recrear la definición de 20261201030000.
 begin;
 set local lock_timeout='5s';
@@ -69,6 +73,8 @@ begin
     join stores_today st on st.product_id = c.product_id
     where p.catalog_component and c.lowest > 0 and c.lowest <= r.median * (1 - p_min_drop)
       and st.n >= 2 and p.name !~* '\m(outlet|usado|reacondicionado)\M'
+      -- TEMPORAL (regla 4): sacar cuando entre el nombre canónico de CPU con clave por variante.
+      and p.name !~* '\m(oem|tray|box)\M|(\msin|\ms/|\mcon|\mc/) ?(cooler|disipador)'
   ), ranked as (
     select d.*, row_number() over (partition by d.identity order by d.drop_pct desc, d.product_id) as rank
     from drops d
