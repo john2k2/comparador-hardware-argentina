@@ -104,15 +104,24 @@ for (const width of [640, 1440]) {
   test.describe(`portada a ${width} px`, () => {
     test.use({ viewport: { width, height: 900 } });
 
-    test('conserva tarjetas con borde, sombra y textos de acción', async ({ page }) => {
+    // Rediseño del 06/12/2026: a 640 px las ofertas siguen como tarjetas compactas; desde 1024 px son filas de
+    // tabla (foto de 56 px, texto y flecha) dentro de una lista con borde, y «Reportar» queda en la ficha.
+    // Guías y comparativas van en filas de una lista en todos los anchos.
+    test('ofertas como tarjeta o fila según el ancho; guías en lista', async ({ page }) => {
       const latest = await openHome(page);
       const article = latest.locator('article').first();
       const style = await article.evaluate((element) => ({ border: getComputedStyle(element).borderTopWidth, shadow: getComputedStyle(element).boxShadow,
         columns: getComputedStyle(element).gridTemplateColumns }));
-      expect(style.border).toBe('3px');
-      expect(style.shadow).toMatch(/6px 6px 0px 0px$/);
-      // La tarjeta compacta: foto de 120 px y el texto, sin la columna de la flecha.
-      expect(style.columns).toMatch(/^120px \d+(\.\d+)?px$/);
+      if (width === 640) {
+        expect(style.border).toBe('3px');
+        expect(style.shadow).toMatch(/6px 6px 0px 0px$/);
+        // La tarjeta compacta: foto de 120 px y el texto, sin la columna de la flecha.
+        expect(style.columns).toMatch(/^120px \d+(\.\d+)?px$/);
+      } else {
+        expect(style.border).toBe('0px');
+        expect(style.columns).toMatch(/^56px \d+(\.\d+)?px 20px$/);
+        expect((await article.boundingBox())!.height).toBeLessThan(100);
+      }
       const title = await latest.getByRole('heading', { name: /ÚLTIMAS OFERTAS/ }).boundingBox();
       const action = await latest.getByRole('link', { name: 'Ver catálogo' }).boundingBox();
       expect(action!.x).toBeGreaterThan(title!.x + title!.width);
@@ -123,10 +132,12 @@ for (const width of [640, 1440]) {
         expect(new Set(lefts).size).toBe(2);
         await expect(promotion.getByText('Chivalry II', { exact: true })).toBeVisible();
       }
-      await expect(latest.getByRole('link', { name: /Reportar precio o enlace/ }).first()).toBeVisible();
+      if (width === 640) await expect(latest.getByRole('link', { name: /Reportar precio o enlace/ }).first()).toBeVisible();
       const guide = page.locator('a[href="/guia/pc-gamer-1-millon"] article').first();
-      expect(await guide.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe('4px');
-      await expect(page.getByText('Ver guía →').first()).toBeVisible();
+      expect(await guide.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe('0px');
+      expect(await guide.evaluate((element) => getComputedStyle(element.closest('section')!).borderTopWidth)).toBe('4px');
+      expect((await guide.boundingBox())!.height).toBeLessThan(110);
+      await expect(page.getByText('Ver guía →').first()).toBeHidden();
     });
   });
 }
