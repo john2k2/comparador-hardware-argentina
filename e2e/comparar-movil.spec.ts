@@ -80,8 +80,8 @@ test.describe('comparar en celular', () => {
   });
 });
 
-// Desde 640 px: los mismos valores que la tarjeta y el marco de antes.
-for (const width of [640, 1024, 1440]) {
+// A 640 px: los mismos valores que la tarjeta y el marco de antes.
+for (const width of [640]) {
   test.describe(`comparar a ${width} px`, () => {
     test.use({ viewport: { width, height: 900 } });
 
@@ -107,6 +107,38 @@ for (const width of [640, 1024, 1440]) {
       await expect(grid.getByRole('link', { name: /Reportar precio o enlace/ }).first()).toBeVisible();
       await expect(page.getByRole('region', { name: INTRO }).getByRole('link', { name: 'Comparar dos procesadores' }))
         .toHaveText('Comparar dos procesadores →');
+    });
+  });
+}
+
+// Desde 1024 px (rediseño del 06/12/2026): resultados en filas de tabla dentro de una lista con borde,
+// sin el recuadro gris. «Reportar» queda en la ficha.
+for (const width of [1024, 1440]) {
+  test.describe(`comparar a ${width} px`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test('resultados en filas de tabla de menos de 100 px', async ({ page }) => {
+      await page.goto(LANDING);
+      const grid = page.locator('#product-grid-start');
+      const rows = grid.locator('article');
+      await expect(rows.first()).toBeVisible();
+      const styles = await page.evaluate(() => {
+        const frame = document.getElementById('product-grid-start')!;
+        const list = frame.querySelector('article')!.closest('div.flex.h-full')!.parentElement!;
+        const pick = (element: Element) => {
+          const style = getComputedStyle(element);
+          return { border: style.borderTopWidth, display: style.display, direction: style.flexDirection };
+        };
+        return { frame: pick(frame), list: pick(list) };
+      });
+      expect(styles.frame.border).toBe('0px');
+      expect(styles.list).toMatchObject({ display: 'flex', direction: 'column', border: '3px' });
+      const boxes = await rows.evaluateAll((items) => items.map((item) => item.getBoundingClientRect()));
+      for (const box of boxes) expect(box.height).toBeLessThan(100);
+      if (boxes.length > 1) expect(boxes[1].top).toBeGreaterThan(boxes[0].bottom - 1);
+      await expect(page.getByRole('region', { name: INTRO }).getByRole('link', { name: 'Comparar dos procesadores' }))
+        .toHaveText('Comparar dos procesadores →');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     });
   });
 }
