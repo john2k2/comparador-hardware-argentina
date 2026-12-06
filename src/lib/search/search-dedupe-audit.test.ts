@@ -5,12 +5,15 @@ import { getRecentProductOffers } from '@/lib/product/product-page-metadata';
 import { isComparableStoreOffer } from '@/lib/price-utils';
 import { isCatalogOfferFresh } from '@/lib/price-freshness';
 import auditRows from './search-dedupe-audit.fixture.json';
+import { withTextReviews } from './search-dedupe-audit.fixture-reviews';
 import { dedupeCpuSearchProducts, dedupeNearDuplicates, groupSearchProducts } from './search-dedupe';
 
 // Las cuatro filas reales del GET público 09/10 16:37:22 UTC, sin nuevas fechas.
 // Fuente: outputs/auditoria-web-2026-10-09/catalogo/cpu-search.json (principal).
 const canonicalId = 'agrupado-procesadores-amd-ryzen-5-5600-1ru8te5';
-function rows() { return hydrateProducts(auditRows as unknown as Product[]); }
+function exactRows() { return hydrateProducts(auditRows as unknown as Product[]); }
+// Con dictámenes de texto (atados a su fila) se conserva la regresión original: fusionar perdería sujetos.
+function rows() { return withTextReviews(exactRows()); }
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-09T16:37:22Z')); });
 afterEach(() => vi.useRealTimers());
 
@@ -30,6 +33,19 @@ describe('regresión de la búsqueda pública Ryzen 5600', () => {
     expect(result).toEqual(input);
     expect(result.find(product => product.id === canonicalId)!.lowestPrice).toBe(233700);
     expect(JSON.stringify(input)).toBe(snapshot);
+  });
+  it.each([false, true])('con pruebas de atributos exactos, junta las tres filas sin empaque y no pierde ninguna oferta elegible, reversed=%s', (reverse) => {
+    // Desde el 06/12/2026 una prueba exact-attributes se recalcula contra el nombre de la tarjeta: las tres
+    // filas sin empaque declarado son la misma pieza y se juntan; la BOX queda aparte.
+    const input = reverse ? exactRows().reverse() : exactRows();
+    const eligible = (products: Product[]) => products.flatMap(product => product.prices
+      .filter(offer => isComparableStoreOffer(offer, product) && isCatalogOfferFresh(offer.lastUpdated))
+      .map(offer => JSON.stringify(offer))).sort();
+    const result = dedupeCpuSearchProducts(input);
+    expect(result).toHaveLength(2);
+    expect(result.filter(product => /BOX/.test(product.name))).toHaveLength(1);
+    expect(eligible(result)).toEqual(eligible(input));
+    expect(Math.min(...result.filter(product => !/BOX/.test(product.name)).map(product => product.lowestPrice))).toBe(233700);
   });
   it.each([false, true])('conserva el contrato legacy de agrupación fuera de la página CPU, reversed=%s', (reverse) => {
     const input = reverse ? rows().reverse() : rows(); const snapshot = JSON.stringify(input);
