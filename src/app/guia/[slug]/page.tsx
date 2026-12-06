@@ -104,6 +104,11 @@ export default async function BudgetGuidePage({ params }: Props) {
         </div>
       </header>
 
+      {/* Rediseño del 06/12/2026 (canvas aprobado). Celular: el resumen del presupuesto primero y
+          después las piezas. Escritorio: piezas a la izquierda y el resumen fijo a la derecha. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-x-8">
+      <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:self-stretch">
+      <div className="lg:sticky lg:top-24">
       {/* Price Summary */}
       <section className="bg-card border-4 border-border p-5 md:p-6 pixel-shadow mb-8">
         <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
@@ -118,7 +123,7 @@ export default async function BudgetGuidePage({ params }: Props) {
           </p>
         )}
         
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid md:grid-cols-2 lg:grid-cols-1 gap-4">
           <div className="border-2 border-border p-4 text-center">
             <div className="text-[12px] text-muted-foreground mb-1">PRESUPUESTO DE REFERENCIA</div>
             <div className="text-[16px] md:text-[24px] font-pixel text-primary break-words">{formatPriceARS(guide.budget)}</div>
@@ -150,6 +155,10 @@ export default async function BudgetGuidePage({ params }: Props) {
       </section>
 
       {process.env.ENABLE_ON_DEMAND_REFRESH === '1' && <GuideRefreshPanel groups={refreshGroups} />}
+      </div>
+      </div>
+
+      <div className="min-w-0 lg:col-start-1 lg:row-start-1">
 
       {missingSlots.length > 0 && (
         <section aria-labelledby="guide-missing-title" className="mb-8 border-4 border-border bg-card p-5 md:p-6 pixel-shadow">
@@ -224,22 +233,28 @@ export default async function BudgetGuidePage({ params }: Props) {
           Elegimos la oferta válida de menor precio entre las comprobadas en las últimas 3 horas. Si la más barata no tiene stock o no se pudo confirmar, usamos la siguiente disponible. Confirmá el precio final, el envío y la compatibilidad antes de comprar.
         </p>
       </section>
+      </div>
+      </div>
 
       <BuilderCta budget={guide.budget} />
-      {methodology && <EditorialMethodology content={methodology} />}
+      {/* Desplegable como en las comparativas: el texto sigue en el HTML y la página mide la mitad. */}
+      {methodology && <EditorialMethodology content={methodology} collapsible />}
       <EditorialAdPreview pathname={`/guia/${slug}`} contentReady={!hasReadErrors && Boolean(methodology) && resolved.fitsBudget && resolved.inStockSlots === slotCount} />
 
       <div className="mb-8">
         <AdvisoryCta surface="budget_guide" />
       </div>
 
+      {/* Escritorio: rendimiento y consejos a la izquierda, preguntas a la derecha. */}
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8">
+      <div className="min-w-0">
       {/* Performance */}
       <section className="bg-card border-4 border-border p-5 md:p-6 pixel-shadow mb-8">
         <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
           [ RENDIMIENTO ESPERADO ]
         </h2>
         
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid md:grid-cols-2 lg:grid-cols-1 gap-4">
           <div className="border-2 border-border p-4">
             <h3 className="text-[12px] font-bold mb-3">Gaming</h3>
             <GuideFpsPanel />
@@ -274,7 +289,9 @@ export default async function BudgetGuidePage({ params }: Props) {
           ))}
         </div>
       </section>
+      </div>
 
+      <div className="min-w-0">
       {faqs.length > 0 && (
         <section className="bg-card border-4 border-border p-5 md:p-6 pixel-shadow mb-8">
           <h2 className="text-[12px] md:text-[14px] uppercase font-bold text-primary mb-4">
@@ -297,6 +314,8 @@ export default async function BudgetGuidePage({ params }: Props) {
           </div>
         </section>
       )}
+      </div>
+      </div>
 
       {/* FAQ Schema */}
       <script
