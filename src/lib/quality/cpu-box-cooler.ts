@@ -20,7 +20,7 @@ const INTEL_BOX_ITEMS = 'https://www.intel.com/content/www/us/en/support/article
 const INTEL_K_RULE = 'https://www.intel.com/content/www/us/en/support/articles/000005940/processors.html';
 
 export const CPU_BOX_WITHOUT_COOLER: ReadonlyMap<string, string> = new Map([
-  // AMD: «Thermal Solution (PIB): Not Included».
+  // AMD: «Thermal Solution (PIB): Not Included» en las 25 páginas, revisadas el 06/12/2026.
   ['ryzen5:5500:x3d', `${AMD}/5000-series/amd-ryzen-5-5500x3d.html`],
   ['ryzen5:5600:x3d', `${AMD_SUPPORT}/amd-ryzen-5-5600x3d.html`],
   ['ryzen7:5700:x', `${AMD_SUPPORT}/amd-ryzen-7-5700x.html`],
@@ -47,15 +47,21 @@ export const CPU_BOX_WITHOUT_COOLER: ReadonlyMap<string, string> = new Map([
   ['ryzen9:9950:x', `${AMD}/9000-series/amd-ryzen-9-9950x.html`],
   ['ryzen9:9950:x3d', `${AMD}/9000-series/amd-ryzen-9-9950x3d.html`],
   // Intel. Las fichas de especificaciones no informan el contenido de la caja (sólo «Thermal
-  // Solution Specification», una norma de diseño). El dato sale de artículos de soporte de Intel:
-  // 000095154 lista por modelo las cajas de 12.ª y 13.ª gen K/KF con «Intel® Core™ Processor - 1
-  // unit» y «User manual», sin cooler; 000005940 fija la regla «K, KF, KS, XE, or X … are not
-  // shipped» con cooler (nombra al i7-14700K, al i5-13600KF y al i9-12900K como ejemplos) y es la
-  // única fuente para los demás K/KF de 13.ª y 14.ª gen.
+  // Solution Specification», una norma de diseño). El dato sale de artículos de soporte de Intel,
+  // leídos en Chrome el 06/12/2026:
+  // - 000095154 («What Items Are Shipped in the Box…», Last Reviewed 10/09/2023) lista por modelo las
+  //   cajas «( i9-13900KS, i9-13900K, i9-13900KF, i7-13700K, i7-13700KF)» y «( i9-12900KS, i9-12900K,
+  //   i9-12900KF, i7-12700K, i7-12700KF, i5-12600K, i5-12600KF)» con sólo «Intel® Core™ Processor - 1
+  //   unit» y «User manual»;
+  // - 000005940 (Last Reviewed 03/11/2026): «All Intel® Core™ and Intel® Core™ Ultra Desktop
+  //   Processors that have the letters K, KF, KS, XE, or X in their number are not shipped with Intel®
+  //   Thermal Solution (fan heatsink).» Nombra al i7-14700K, al i5-13600KF y al i9-12900K como
+  //   ejemplos y es la única fuente para los demás K/KF de 13.ª y 14.ª gen.
   ['corei5:12600:k', INTEL_BOX_ITEMS], ['corei5:12600:kf', INTEL_BOX_ITEMS],
   ['corei7:12700:k', INTEL_BOX_ITEMS], ['corei7:12700:kf', INTEL_BOX_ITEMS],
-  ['corei9:12900:k', INTEL_BOX_ITEMS],
-  ['corei7:13700:k', INTEL_BOX_ITEMS], ['corei9:13900:k', INTEL_BOX_ITEMS], ['corei9:13900:kf', INTEL_BOX_ITEMS],
+  ['corei9:12900:k', INTEL_BOX_ITEMS], ['corei9:12900:kf', INTEL_BOX_ITEMS],
+  ['corei7:13700:k', INTEL_BOX_ITEMS], ['corei7:13700:kf', INTEL_BOX_ITEMS],
+  ['corei9:13900:k', INTEL_BOX_ITEMS], ['corei9:13900:kf', INTEL_BOX_ITEMS],
   ['corei5:13600:k', INTEL_K_RULE], ['corei5:13600:kf', INTEL_K_RULE],
   ['corei5:14600:k', INTEL_K_RULE], ['corei5:14600:kf', INTEL_K_RULE],
   ['corei7:14700:k', INTEL_K_RULE], ['corei7:14700:kf', INTEL_K_RULE],
