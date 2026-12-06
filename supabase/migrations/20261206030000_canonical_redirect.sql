@@ -13,6 +13,9 @@
 --      canonical_redirect_id y deduplican por created_at asc, id asc (antes updated_at desc, id asc,
 --      que cambiaba con cada barrido), igual que la elección por clave en TS. El orden de las páginas
 --      del sitemap no cambia (updated_at).
+--   3. Las 2 tiendas que pide el sitemap cuentan también las ofertas de las perdedoras que redirigen a la
+--      candidata, igual que la ficha y decideSitemapProduct en TS: una ganadora con una tienda propia y
+--      otra en su perdedora entra al sitemap (condición 2 de Rastreo).
 -- Tiene que estar aplicada antes del deploy del TS de claude/canonica-estable, que ya pide la columna.
 -- Revertir: recrear las funciones de 20260912170000 y drop column canonical_redirect_id.
 begin;
@@ -31,11 +34,18 @@ create or replace function public.read_indexable_sitemap_products(p_page integer
 returns table(id text, updated_at timestamp with time zone, canonical_product_key text)
 language sql stable set search_path to 'pg_catalog', 'public'
 as $function$
-  with eligible_products as (
+  with offer_owners as (
+    -- Cada ficha es dueña de sus ofertas y de las de las perdedoras que redirigen a ella.
+    select product.id as owner_id, product.id as source_id from public.products product
+    union all
+    select loser.canonical_redirect_id, loser.id from public.products loser
+    where loser.canonical_redirect_id is not null
+  ), eligible_products as (
     select product.id, product.updated_at, product.canonical_product_key, product.created_at
     from public.products product
+    join offer_owners owner on owner.owner_id = product.id
     join public.product_prices price
-      on price.product_id = product.id
+      on price.product_id = owner.source_id
      and price.price > 0
      and price.url is not null
      and price.stock <> 'out-of-stock'
@@ -65,11 +75,18 @@ create or replace function public.count_indexable_sitemap_products()
 returns bigint
 language sql stable set search_path to 'pg_catalog', 'public'
 as $function$
-  with eligible_products as (
+  with offer_owners as (
+    -- Cada ficha es dueña de sus ofertas y de las de las perdedoras que redirigen a ella.
+    select product.id as owner_id, product.id as source_id from public.products product
+    union all
+    select loser.canonical_redirect_id, loser.id from public.products loser
+    where loser.canonical_redirect_id is not null
+  ), eligible_products as (
     select product.id, product.canonical_product_key, product.created_at
     from public.products product
+    join offer_owners owner on owner.owner_id = product.id
     join public.product_prices price
-      on price.product_id = product.id
+      on price.product_id = owner.source_id
      and price.price > 0
      and price.url is not null
      and price.stock <> 'out-of-stock'

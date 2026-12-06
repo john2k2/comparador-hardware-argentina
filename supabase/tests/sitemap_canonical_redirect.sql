@@ -20,6 +20,17 @@ begin
  select array_agg(id) into got from public.read_indexable_sitemap_products(0, 1000) where canonical_product_key = 'prueba::rank';
  assert got = array['agrupado-rank-nueva'], format('Con redirección: %s', got);
  assert public.count_indexable_sitemap_products() = (select count(*) from public.read_indexable_sitemap_products(0, 1000)), 'count coincide con la lectura';
+ -- La ganadora suma las tiendas de su perdedora: con una sola tienda propia (mexx) y katech en la
+ -- perdedora, sigue entrando al sitemap; sin la redirección no entraría.
+ delete from public.product_prices where product_id = 'agrupado-rank-nueva' and store_id = 'katech';
+ delete from public.product_prices where product_id = 'agrupado-rank-vieja' and store_id = 'mexx';
+ select array_agg(id) into got from public.read_indexable_sitemap_products(0, 1000) where canonical_product_key = 'prueba::rank';
+ assert got = array['agrupado-rank-nueva'], format('Tiendas sumadas de la perdedora: %s', got);
+ assert public.count_indexable_sitemap_products() = (select count(*) from public.read_indexable_sitemap_products(0, 1000)), 'count coincide con tiendas sumadas';
+ update public.products set canonical_redirect_id = null where id = 'agrupado-rank-vieja';
+ select array_agg(id) into got from public.read_indexable_sitemap_products(0, 1000) where canonical_product_key = 'prueba::rank';
+ assert got is null, format('Sin redirección, una tienda cada una: %s', got);
+ update public.products set canonical_redirect_id = 'agrupado-rank-nueva' where id = 'agrupado-rank-vieja';
  -- Borrar el destino deja la redirección en null (no apunta a una ficha inexistente).
  delete from public.product_prices where product_id = 'agrupado-rank-nueva';
  delete from public.products where id = 'agrupado-rank-nueva';
