@@ -3,8 +3,7 @@ import { mapDbGuideProduct, mapDbProduct } from '@/lib/persistence/product-read-
 import type { Product } from '@/lib/types';
 import type { DbProductRow } from '@/lib/persistence/product-read-types';
 import { canRedirectToCanonicalProduct, mergeCanonicalDetailOffers, shareExactProductVariant } from '@/lib/persistence/product-detail-offers';
-import { getAvailableComparableStorePrices } from '@/lib/price-utils';
-import { decideProductPageIndexing } from './product-indexing';
+import { countIndexableComparableStores, decideProductPageIndexing } from './product-indexing';
 import { isD1CatalogEnabled } from '@/lib/catalog/catalog-backend';
 import { getServerSupabaseReadClient } from '@/lib/server/supabase-server';
 import { logger } from '@/lib/logger';
@@ -124,7 +123,7 @@ export function decideSitemapProduct(
   const decision = decideProductPageIndexing({
     product: detail,
     resolvedCanonicalId: canonicalId ?? id,
-    comparableStoreCount: getAvailableComparableStorePrices(detail.prices, detail).length,
+    comparableStoreCount: countIndexableComparableStores(detail),
   });
   return decision.status === 'index' ? 'index' : decision.status === 'noindex' ? 'noindex' : 'not-found';
 }
