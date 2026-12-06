@@ -21,7 +21,7 @@ function GameCardSkeleton() {
   return (
     <div className="flex min-w-0 flex-col border-4 border-border bg-card p-4 md:p-5">
       <div className="flex items-start gap-4 md:block">
-        <div className={`aspect-[2/3] w-24 shrink-0 border-2 border-border sm:w-32 md:mb-4 md:aspect-square md:w-full ${bar}`} />
+        <div className={`aspect-[2/3] w-24 shrink-0 border-2 border-border sm:w-32 md:mb-4 md:aspect-video md:w-full ${bar}`} />
         <div className="min-w-0 flex-1 space-y-3 pt-1 md:pt-0">
           <div className={`h-4 w-3/5 ${bar}`} />
           <div className={`h-6 w-4/5 ${bar}`} />
@@ -142,7 +142,7 @@ export function DigitalGames({ testData = false }: { testData?: boolean } = {}) 
                   <div className="flex items-start gap-4 md:block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={offer.coverUrl} alt={`Portada de ${offer.name}`} width={300} height={300} loading="lazy" decoding="async"
-                      referrerPolicy="no-referrer" className="aspect-[2/3] w-24 shrink-0 border-2 border-border object-cover sm:w-32 md:mb-4 md:aspect-square md:w-full" />
+                      referrerPolicy="no-referrer" className="aspect-[2/3] w-24 shrink-0 border-2 border-border object-cover sm:w-32 md:mb-4 md:aspect-video md:w-full" />
                     <div className="min-w-0">
                       <p className="text-xs font-bold uppercase text-secondary">{offer.platform} · Argentina</p>
                       <h2 className="mt-2 font-pixel text-sm leading-7 md:mt-3">{offer.name}</h2>
