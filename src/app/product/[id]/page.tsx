@@ -174,8 +174,11 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
         />
       )}
       <ProductDetailClient canRequestRefresh={process.env.ENABLE_ON_DEMAND_REFRESH === '1'} id={id} initialProduct={product} initialNow={getPresentationNow()} />
-      {history && <ProductPriceHistory {...history} />}
-      <PriceAlertForm productId={id} currentPrice={currentLowFor(product)} />
+      {/* Rediseño del 06/12/2026: historial y alerta lado a lado en escritorio (una columna si no hay historial). */}
+      <div className={history ? 'container mx-auto px-4 pb-6 grid gap-6 lg:grid-cols-2 items-stretch' : 'container mx-auto px-4 pb-6'}>
+        {history && <ProductPriceHistory {...history} />}
+        <PriceAlertForm productId={id} currentPrice={currentLowFor(product)} />
+      </div>
       {product && <ProductSeoSupport product={product} />}
     </>
   );

@@ -1,11 +1,12 @@
 import type { Product } from '@/lib/types';
 import { buildTechnicalSheet } from '@/lib/product/technical-sheet';
+import { SectionTitle } from '@/components/ui/SectionTitle';
 
 export function SpecsTable({ product }: { product: Product }) {
   const facts = buildTechnicalSheet(product);
   return (
     <section id="ficha-tecnica" className="min-w-0 bg-card border-[3px] border-border p-4 md:p-6 pixel-shadow" aria-labelledby="technical-sheet-title">
-      <h2 id="technical-sheet-title" className="text-base md:text-lg text-primary mb-4">Ficha técnica</h2>
+      <SectionTitle id="technical-sheet-title" className="mb-4">Ficha técnica</SectionTitle>
       {facts.length ? (
         <dl className="font-body text-sm md:text-base">
           {facts.map((fact) => (

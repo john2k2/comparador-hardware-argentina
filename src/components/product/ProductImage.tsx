@@ -7,13 +7,12 @@ type ProductImageProps = { image: string | null | undefined; productName: string
 
 export function ProductImage({ image, productName, priority = false }: ProductImageProps) {
   return (
-    // En celular la foto es más baja para que el precio y el botón de compra entren en la primera pantalla.
-    <figure className="relative min-w-0 aspect-[16/9] sm:aspect-[4/3] max-h-[380px] overflow-hidden bg-card border-[3px] border-border pixel-shadow p-3 sm:p-4 flex items-center justify-center">
-      <div className="absolute top-2 left-2 w-3 h-3 border-t-[3px] border-l-[3px] border-primary" />
-      <div className="absolute bottom-2 right-2 w-3 h-3 border-b-[3px] border-r-[3px] border-primary" />
+    // Rediseño del 06/12/2026: miniatura cuadrada al lado del título (96 px en celular, 160 px desde
+    // 640 y 280 px en escritorio). Así el precio y el botón de compra entran en la primera pantalla.
+    <figure className="relative shrink-0 aspect-square w-24 sm:w-40 lg:w-[280px] overflow-hidden bg-card border-[3px] border-border p-1.5 sm:p-3 flex items-center justify-center">
       <ProductImageWithFallback src={image} alt={normalizeDisplayText(productName)} eager={priority}
-        className="object-contain w-full h-full" fallbackClassName="image-pixelated p-8 opacity-50" />
-      {!image && <figcaption className="absolute bottom-3 left-3 right-3 text-center font-body text-sm text-muted-foreground">Imagen sin verificar</figcaption>}
+        className="object-contain w-full h-full" fallbackClassName="image-pixelated p-2 sm:p-8 opacity-50" />
+      {!image && <figcaption className="max-sm:sr-only absolute bottom-2 left-2 right-2 text-center font-body text-sm text-muted-foreground">Imagen sin verificar</figcaption>}
     </figure>
   );
 }

@@ -45,8 +45,8 @@ export function PriceAlertForm({ productId, currentPrice }: { productId: string;
   };
 
   return (
-    <section className="container mx-auto px-4 pb-6" aria-labelledby="alerta-precio">
-      <div className="bg-card border-[3px] border-border p-4 md:p-6 pixel-shadow">
+    <section className="min-w-0 h-full" aria-labelledby="alerta-precio">
+      <div className="h-full bg-card border-[3px] border-secondary p-4 md:p-6 pixel-shadow">
         <SectionTitle id="alerta-precio">Avisame cuando baje</SectionTitle>
         <p className="font-body text-sm mt-2 text-muted-foreground">
           {currentPrice ? <>Hoy el mejor precio es {formatPriceARS(currentPrice)}. </> : null}

@@ -75,28 +75,35 @@ function ProductDetailClientInner({ id, initialProduct, initialNow, canRequestRe
           <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Volver al catálogo
         </Link>
       </nav>
-      <header className="min-w-0 mb-4 sm:mb-6">
-        <p className="font-mono text-sm font-bold text-secondary mb-2">{displayBrand && !/^gen[eé]rica$/i.test(displayBrand)
-          ? displayBrand : publishedBrand ? `Marca publicada: ${publishedBrand}` : 'Marca por confirmar'}</p>
-        <h1 className="product-detail-title max-w-[45ch] text-foreground">{displayName}</h1>
-        {displayModel && displayModel.toLowerCase() !== displayName.toLowerCase() &&
-          <p className="font-body text-sm text-muted-foreground mt-3 break-words">Modelo publicado: {displayModel}</p>}
-        <div className="flex flex-wrap gap-x-5 mt-3 font-body text-sm">
-          <a href="#ofertas-por-tienda" className="min-h-11 inline-flex items-center text-secondary underline underline-offset-4">Ofertas por tienda</a>
-          <a href="#ficha-tecnica" className="min-h-11 inline-flex items-center text-secondary underline underline-offset-4">Ficha técnica</a>
-          <OfferReportLink compactLabel context={{ productId: product.id, productName: product.name }} />
+      {/* Rediseño del 06/12/2026 (canvas aprobado). Celular: miniatura y título, precio, ofertas.
+          Escritorio: miniatura y título arriba a la izquierda, ofertas debajo, y el bloque de precio en
+          la columna derecha, fijo mientras se recorren las ofertas. El orden del HTML es el de celular. */}
+      <div className="grid gap-6 lg:gap-x-10 lg:grid-cols-[minmax(0,1fr)_400px] items-start mb-8">
+        <div className="lg:col-start-1 min-w-0 flex gap-4 sm:gap-6 lg:gap-8 items-start">
+          <ProductImage image={getProductImageSource(displayProduct)} productName={displayName} priority />
+          <header className="min-w-0">
+            <p className="font-mono text-sm font-bold text-secondary mb-2">{displayBrand && !/^gen[eé]rica$/i.test(displayBrand)
+              ? displayBrand : publishedBrand ? `Marca publicada: ${publishedBrand}` : 'Marca por confirmar'}</p>
+            <h1 className="product-detail-title max-w-[40ch] text-foreground">{displayName}</h1>
+            {displayModel && displayModel.toLowerCase() !== displayName.toLowerCase() &&
+              <p className="font-body text-sm text-muted-foreground mt-3 break-words">Modelo publicado: {displayModel}</p>}
+            <div className="flex flex-wrap gap-x-5 mt-2 font-body text-sm max-sm:hidden">
+              <a href="#ofertas-por-tienda" className="min-h-11 inline-flex items-center text-secondary underline underline-offset-4">Ofertas por tienda</a>
+              <a href="#ficha-tecnica" className="min-h-11 inline-flex items-center text-secondary underline underline-offset-4">Ficha técnica</a>
+              <OfferReportLink compactLabel context={{ productId: product.id, productName: product.name }} />
+            </div>
+          </header>
         </div>
-      </header>
 
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-start mb-8">
-        <ProductImage image={getProductImageSource(displayProduct)} productName={displayName} priority />
-        <PriceSummary product={displayProduct} merchantPrices={merchantPrices} now={now}
-          lowestComparablePrice={lowestComparablePrice} highestComparablePrice={highestComparablePrice}
-          selectedInstallment={selectedInstallment} onSelectInstallment={setSelectedInstallment} />
-      </div>
+        <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2 self-stretch min-w-0">
+          <div className="lg:sticky lg:top-24">
+            <PriceSummary product={displayProduct} merchantPrices={merchantPrices} now={now}
+              lowestComparablePrice={lowestComparablePrice} highestComparablePrice={highestComparablePrice}
+              selectedInstallment={selectedInstallment} onSelectInstallment={setSelectedInstallment} />
+          </div>
+        </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] items-start">
-        <div className="min-w-0 space-y-6">
+        <div className="lg:col-start-1 min-w-0 space-y-6">
           <StoresList product={displayProduct} merchantPrices={merchantPrices} now={now} />
           {canRequestRefresh && refreshTargets.length > 0 && (
             <details className="bg-card border-[3px] border-border p-4 md:p-6 pixel-shadow">
@@ -106,6 +113,9 @@ function ProductDetailClientInner({ id, initialProduct, initialNow, canRequestRe
             </details>
           )}
         </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] items-start">
         <div className="min-w-0 space-y-6">
           <SpecsTable product={displayProduct} />
           {hasDistinctDescription && (
@@ -117,8 +127,8 @@ function ProductDetailClientInner({ id, initialProduct, initialNow, canRequestRe
           )}
           <MotherboardMemorySupport product={displayProduct} />
         </div>
+        <div className="min-w-0"><AdvisoryCta surface="product_detail" compact /></div>
       </div>
-      <div className="mt-8"><AdvisoryCta surface="product_detail" compact /></div>
     </div>
   );
 }
