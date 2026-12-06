@@ -5,6 +5,7 @@ import { ContactEmailLink } from '@/components/commercial/ContactEmailLink';
 import { buildPublicPageMetadata } from '@/lib/seo/metadata';
 import { buildMailtoHref, SITE_NAME, SITE_URL, SUPPORT_EMAIL } from '@/lib/site-config';
 import { buildOfferReportBody, parseOfferReport, type ReportSearchParams } from '@/lib/contact/offer-report';
+import { SectionTitle } from '@/components/ui/SectionTitle';
 
 export const metadata: Metadata = buildPublicPageMetadata({
   path: '/contacto',
@@ -26,7 +27,7 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
     >
       <div className="space-y-4 text-[12px] uppercase text-foreground">
         <div id="reportar-oferta" className="border-2 border-border bg-card p-4 scroll-mt-24 font-mono text-sm normal-case leading-6">
-          <h2 className="text-xs text-secondary mb-3">[ REPORTAR PRECIO O ENLACE ]</h2>
+          <SectionTitle className="mb-3">REPORTAR PRECIO O ENLACE</SectionTitle>
           {report ? <>
             <dl className="space-y-2 break-words">
               <div><dt className="text-muted-foreground">Producto</dt><dd>{report.productName}</dd></div>
@@ -49,7 +50,7 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
         <div className="grid md:grid-cols-3 gap-4">
         <div id="asesoria-pc" className="border-4 border-secondary p-4 bg-secondary/10 scroll-mt-24">
           <Wrench className="w-5 h-5 text-secondary mb-3" />
-          <h2 className="text-secondary font-bold mb-2">[ ASESORÍA DE PC ]</h2>
+          <SectionTitle className="mb-2">ASESORÍA DE PC</SectionTitle>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans mb-3">
             Contanos para qué vas a usar la PC, tu presupuesto y si ya tenés componentes. Revisamos compatibilidad y prioridades antes de que compres. El primer contacto sirve para definir alcance, plazo y costo de la asesoría.
           </p>
@@ -64,7 +65,7 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
 
         <div className="border-2 border-border p-4 max-sm:p-3 bg-muted/30">
           <Mail className="w-5 h-5 text-primary mb-3" />
-          <h2 className="text-secondary font-bold mb-2">[ EMAIL ]</h2>
+          <SectionTitle className="mb-2">EMAIL</SectionTitle>
           {SUPPORT_EMAIL && supportMailto ? (
             <ContactEmailLink href={supportMailto} email={SUPPORT_EMAIL} purpose="support" />
           ) : (
@@ -75,7 +76,7 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
         </div>
 
         <div className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 space-y-3">
-          <h2 className="text-secondary font-bold">[ TIENDAS Y PUBLICIDAD ]</h2>
+          <SectionTitle>TIENDAS Y PUBLICIDAD</SectionTitle>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             Las tiendas pueden consultar por espacios identificados como patrocinados. El orden orgánico sigue criterios independientes y no vendemos posiciones en resultados, backlinks ni ventas garantizadas.
           </p>
@@ -93,7 +94,7 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
 
         <div className="border-2 border-border p-4 max-sm:p-3 bg-muted/30">
           <MessageSquare className="w-5 h-5 text-primary mb-3" />
-          <h2 className="text-secondary font-bold mb-2">[ QUÉ ENVIAR ]</h2>
+          <SectionTitle className="mb-2">QUÉ ENVIAR</SectionTitle>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             Incluí la URL, el nombre del producto, la tienda involucrada y una descripción breve del problema para acelerar la revisión.
           </p>
@@ -101,7 +102,7 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
 
         <div className="border-2 border-border p-4 max-sm:p-3 bg-muted/30">
           <Shield className="w-5 h-5 text-primary mb-3" />
-          <h2 className="text-secondary font-bold mb-2">[ REPORTES ]</h2>
+          <SectionTitle className="mb-2">REPORTES</SectionTitle>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             Si un precio parece absurdo o una ficha no corresponde al mismo producto, lo tratamos como prioridad porque afecta la confianza y la comparación.
           </p>
@@ -110,14 +111,14 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
 
         {/* Desplegables nativos: el texto sigue en el HTML. Margen en los párrafos (no space-y): cerrado, el summary no es el último hijo y space-y le dejaba 12 px debajo. */}
         <details className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 [&>p]:mt-3">
-          <summary className="min-h-11 cursor-pointer py-2 marker:text-secondary"><h2 className="inline text-secondary font-bold">[ TIEMPOS ]</h2></summary>
+          <summary className="min-h-11 cursor-pointer py-2 marker:text-secondary"><SectionTitle className="inline">TIEMPOS</SectionTitle></summary>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             No hay SLA formal todavía. Mientras el proyecto siga en etapa de mejora, las respuestas y correcciones dependen de disponibilidad operativa.
           </p>
         </details>
 
         <details className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 [&>p]:mt-3">
-          <summary className="min-h-11 cursor-pointer py-2 marker:text-secondary"><h2 className="inline text-secondary font-bold">[ REPORTES ÚTILES ]</h2></summary>
+          <summary className="min-h-11 cursor-pointer py-2 marker:text-secondary"><SectionTitle className="inline">REPORTES ÚTILES</SectionTitle></summary>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             Los reportes más valiosos son los que ayudan a verificar problemas concretos: producto mal agrupado, enlace roto, precio imposible, stock inconsistente o una categoría que no refleja bien la intención de búsqueda. Si enviás capturas o ejemplos específicos, el análisis suele ser mucho más rápido.
           </p>
@@ -127,7 +128,7 @@ export default async function ContactoPage({ searchParams }: { searchParams: Pro
         </details>
 
         <details className="border-2 border-border p-4 max-sm:p-3 bg-muted/30 [&>p]:mt-3">
-          <summary className="min-h-11 cursor-pointer py-2 marker:text-secondary"><h2 className="inline text-secondary font-bold">[ ALCANCE DEL CONTACTO ]</h2></summary>
+          <summary className="min-h-11 cursor-pointer py-2 marker:text-secondary"><SectionTitle className="inline">ALCANCE DEL CONTACTO</SectionTitle></summary>
           <p className="leading-relaxed normal-case text-[12px] tracking-normal font-mono max-sm:font-sans">
             Este canal está pensado para consultas relacionadas con el comparador. No gestionamos ventas, cobros, garantías, devoluciones ni soporte post compra de las tiendas enlazadas. Para cualquier operación comercial concreta, la referencia válida siempre es el comercio de destino.
           </p>
