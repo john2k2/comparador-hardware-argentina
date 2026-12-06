@@ -34,28 +34,33 @@ export const metadata: Metadata = buildPublicPageMetadata({
 });
 
 // Rediseño del 06/12/2026 (canvas aprobado): cada baja es una fila de una lista, como en la búsqueda. En
-// celular: porcentaje a la izquierda y nombre, precio, típico y acciones apilados; desde 1024 px, una fila de
+// celular: porcentaje arriba y nombre, precio, típico y acciones apilados a todo el ancho (con la columna del
+// porcentaje a la izquierda el nombre cortaba en más líneas); desde 1024 px, una fila de
 // tabla (baja, producto, precio de hoy, típico de 30 días y acciones). Las acciones van en el último div.
 function DropCard({ drop }: { drop: PriceDrop }) {
   const percent = Math.round(drop.dropPercent * 100);
   return (
-    <li className="grid grid-cols-[56px_minmax(0,1fr)] gap-x-3 gap-y-1 bg-card p-3 sm:p-4 lg:grid-cols-[64px_minmax(0,1fr)_150px_190px_auto] lg:items-center lg:gap-x-5 lg:py-3">
-      <span className="self-start grid h-9 place-items-center bg-primary font-mono text-sm font-bold text-primary-foreground lg:self-center">-{percent}%</span>
-      <div className="col-start-2 min-w-0 flex flex-col gap-1 lg:col-start-auto">
+    <li className="flex flex-col gap-1 bg-card p-3 sm:p-4 lg:grid lg:grid-cols-[64px_minmax(0,1fr)_150px_190px_auto] lg:items-center lg:gap-x-5 lg:py-3">
+      {/* En celular «Mínimo de 30 días» va al lado del porcentaje; en escritorio, debajo del precio. */}
+      <div className="flex flex-wrap items-center gap-2 lg:block">
+        <span className="grid h-8 place-items-center bg-primary px-2 font-mono text-sm font-bold text-primary-foreground lg:h-9 lg:px-0">-{percent}%</span>
+        {drop.lowest30 && <span className="font-mono text-xs font-bold text-secondary lg:hidden">Mínimo de 30 días</span>}
+      </div>
+      <div className="min-w-0 flex flex-col gap-1">
         {/* Relleno y margen negativo iguales: la zona táctil pasa de 22 a 46 px sin mover la fila. */}
         <Link href={`/product/${encodeURIComponent(drop.product.id)}`} prefetch={false} className="-my-3 py-3 font-body text-base font-bold leading-snug hover:underline lg:line-clamp-1">
           {drop.product.name}
         </Link>
       </div>
-      <p className="col-start-2 font-mono text-sm lg:col-start-auto lg:text-right">
+      <p className="font-mono text-sm lg:text-right">
         <strong className="text-primary text-lg">{formatPriceARS(drop.today)}</strong>
         <span className="text-muted-foreground"> en {drop.storeName}</span>
-        {drop.lowest30 && <span className="ml-2 font-bold text-secondary lg:ml-0 lg:block">Mínimo de 30 días</span>}
+        {drop.lowest30 && <span className="hidden font-bold text-secondary lg:block">Mínimo de 30 días</span>}
       </p>
-      <p className="col-start-2 font-mono text-xs text-muted-foreground lg:col-start-auto lg:text-right" title={`${drop.days} días con datos`}>
+      <p className="font-mono text-xs text-muted-foreground lg:text-right" title={`${drop.days} días con datos`}>
         Típico de 30 días: <span className="line-through">{formatPriceARS(drop.typical)}</span>
       </p>
-      <div className="col-start-2 -mb-2 flex flex-wrap gap-x-4 lg:col-start-auto lg:mb-0 lg:justify-end lg:gap-x-3">
+      <div className="-mb-2 flex flex-wrap gap-x-4 lg:mb-0 lg:justify-end lg:gap-x-3">
         <Link href={`/product/${encodeURIComponent(drop.product.id)}`} prefetch={false} className={cardLinkClass}>Comparar tiendas</Link>
         <a href={withStoreReferral(drop.url)} target="_blank" rel="nofollow noopener" className={cardLinkClass}>Ver en {drop.storeName} →</a>
       </div>
