@@ -1,4 +1,5 @@
 import type { Product } from '@/lib/types';
+import { SectionTitle } from '@/components/ui/SectionTitle';
 
 // Directorios oficiales verificados el 27/09/2026. No construimos URLs de modelos
 // desde títulos de tiendas: revisión, DDR y variantes Wi-Fi pueden cambiar la QVL.
@@ -19,7 +20,7 @@ export function MotherboardMemorySupport({ product }: { product: Product }) {
 
   return (
     <section className="bg-card border-4 border-border p-4 md:p-6 pixel-shadow" aria-label="Memorias probadas por el fabricante">
-      <h2 className="text-[12px] font-bold uppercase mb-3 text-secondary">MEMORIAS PROBADAS: LISTA QVL</h2>
+      <SectionTitle className="mb-3">MEMORIAS PROBADAS: LISTA QVL</SectionTitle>
       <p className="font-body text-sm leading-relaxed">Antes de elegir RAM, consultá la lista QVL de tu motherboard: reúne módulos que el fabricante probó en determinadas condiciones.</p>
       <ol className="list-decimal pl-5 font-body text-sm leading-relaxed space-y-2 mt-3">
         <li>Buscá el modelo completo y la revisión de la placa en el soporte oficial. Confirmá variantes como DDR4/DDR5 y Wi-Fi.</li>

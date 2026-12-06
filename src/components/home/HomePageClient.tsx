@@ -16,6 +16,7 @@ import { hydrateProducts } from '@/lib/product-serialization';
 import { SectionTitle } from './SectionTitle';
 import { EnebaPromotion } from './EnebaPromotion';
 import { EnebaBlackFridayBanner } from '@/components/digital-games/EnebaBlackFridayBanner';
+import { SectionTitle as BlockTitle } from '@/components/ui/SectionTitle';
 
 const PRIMARY_CATEGORIES = ['procesadores', 'tarjetas-graficas', 'memoria-ram', 'motherboards'];
 const RECENT_PRODUCTS_LIMIT = 4;
@@ -70,7 +71,7 @@ export function HomePageClient({ latestOffersSection, priceDropSection, showGame
       </section>
 
       <section aria-labelledby="home-method-title" className="mb-8 min-w-0 border-2 border-border bg-card p-4 md:p-5 font-body text-sm leading-relaxed">
-        <h2 id="home-method-title" className="font-mono! text-base font-bold text-secondary">Por qué confiar en nuestras comparaciones</h2>
+        <BlockTitle id="home-method-title">Por qué confiar en nuestras comparaciones</BlockTitle>
         {/* Textos cortos (03/12/2026): el recuadro medía 390 px a 390 de ancho. */}
         <ul className="mt-3 grid gap-4 max-sm:gap-3 md:grid-cols-3">
           <li><strong>Mismo modelo.</strong> No mezclamos una RTX 5060 con una 5060 Ti ni 16 GB con 32 GB.</li>

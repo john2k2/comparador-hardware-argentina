@@ -9,6 +9,7 @@ import { type Product, type SearchFilters } from '@/lib/types';
 import { buildSearchPaginationHref, toSearchFilters } from '@/lib/search/search-state';
 import { SearchEmptyState } from './SearchEmptyState';
 import { CATEGORY_BUYING_HELP, CATEGORY_BUYING_SOURCES } from '@/lib/search/category-buying-help';
+import { SectionTitle } from '@/components/ui/SectionTitle';
 
 type SearchPageViewProps = {
   products: Product[];
@@ -149,7 +150,7 @@ export function SearchPageView({
       </div>
       {isSeoCategoryLanding && categorySeoCopy && (
         <section className="mt-8 min-w-0 bg-card border-[3px] border-border p-4 md:p-6 pixel-shadow" aria-label="Ayuda para comparar esta categoría">
-          <h2 className="font-mono! text-lg text-secondary">Cómo elegir y comparar</h2>
+          <SectionTitle>Cómo elegir y comparar</SectionTitle>
           {/* Desplegables, como las preguntas de las guías: la sección medía 1.520 px a 390 de
               ancho (03/12/2026). Los textos siguen en el HTML. */}
           {/* items-start: abrir un escenario no estira al de la otra columna. */}
@@ -187,9 +188,7 @@ export function SearchPageView({
           )}
           {categorySeoCopy.faqs && categorySeoCopy.faqs.length > 0 && (
             <section aria-label="Preguntas frecuentes" className="mt-5 border-t-2 border-border pt-4">
-              <h2 className="text-[12px] font-bold uppercase tracking-[0.2em] text-secondary">
-                Preguntas frecuentes
-              </h2>
+              <SectionTitle>Preguntas frecuentes</SectionTitle>
               {/* Desplegables, como en las guías. Las respuestas siguen en el HTML y en el JSON-LD. */}
               <div className="mt-3 divide-y-2 divide-border border-y-2 border-border">
                 {categorySeoCopy.faqs.map((faq) => (

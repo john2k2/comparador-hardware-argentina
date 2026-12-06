@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { formatPriceARS } from '@/lib/price-utils';
+import { SectionTitle } from '@/components/ui/SectionTitle';
 
 type Channels = { email: boolean; telegram: boolean };
 
@@ -46,7 +47,7 @@ export function PriceAlertForm({ productId, currentPrice }: { productId: string;
   return (
     <section className="container mx-auto px-4 pb-6" aria-labelledby="alerta-precio">
       <div className="bg-card border-[3px] border-border p-4 md:p-6 pixel-shadow">
-        <h2 id="alerta-precio" className="font-mono text-base font-bold text-secondary">Avisame cuando baje</h2>
+        <SectionTitle id="alerta-precio">Avisame cuando baje</SectionTitle>
         <p className="font-body text-sm mt-2 text-muted-foreground">
           {currentPrice ? <>Hoy el mejor precio es {formatPriceARS(currentPrice)}. </> : null}
           Te avisamos cuando el mejor precio entre las tiendas llegue a tu objetivo. Sin cuenta y te das de baja cuando quieras.
