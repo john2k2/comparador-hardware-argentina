@@ -60,19 +60,16 @@ describe('decisión de la ficha para el sitemap', () => {
     expect(decideSitemapProduct('agrupado-a', base, [base])).toBe('noindex');
   });
 
-  it('las ofertas de más de una semana no cuentan: una ficha con precios vencidos sale del sitemap', () => {
+  it('una ficha cuya oferta más nueva tiene más de 90 días sale del sitemap (paso 1)', () => {
     const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
     const withAges = (...ages: number[]) => row('agrupado-a', [], {
       product_prices: ages.map((days, index) => ({ ...offer(`tienda-${index}`), last_updated: daysAgo(days) })),
     });
-    const stale = withAges(150, 150);
+    const stale = withAges(150, 120);
     expect(decideSitemapProduct('agrupado-a', stale, [stale])).toBe('noindex');
-    // Una tienda vencida y una fresca: queda una sola, no alcanza.
-    const half = withAges(1, 30);
-    expect(decideSitemapProduct('agrupado-a', half, [half])).toBe('noindex');
-    // Dos días sin relevar (scraper caído) no la sacan del índice.
-    const recent = withAges(2, 6);
-    expect(decideSitemapProduct('agrupado-a', recent, [recent])).toBe('index');
+    // Una oferta de hace 30 días alcanza para que cuenten las dos tiendas, como hoy.
+    const mixed = withAges(30, 150);
+    expect(decideSitemapProduct('agrupado-a', mixed, [mixed])).toBe('index');
   });
 
   it('una ficha que la página redirige con 308 a la variante canónica sale del sitemap', () => {
