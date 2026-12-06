@@ -1,4 +1,4 @@
-import { extractGpuBoardAttributes, normalizeIdentityText, parseCpuModelSignature, parseGpuChipSignature } from '@/lib/product-identity';
+import { extractGpuBoardAttributes, isBundleLikeTitle, normalizeIdentityText, parseCpuModelSignature, parseGpuChipSignature } from '@/lib/product-identity';
 import type { HardwareCategory, OfferSourceIdentity } from '@/lib/types';
 import { attributeProofMatches, cpuVariantAttributes, type OfferAttributeProof } from './offer-attribute-proof';
 import { hasExplicitStorageConflict } from './storage-identity';
@@ -104,8 +104,18 @@ export function needsIdentityReview(
     || !attributeProofMatches(review.proof, product.name, product.category,
       offer.sourceIdentity?.title ?? '',
       { targetSpecs: product.specs, sourceIdentity: offer.sourceIdentity, url: offer.url }))) return true;
-  return Boolean(product && (review.subject.name !== normalizeIdentityText(product.name)
-    || (product.category && review.subject.category !== product.category)));
+  if (!product) return false;
+  if (product.category && review.subject.category !== product.category) return true;
+  if (review.subject.name === normalizeIdentityText(product.name)) return false;
+  // Prueba de atributos exactos atada al nombre de otra fila (06/12/2026): se recalcula contra el nombre
+  // de esta ficha o tarjeta y vale si da los mismos atributos. Es una verificación completa, no un
+  // préstamo. Las tarjetas de la búsqueda agrupada y las fichas canónicas muestran ofertas de filas
+  // hermanas; sin esto, el 14600K y el 9800X3D quedaban sin tarjeta (comparablePrices vacío). Los
+  // dictámenes de texto (Jev) siguen atados a su fila. Un título de combo («+ Corsair … Water Cooler»)
+  // no se traslada: exactOfferAttributes todavía no los separa del producto suelto (la clave sí).
+  const title = offer.sourceIdentity?.title ?? review.sourceIdentity?.title ?? '';
+  return !(review.proof?.method === 'exact-attributes' && product.category && title && !isBundleLikeTitle(title)
+    && attributeProofMatches(review.proof, product.name, product.category, title));
 }
 
 /** Un cambio de publicación, título o SKU invalida el dictamen anterior. */

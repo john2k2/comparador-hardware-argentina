@@ -4,11 +4,13 @@ import { hydrateProducts } from '@/lib/product-serialization';
 import { isComparableStoreOffer } from '@/lib/price-utils';
 import { isCatalogOfferFresh } from '@/lib/price-freshness';
 import auditRows from './search-dedupe-audit.fixture.json';
+import { withTextReviews } from './search-dedupe-audit.fixture-reviews';
 const { getCache } = vi.hoisted(() => ({ getCache: vi.fn() }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/shared-cache', () => ({ getSharedCache: getCache, setSharedCache: vi.fn() }));
 import { catalogPageResponse, getCachedSearchResponse } from './search-handler-shared';
-function rows() { return hydrateProducts(auditRows as unknown as Product[]); }
+// Dictámenes de texto: siguen atados a su fila, así que fusionar perdería ofertas elegibles.
+function rows() { return withTextReviews(hydrateProducts(auditRows as unknown as Product[])); }
 function currentSubjects(products: Product[]): string[] {
   return products.flatMap(product => product.prices
     .filter(offer => isComparableStoreOffer(offer, product) && isCatalogOfferFresh(offer.lastUpdated))
