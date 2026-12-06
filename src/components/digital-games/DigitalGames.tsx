@@ -21,18 +21,14 @@ function GameCardSkeleton() {
   return (
     <div className="flex min-w-0 flex-col border-4 border-border bg-card p-4 md:p-5">
       <div className="flex items-start gap-4 md:block">
-        <div className={`aspect-[2/3] w-24 shrink-0 border-2 border-border sm:w-32 md:mb-4 md:aspect-square md:w-full ${bar}`} />
+        <div className={`aspect-[2/3] w-24 shrink-0 border-2 border-border sm:w-32 md:mb-4 md:aspect-video md:w-full ${bar}`} />
         <div className="min-w-0 flex-1 space-y-3 pt-1 md:pt-0">
           <div className={`h-4 w-3/5 ${bar}`} />
           <div className={`h-6 w-4/5 ${bar}`} />
           <div className={`h-4 w-2/5 ${bar}`} />
         </div>
       </div>
-      <div className="mt-3 space-y-2 md:mt-2">
-        <div className={`h-4 w-full ${bar}`} />
-        <div className={`h-4 w-11/12 ${bar}`} />
-        <div className={`h-4 w-3/4 ${bar}`} />
-      </div>
+      <div className={`mt-2 h-11 w-2/5 ${bar}`} />
       <div className="mt-4 border-t-2 border-border pt-3 md:mt-5 md:pt-4"><div className={`h-7 w-1/2 ${bar}`} /></div>
       <div className={`mt-4 min-h-11 md:mt-5 ${bar}`} />
       <div className={`mx-auto mt-2 h-4 w-2/3 ${bar}`} />
@@ -47,6 +43,8 @@ const sharedDate = (values: string[]) => values.length > 0 && values.every((valu
 export function DigitalGames({ testData = false }: { testData?: boolean } = {}) {
   const [snapshot, setSnapshot] = useState<EnebaSnapshot | null>(null);
   const [now, setNow] = useState(0);
+  // Filtro por plataforma (canvas del 06/12/2026): todas visibles por defecto.
+  const [platform, setPlatform] = useState<string>('all');
   useEffect(() => {
     const controller = new AbortController();
     const updateClock = () => setNow(Date.now());
@@ -75,6 +73,8 @@ export function DigitalGames({ testData = false }: { testData?: boolean } = {}) 
   // fichas comparten la revisión de activación: se dicen una vez arriba de la lista, no en cada tarjeta.
   const sharedObservedAt = sharedDate(offers.map((offer) => offer.observedAt));
   const sharedReviewedAt = sharedDate(offers.map((offer) => offer.reviewedAt));
+  const platforms = [...new Set(offers.map((offer) => offer.platform))];
+  const visibleOffers = platform === 'all' ? offers : offers.filter((offer) => offer.platform === platform);
   useEffect(() => {
     if (!snapshot || snapshot.status === 'disabled') return;
     const recordView = () => trackEnebaPilotView(snapshot.status as 'ready' | 'empty' | 'error',
@@ -124,24 +124,38 @@ export function DigitalGames({ testData = false }: { testData?: boolean } = {}) 
                 ? <>, actualizado el <time dateTime={sharedObservedAt}>{formatDate(sharedObservedAt)} (hora argentina)</time>.</> : '.'}
               {sharedReviewedAt && <> Activación en Argentina revisada el <time dateTime={sharedReviewedAt}>{formatDate(sharedReviewedAt)} (hora argentina)</time> en todas las fichas.</>}
             </p>
+            {platforms.length > 1 && (
+              <div role="group" aria-label="Plataforma" className="mb-4 flex flex-wrap gap-2">
+                {[{ id: 'all', label: `Todos (${offers.length})` }, ...platforms.map((name) => ({ id: name, label: `${name} (${offers.filter((offer) => offer.platform === name).length})` }))].map((option) => (
+                  <button key={option.id} type="button" aria-pressed={platform === option.id} onClick={() => setPlatform(option.id)}
+                    className={`min-h-11 border-2 border-border px-4 font-mono text-sm font-bold ${platform === option.id ? 'bg-foreground text-background' : 'bg-card text-foreground hover:border-primary'}`}>
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {offers.map((offer, index) => (
+              {visibleOffers.map((offer) => { const index = offers.indexOf(offer); return (
                 <article key={offer.id} className="flex min-w-0 flex-col border-4 border-border bg-card p-4 font-mono text-sm normal-case leading-7 md:p-5">
                   {/* En celular la portada va al costado del título, con su proporción de carátula:
                       cuadrada y a todo el ancho sumaba unos 330 px por juego. */}
                   <div className="flex items-start gap-4 md:block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={offer.coverUrl} alt={`Portada de ${offer.name}`} width={300} height={300} loading="lazy" decoding="async"
-                      referrerPolicy="no-referrer" className="aspect-[2/3] w-24 shrink-0 border-2 border-border object-cover sm:w-32 md:mb-4 md:aspect-square md:w-full" />
+                      referrerPolicy="no-referrer" className="aspect-[2/3] w-24 shrink-0 border-2 border-border object-cover sm:w-32 md:mb-4 md:aspect-video md:w-full" />
                     <div className="min-w-0">
                       <p className="text-xs font-bold uppercase text-secondary">{offer.platform} · Argentina</p>
                       <h2 className="mt-2 font-pixel text-sm leading-7 md:mt-3">{offer.name}</h2>
                       <p className="mt-2 md:mt-3">{offer.edition}</p>
                     </div>
                   </div>
-                  <p className="mt-3 text-muted-foreground md:mt-2">{offer.restrictions}</p>
-                  {!sharedReviewedAt && <p className="mt-3 text-xs text-muted-foreground">Activación en Argentina revisada el <time dateTime={offer.reviewedAt}>{formatDate(offer.reviewedAt)} (hora argentina)</time>.</p>}
-                  <div className="mt-4 border-t-2 border-border pt-3 md:mt-5 md:pt-4">
+                  {/* Condiciones de activación en un desplegable: el texto sigue en el HTML (cada juego medía ~460 px). */}
+                  <details className="mt-2">
+                    <summary className="min-h-11 cursor-pointer py-2 text-xs font-bold text-muted-foreground marker:text-secondary">Antes de comprar</summary>
+                    <p className="text-muted-foreground">{offer.restrictions}</p>
+                    {!sharedReviewedAt && <p className="mt-2 text-xs text-muted-foreground">Activación en Argentina revisada el <time dateTime={offer.reviewedAt}>{formatDate(offer.reviewedAt)} (hora argentina)</time>.</p>}
+                  </details>
+                  <div className="mt-2 border-t-2 border-border pt-3 md:mt-3">
                     <p><span className="text-xs text-muted-foreground">Desde </span><span className="text-xl font-bold text-primary">{formatPrice(offer.price)}</span></p>
                     {!sharedObservedAt && <p className="mt-2 text-xs text-muted-foreground">Feed actualizado: <time dateTime={offer.observedAt}>{formatDate(offer.observedAt)} (hora argentina)</time>.</p>}
                   </div>
@@ -151,14 +165,14 @@ export function DigitalGames({ testData = false }: { testData?: boolean } = {}) 
                       if (!isEnebaOfferFresh(offer)) { event.preventDefault(); event.stopPropagation(); setNow(Date.now()); return; }
                       trackEnebaClick(offer, index + 1);
                     }}
-                    className="mt-4 flex min-h-11 items-center justify-center border-2 border-border bg-primary px-3 py-3 text-center font-bold text-primary-foreground hover:bg-primary/90 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-ring md:mt-5">
+                    className="mt-4 flex min-h-11 items-center justify-center border-2 border-border bg-primary px-3 py-3 text-center font-bold text-primary-foreground hover:bg-primary/90 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-ring md:mt-4">
                     Ver {offer.name} en Eneba ↗
                   </a>
                   <p className="mt-2 text-center text-xs font-bold text-secondary">ENLACE AFILIADO · abre otra pestaña</p>
                   <OfferReportLink className="mt-1 self-start" context={{ productName: `${offer.name} · ${offer.edition}`,
                     storeName: 'Eneba', offerUrl: offer.url }} />
                 </article>
-              ))}
+              ); })}
             </div>
           </>
         )}
