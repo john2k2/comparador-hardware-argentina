@@ -7,6 +7,7 @@ import { buildCategoryLandingPath } from '@/lib/seo/category-landing-routes';
 import { DEFAULT_OG_IMAGE as DEFAULT_SITE_OG_IMAGE } from '@/lib/seo/metadata';
 import { getProductImageSource } from '@/lib/product-images';
 import { COMPARABLE_CATEGORIES } from '@/lib/comparison/dynamic-comparison';
+import { hasProductVariant, productVariantItemCondition, productVariantLabel, readProductVariant, stripVariantWords } from '@/lib/seo/product-variant';
 
 export const DEFAULT_OG_IMAGE = DEFAULT_SITE_OG_IMAGE;
 export const PRODUCT_TITLE_SUFFIX = ` | ${SITE_NAME}`;
@@ -112,11 +113,19 @@ function truncateTitleName(value: string, maxLength: number): string {
 export function buildShortProductTitle(product: Product): string {
   const brand = resolveMetadataBrand(product.brand);
   const rawModel = normalizeDisplayText(product.model);
-  const model = stripTitleNoise(stripBrandFromModel(rawModel, brand), product.category);
-  const fallbackName = normalizeDisplayText(product.name);
+  const variant = readProductVariant(product.canonicalProductKey);
+  // Una ficha de variante comparte marca y modelo con la neutra: sin el sufijo, las dos tendrían el
+  // mismo <title>. Las palabras de variante que la tienda dejó en el modelo se cambian por el texto
+  // estándar de la clave, que va al final para que el recorte no lo pierda.
+  const variantLabel = hasProductVariant(variant) ? productVariantLabel(variant) : '';
+  const baseModel = variantLabel ? stripVariantWords(rawModel) : rawModel;
+  const model = stripTitleNoise(stripBrandFromModel(baseModel, brand), product.category);
+  const fallbackName = normalizeDisplayText(variantLabel ? stripVariantWords(product.name) : product.name);
   const compact = formatHardwareTokens([brand, model].filter(Boolean).join(' ').trim() || fallbackName);
+  if (!variantLabel) return `${truncateTitleName(compact, PRODUCT_TITLE_NAME_MAX)}${PRODUCT_TITLE_INTENT}`;
 
-  return `${truncateTitleName(compact, PRODUCT_TITLE_NAME_MAX)}${PRODUCT_TITLE_INTENT}`;
+  const baseMax = Math.max(PRODUCT_TITLE_NAME_MAX - variantLabel.length - 1, 12);
+  return `${truncateTitleName(compact, baseMax)} ${variantLabel}${PRODUCT_TITLE_INTENT}`;
 }
 
 export function resolveProductImage(product: Product | null): string {
@@ -198,6 +207,8 @@ export function buildProductJsonLd(product: Product, id: string) {
   const displayModel = normalizeDisplayText(product.model);
   const sku = readSchemaIdentifier(product.specs, SKU_KEYS, true);
   const mpn = readSchemaIdentifier(product.specs, MPN_KEYS);
+  // Usado o reacondicionado según la variante de la clave; en outlet no se declara.
+  const itemCondition = productVariantItemCondition(readProductVariant(product.canonicalProductKey));
   const offers = getRecentProductOffers(product)
     .filter((price) => price.price > 0 && price.url)
     .map((price) => ({
@@ -210,7 +221,7 @@ export function buildProductJsonLd(product: Product, id: string) {
         '@type': 'Organization',
         name: normalizeDisplayText(price.storeName || price.storeId),
       },
-      itemCondition: 'https://schema.org/NewCondition',
+      ...(itemCondition ? { itemCondition } : {}),
     }));
   const offerPrices = offers.map((offer) => offer.price);
   const aggregateOffers = offers.length > 0
