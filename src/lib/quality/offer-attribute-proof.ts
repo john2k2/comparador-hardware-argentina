@@ -51,10 +51,17 @@ export function cpuVariantAttributes(name: string): Record<string, string> {
   return cpuVariantMemo(name);
 }
 const cpuVariantMemo=createBoundedIdentityTextMemo(cpuVariantAttributesUncached,value=>({...value}),128);
+const CPU_COOLER_EXCLUDED=/\b(?:sin|no|s) (?:cooler|disipador)\b|\bno incluye (?:cooler|disipador)\b/;
+const CPU_COOLER_INCLUDED=/\b(?:con|c) (?:cooler|disipador)\b|\b(?:cooler|disipador) incluid[oa]\b|\bwraith (?:stealth|spire|prism)\b/;
+/** El título declara el cooler (con, sin o ambos), sin contar lo implícito por modelo o empaque. */
+function declaredCpuCooler(name: string): boolean {
+  const text=normalizeIdentityText(name);
+  return CPU_COOLER_EXCLUDED.test(text)||CPU_COOLER_INCLUDED.test(text);
+}
 function cpuVariantAttributesUncached(name: string): Record<string, string> {
   const text=normalizeIdentityText(name);
-  const excluded=/\b(?:sin|no|s) (?:cooler|disipador)\b|\bno incluye (?:cooler|disipador)\b/.test(text);
-  const included=/\b(?:con|c) (?:cooler|disipador)\b|\b(?:cooler|disipador) incluid[oa]\b|\bwraith (?:stealth|spire|prism)\b/.test(text);
+  const excluded=CPU_COOLER_EXCLUDED.test(text);
+  const included=CPU_COOLER_INCLUDED.test(text);
   const packaging=[...new Set(text.match(/\b(box|tray|oem)\b/g)??[])].sort().join('-');
   return {
     packaging,
@@ -146,7 +153,12 @@ export function attributeProofMatches(proof: OfferAttributeProof | undefined, na
   if (same(expected.attributes)) return true;
   // Pruebas guardadas antes de la memoria implícita (04/12/2026): valen si ningún título trae el
   // tipo explícito, es decir, si coinciden con el cálculo anterior. Un tipo explícito no entra acá.
-  return category === 'tarjetas-graficas' && proof.attributes.memoryType === ''
+  if (category === 'tarjetas-graficas') return proof.attributes.memoryType === ''
     && !extractGpuBoardAttributes(name).memoryType && !extractGpuBoardAttributes(title).memoryType
     && same({ ...expected.attributes, memoryType: '' });
+  // Pruebas guardadas antes del cooler implícito (06/12/2026): con cooler '' valen si ningún título
+  // declara el cooler, es decir, si el «sin cooler» actual sale sólo de la tabla o del tray/OEM. Un
+  // cooler declarado en cualquiera de los dos títulos no entra acá.
+  return category === 'procesadores' && proof.attributes.cooler === '' && expected.attributes.cooler === 'excluded'
+    && !declaredCpuCooler(name) && !declaredCpuCooler(title) && same({ ...expected.attributes, cooler: '' });
 }

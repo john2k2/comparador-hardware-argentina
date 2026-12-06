@@ -1,2 +1,2 @@
 // Generado por prepared-policy.mjs; no editar manualmente.
-export const CATALOG_PREPARED_POLICY = '0aae919941240c634fe183b82c38fbcb0088513297132f312ceb662880864def';
+export const CATALOG_PREPARED_POLICY = '838c2ab1d1251d9a72229f65e80b3344371fc69b05c7eb3d2c7523972b19d394';

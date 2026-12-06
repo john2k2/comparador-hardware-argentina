@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CPU_BOX_WITHOUT_COOLER } from './cpu-box-cooler';
-import { cpuVariantAttributes, proveOfferAttributes } from './offer-attribute-proof';
+import { attributeProofMatches, cpuVariantAttributes, proveOfferAttributes } from './offer-attribute-proof';
 import { hasExplicitIdentityConflict } from './offer-identity';
 
 describe('cooler implícito de CPU (caja sin cooler según el fabricante)', () => {
@@ -45,5 +45,28 @@ describe('cooler implícito de CPU: Intel', () => {
     expect(cpuVariantAttributes('Micro Intel Core i7-12700KF S1700 Box')).toMatchObject({ packaging: 'box', cooler: 'excluded' });
     expect(cpuVariantAttributes('Procesador Intel Core i5-12400 LGA1700 Alder Lake').cooler).toBe('');
     expect(proveOfferAttributes('Procesador Intel Core i9-14900KF LGA1700', 'procesadores', 'MICRO INTEL CORE I9 14900KF S/COOLER S1700')).not.toBeNull();
+  });
+});
+
+describe('pruebas guardadas antes del cooler implícito', () => {
+  const legacy = (attributes: Record<string, string>) => ({ version: 1 as const, method: 'exact-attributes' as const, attributes });
+  it('una prueba con cooler vacío sigue valiendo si ningún título declara cooler', () => {
+    const proof = legacy({ family: 'ryzen7', model: '7800', suffixes: 'x3d', packaging: '', cooler: '', condition: '' });
+    expect(attributeProofMatches(proof, 'PROCESADOR AMD RYZEN 7 7800X3D AM5', 'procesadores', 'Micro AMD Ryzen 7 7800X3D AM5')).toBe(true);
+    const tray = legacy({ family: 'corei3', model: '12100', suffixes: '', packaging: 'tray', cooler: '', condition: '' });
+    expect(attributeProofMatches(tray, 'CPU INTEL Core I3-12100 S1700 Tray', 'procesadores', 'Micro Intel Core i3 12100 Tray')).toBe(true);
+  });
+  it('si un título declara el cooler, la prueba vieja no alcanza y hace falta una nueva', () => {
+    const proof = legacy({ family: 'ryzen7', model: '7800', suffixes: 'x3d', packaging: '', cooler: '', condition: '' });
+    expect(attributeProofMatches(proof, 'PROCESADOR AMD RYZEN 7 7800X3D AM5', 'procesadores', 'Micro AMD Ryzen 7 7800X3D AM5 Sin Cooler')).toBe(false);
+    // La prueba nueva, con cooler excluded, sí vale.
+    const fresh = proveOfferAttributes('PROCESADOR AMD RYZEN 7 7800X3D AM5', 'procesadores', 'Micro AMD Ryzen 7 7800X3D AM5 Sin Cooler');
+    expect(attributeProofMatches(fresh!, 'PROCESADOR AMD RYZEN 7 7800X3D AM5', 'procesadores', 'Micro AMD Ryzen 7 7800X3D AM5 Sin Cooler')).toBe(true);
+  });
+  it('no abre nada fuera de la tabla ni otros atributos', () => {
+    const proof = legacy({ family: 'ryzen5', model: '5600', suffixes: 'x', packaging: '', cooler: '', condition: '' });
+    expect(attributeProofMatches(proof, 'Procesador AMD Ryzen 5 5600X AM4', 'procesadores', 'Micro AMD Ryzen 5 5600X AM4')).toBe(true);
+    const otherModel = legacy({ family: 'ryzen7', model: '7700', suffixes: 'x', packaging: '', cooler: '', condition: '' });
+    expect(attributeProofMatches(otherModel, 'PROCESADOR AMD RYZEN 7 7800X3D AM5', 'procesadores', 'Micro AMD Ryzen 7 7800X3D AM5')).toBe(false);
   });
 });
