@@ -65,5 +65,7 @@ export interface DbProductRow {
   average_price: number | string;
   created_at: string;
   updated_at: string;
+  /** Elección guardada de la canónica entre agrupados de una clave (canonical-order.ts). */
+  canonical_rank?: number | null;
   product_prices?: DbProductPriceRow[] | null;
 }

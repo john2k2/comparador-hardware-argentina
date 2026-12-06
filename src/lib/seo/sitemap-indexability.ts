@@ -3,6 +3,7 @@ import { mapDbGuideProduct, mapDbProduct } from '@/lib/persistence/product-read-
 import type { Product } from '@/lib/types';
 import type { DbProductRow } from '@/lib/persistence/product-read-types';
 import { canRedirectToCanonicalProduct, mergeCanonicalDetailOffers, shareExactProductVariant } from '@/lib/persistence/product-detail-offers';
+import { compareCanonicalCandidates } from '@/lib/persistence/canonical-order';
 import { getAvailableComparableStorePrices } from '@/lib/price-utils';
 import { decideProductPageIndexing } from './product-indexing';
 import { isD1CatalogEnabled } from '@/lib/catalog/catalog-backend';
@@ -44,26 +45,24 @@ const READ_CONCURRENCY = 4;
  * proyecta cada lectura según su `select`.
  */
 export const SITEMAP_DECISION_SELECT = `
-  id, name, category, brand, model, normalized_title, canonical_product_key, specs, updated_at,
+  id, name, category, brand, model, normalized_title, canonical_product_key, specs, created_at, updated_at, canonical_rank,
   product_prices (store_id, url, price, stock, last_updated, identity_review, source_identity)
 `;
 
 export type SitemapProductDecision = 'index' | 'noindex' | 'redirect' | 'not-found' | 'unknown';
 
-type CanonicalCandidateRow = Pick<DbProductRow, 'id' | 'name' | 'category' | 'specs' | 'updated_at'>;
+type CanonicalCandidateRow = Pick<DbProductRow, 'id' | 'name' | 'category' | 'specs' | 'created_at' | 'canonical_rank'>;
 
 /**
- * order('updated_at', desc).order('id', asc), como readCanonicalProductIdByKey. Los ids se comparan
- * por código; PostgreSQL puede usar otra collation, pero sólo pesa si dos candidatos empatan en fecha.
- * La fecha se lee una vez por fila: con Date.parse dentro del comparador, ordenar era el 8 % de la CPU.
+ * El orden de canonical-order.ts, como readCanonicalProductIdByKey, el lector D1 y la RPC del sitemap:
+ * canonical_rank (sin rank, al final), después created_at asc, después id. Nunca updated_at, que
+ * cambia con cada escritura. Los ids se comparan por código; PostgreSQL puede usar otra collation,
+ * pero sólo pesa si dos candidatos empatan en rank y fecha. La fecha se lee una vez por fila: con
+ * Date.parse dentro del comparador, ordenar era el 8 % de la CPU.
  */
 function sortCandidates<T extends CanonicalCandidateRow>(rows: T[]): T[] {
-  return rows.map((row) => ({ row, time: Date.parse(row.updated_at) }))
-    .sort((first, second) => {
-      const byDate = second.time - first.time;
-      if (byDate) return byDate;
-      return first.row.id < second.row.id ? -1 : first.row.id > second.row.id ? 1 : 0;
-    })
+  return rows.map((row) => ({ row, order: { id: row.id, canonicalRank: row.canonical_rank, createdAt: Date.parse(row.created_at) } }))
+    .sort((first, second) => compareCanonicalCandidates(first.order, second.order))
     .map(({ row }) => row);
 }
 

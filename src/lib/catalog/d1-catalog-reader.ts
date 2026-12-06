@@ -4,6 +4,7 @@ import { searchCatalog, type CatalogSqlReader } from '../../../scripts/pilots/cl
 import { isHardwareCategory, inferHardwareCategoryFromName } from './hardware-categories';
 import { mapDbGuideProduct } from '@/lib/persistence/product-read-mapper';
 import { canRedirectToCanonicalProduct, mergeCanonicalDetailOffers, shareExactProductVariant } from '@/lib/persistence/product-detail-offers';
+import { compareCanonicalCandidates } from '@/lib/persistence/canonical-order';
 import { prepareCatalogQuery, clampLimit, sanitizeSearchTerm, buildGuideNameFilters, type GuideCandidateConstraints } from '@/lib/persistence/product-read-helpers';
 import type { DbProductRow, ProductPageResult, ReadProductsPageParams, ReadProductsParams } from '@/lib/persistence/product-read-types';
 import { computeCurrentStorePriceStats, computeComparableStorePriceStats, isComparableStoreOffer } from '@/lib/price-utils';
@@ -137,7 +138,8 @@ export async function createD1CatalogReader(db: CatalogSqlReader,
   }
   function canonicalProductId(product: Product, candidates: Product[]): string | null {
     return candidates.filter(candidate => candidate.id.startsWith('agrupado-'))
-      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || a.id.localeCompare(b.id))
+      .sort((a, b) => compareCanonicalCandidates({ id: a.id, canonicalRank: a.canonicalRank, createdAt: a.createdAt.getTime() },
+        { id: b.id, canonicalRank: b.canonicalRank, createdAt: b.createdAt.getTime() }))
       .find(candidate => canRedirectToCanonicalProduct(product, candidate))?.id ?? null;
   }
   async function readProductsPage(params: ReadProductsPageParams): Promise<ProductPageResult> {

@@ -109,6 +109,7 @@ function mapProductRow(row: DbProductRow, preserveOffers: boolean): Product {
     averagePrice: hasComparablePrices ? effectiveStats.average : toNumber(row.average_price, 0),
     createdAt: toDate(row.created_at),
     updatedAt: toDate(row.updated_at),
+    ...(typeof row.canonical_rank === 'number' && Number.isFinite(row.canonical_rank) ? { canonicalRank: row.canonical_rank } : {}),
   };
 
   return preserveOffers ? sanitizeGuideProduct(mapped) : sanitizeProduct(mapped);

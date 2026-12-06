@@ -63,10 +63,12 @@ export async function readCanonicalProductIdByKey(canonicalProductKey: string, p
 
   const { data, error } = await supabase
     .from('products')
-    .select('id,name,category,specs')
+    .select('id,name,category,specs,canonical_rank,created_at')
     .eq('canonical_product_key', canonicalProductKey)
     .like('id', 'agrupado-%')
-    .order('updated_at', { ascending: false })
+    // Orden estable de canonical-order.ts: nunca updated_at, que cambia con cada escritura.
+    .order('canonical_rank', { ascending: true, nullsFirst: false })
+    .order('created_at', { ascending: true })
     .order('id', { ascending: true })
     .limit(20);
 
