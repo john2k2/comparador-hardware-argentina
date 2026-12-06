@@ -19,9 +19,13 @@ export const revalidate = 1800;
 // 60 el 02/12/2026) llevaba la página a 16.000 px en celular.
 const VISIBLE_PER_CATEGORY = 6;
 
-const dropsGridClass = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
+// Lista de filas: el fondo con el color del borde dibuja las líneas entre bajas.
+const dropsGridClass = 'flex flex-col gap-[3px] border-[3px] border-border bg-border shadow-[6px_6px_0px_0px_var(--color-primary)]';
 // Cada enlace mide 44 px de alto en celular, como el resto de los enlaces táctiles del sitio, y 24 px desde 768 px.
 const cardLinkClass = 'inline-flex min-h-11 items-center font-mono text-xs text-secondary underline underline-offset-4 md:min-h-6';
+
+// Abre el desplegable de la categoría al llegar por el índice (#bajas-…) o con un enlace directo.
+const OPEN_CATEGORY_SCRIPT = `(()=>{const o=()=>{const s=location.hash&&document.getElementById(location.hash.slice(1));const d=s&&s.querySelector('details');if(d)d.open=true};addEventListener('hashchange',o);document.addEventListener('DOMContentLoaded',o);o()})()`;
 
 export const metadata: Metadata = buildPublicPageMetadata({
   path: '/ofertas',
@@ -29,27 +33,29 @@ export const metadata: Metadata = buildPublicPageMetadata({
   description: 'Componentes de PC con el mejor precio de hoy por debajo de su precio típico de 30 días en tiendas de Argentina. Sin descuentos inflados.',
 });
 
+// Rediseño del 06/12/2026 (canvas aprobado): cada baja es una fila de una lista, como en la búsqueda. En
+// celular: porcentaje a la izquierda y nombre, precio, típico y acciones apilados; desde 1024 px, una fila de
+// tabla (baja, producto, precio de hoy, típico de 30 días y acciones). Las acciones van en el último div.
 function DropCard({ drop }: { drop: PriceDrop }) {
   const percent = Math.round(drop.dropPercent * 100);
   return (
-    <li className="border-2 border-border bg-card p-4 flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="border-2 border-primary bg-primary px-2 py-0.5 font-mono text-sm font-bold text-primary-foreground">-{percent}%</span>
-        {drop.lowest30 && <span className="border-2 border-secondary px-2 py-0.5 font-mono text-xs font-bold text-secondary">Mínimo de 30 días</span>}
+    <li className="grid grid-cols-[56px_minmax(0,1fr)] gap-x-3 gap-y-1 bg-card p-3 sm:p-4 lg:grid-cols-[64px_minmax(0,1fr)_150px_190px_auto] lg:items-center lg:gap-x-5 lg:py-3">
+      <span className="self-start grid h-9 place-items-center bg-primary font-mono text-sm font-bold text-primary-foreground lg:self-center">-{percent}%</span>
+      <div className="col-start-2 min-w-0 flex flex-col gap-1 lg:col-start-auto">
+        {/* Relleno y margen negativo iguales: la zona táctil pasa de 22 a 46 px sin mover la fila. */}
+        <Link href={`/product/${encodeURIComponent(drop.product.id)}`} prefetch={false} className="-my-3 py-3 font-body text-base font-bold leading-snug hover:underline lg:line-clamp-1">
+          {drop.product.name}
+        </Link>
       </div>
-      {/* Relleno y margen negativo iguales: la zona táctil pasa de 22 a 46 px sin mover la tarjeta (arriba y abajo no hay otros enlaces). */}
-      <Link href={`/product/${encodeURIComponent(drop.product.id)}`} prefetch={false} className="-my-3 py-3 font-body text-base font-bold leading-snug hover:underline">
-        {drop.product.name}
-      </Link>
-      <p className="font-mono text-sm">
+      <p className="col-start-2 font-mono text-sm lg:col-start-auto lg:text-right">
         <strong className="text-primary text-lg">{formatPriceARS(drop.today)}</strong>
         <span className="text-muted-foreground"> en {drop.storeName}</span>
+        {drop.lowest30 && <span className="ml-2 font-bold text-secondary lg:ml-0 lg:block">Mínimo de 30 días</span>}
       </p>
-      <p className="font-mono text-xs text-muted-foreground">
-        Precio típico de 30 días: {formatPriceARS(drop.typical)} · {drop.days} días con datos
+      <p className="col-start-2 font-mono text-xs text-muted-foreground lg:col-start-auto lg:text-right" title={`${drop.days} días con datos`}>
+        Típico de 30 días: <span className="line-through">{formatPriceARS(drop.typical)}</span>
       </p>
-      {/* En celular los enlaces de 44 px ya traen aire arriba y abajo: el margen negativo lo descuenta del espacio y del relleno de la tarjeta. */}
-      <div className="-mt-1 -mb-3 flex flex-wrap gap-x-4 sm:mt-auto md:mb-0 md:gap-3 md:pt-1">
+      <div className="col-start-2 -mb-2 flex flex-wrap gap-x-4 lg:col-start-auto lg:mb-0 lg:justify-end lg:gap-x-3">
         <Link href={`/product/${encodeURIComponent(drop.product.id)}`} prefetch={false} className={cardLinkClass}>Comparar tiendas</Link>
         <a href={withStoreReferral(drop.url)} target="_blank" rel="nofollow noopener" className={cardLinkClass}>Ver en {drop.storeName} →</a>
       </div>
@@ -78,10 +84,13 @@ export default async function OffersPage() {
         <p className="font-body text-base leading-relaxed">
           Componentes cuyo mejor precio de hoy está al menos 5 % por debajo de su precio típico de los últimos 30 días.
         </p>
-        <p className="mt-2 font-mono text-xs leading-relaxed text-muted-foreground">
-          El precio típico es la mediana de los precios mínimos con stock de cada día: un aumento previo para &quot;bajar&quot; el precio no cuenta como baja.
-          Sólo mostramos ofertas actuales de la misma pieza y productos con al menos 5 días de historial. Confirmá precio y stock en la tienda.
-        </p>
+        <details className="mt-3 border-y-2 border-border">
+          <summary className="min-h-11 cursor-pointer py-3 font-mono text-sm font-bold text-secondary marker:text-secondary">Cómo calculamos el precio típico</summary>
+          <p className="pb-3 font-mono text-xs leading-relaxed text-muted-foreground">
+            El precio típico es la mediana de los precios mínimos con stock de cada día: un aumento previo para &quot;bajar&quot; el precio no cuenta como baja.
+            Sólo mostramos ofertas actuales de la misma pieza y productos con al menos 5 días de historial. Confirmá precio y stock en la tienda.
+          </p>
+        </details>
       </header>
 
       {drops === null && (
@@ -91,6 +100,7 @@ export default async function OffersPage() {
         <p role="status" className="border-2 border-border bg-card p-4 font-mono text-sm">Hoy no hay bajas de más de 5 % frente al precio típico de 30 días. Probá el <Link href="/search" className="underline">comparador de precios</Link>.</p>
       )}
 
+      {groups.length > 1 && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: OPEN_CATEGORY_SCRIPT }} />}
       {groups.length > 1 && (
         <nav aria-label="Bajas por categoría" className="mb-8 flex flex-wrap gap-2">
           {groups.map((group) => (
@@ -102,11 +112,18 @@ export default async function OffersPage() {
         </nav>
       )}
 
-      {groups.map((group) => {
+      {/* Cada categoría es un desplegable con su cantidad de bajas; la primera queda abierta (canvas del
+          06/12/2026: la página medía 10.600 px a 390). El índice abre la categoría que se toca. */}
+      {groups.map((group, index) => {
         const rest = group.drops.slice(VISIBLE_PER_CATEGORY);
         return (
-          <section key={group.id} id={`bajas-${group.id}`} className="mb-10 scroll-mt-24" aria-labelledby={`bajas-${group.id}-titulo`}>
-            <SectionTitle id={`bajas-${group.id}-titulo`} className="mb-4">{group.label}</SectionTitle>
+          <section key={group.id} id={`bajas-${group.id}`} className="mb-4" aria-labelledby={`bajas-${group.id}-titulo`}>
+            <details open={index === 0} className="group/cat border-[3px] border-border bg-card">
+            <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 py-3 marker:content-none [&::-webkit-details-marker]:hidden">
+              <SectionTitle id={`bajas-${group.id}-titulo`}>{group.label}</SectionTitle>
+              <span className="font-mono text-sm font-bold">{group.drops.length} {group.drops.length === 1 ? 'baja' : 'bajas'} <span aria-hidden="true" className="inline-block transition-transform group-open/cat:rotate-180">▾</span></span>
+            </summary>
+            <div className="border-t-[3px] border-border p-3 sm:p-4">
             <ul className={dropsGridClass}>
               {group.drops.slice(0, VISIBLE_PER_CATEGORY).map((drop) => <DropCard key={drop.product.id} drop={drop} />)}
             </ul>
@@ -120,6 +137,8 @@ export default async function OffersPage() {
                 </ul>
               </details>
             )}
+            </div>
+            </details>
           </section>
         );
       })}

@@ -17,6 +17,8 @@ test.describe('Bajas de precio', () => {
     await expect(nav.getByRole('link')).toHaveCount(5);
     await nav.getByRole('link', { name: 'Motherboards 14 bajas', exact: true }).click();
     await expect(page).toHaveURL(/#bajas-motherboards$/);
+    // El índice abre la categoría.
+    await expect(page.getByRole('region', { name: 'Motherboards', exact: true }).locator(':scope > details')).toHaveAttribute('open', '');
     const heading = page.getByRole('heading', { level: 2, name: 'Motherboards', exact: true });
     await expect.poll(async () => {
       const headingTop = await heading.evaluate((el) => el.getBoundingClientRect().top);
@@ -25,20 +27,23 @@ test.describe('Bajas de precio', () => {
     }).toBe(true);
   });
 
+  // Rediseño del 06/12/2026: cada categoría es un desplegable y sólo la primera viene abierta.
   test('cada categoría muestra sus seis bajas mayores y el resto queda en un desplegable', async ({ page }) => {
     await page.goto('/ofertas');
     await dismissPrivacy(page);
     const section = page.getByRole('region', { name: 'Motherboards', exact: true });
-    const visibleCards = section.locator(':scope > ul > li');
+    const visibleCards = section.locator(':scope > details > div > ul > li');
+    await expect(visibleCards.first()).toBeHidden();
+    await section.locator(':scope > details > summary').click();
     await expect(visibleCards).toHaveCount(6);
     await expect(visibleCards.first()).toContainText('-46%');
     const more = section.getByText('Ver 8 bajas más de Motherboards', { exact: true });
-    const hiddenCards = section.locator('details li');
+    const hiddenCards = section.locator('details details li');
     await expect(hiddenCards).toHaveCount(8);
     await expect(hiddenCards.first()).toBeHidden();
     await more.click();
     await expect(hiddenCards.first()).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Fuentes', exact: true }).locator('details')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Fuentes', exact: true }).locator('details details')).toHaveCount(0);
   });
 
   for (const width of [320, 390]) {
@@ -47,7 +52,8 @@ test.describe('Bajas de precio', () => {
       await page.goto('/ofertas');
       await dismissPrivacy(page);
       // Índice, desplegables y acciones de cada tarjeta (el nombre del producto es un enlace de texto de dos líneas).
-      const small = await page.locator('main nav a, main section > ul > li > div:last-child > a, main summary').evaluateAll((elements) => elements
+      const small = await page.locator('main nav a, main section li > div:last-child > a, main summary').evaluateAll((elements) => elements
+        .filter((el) => el.getBoundingClientRect().height > 0)
         .map((el) => ({ text: el.textContent?.trim(), height: el.getBoundingClientRect().height }))
         .filter((item) => item.height < 44));
       expect(small).toEqual([]);
