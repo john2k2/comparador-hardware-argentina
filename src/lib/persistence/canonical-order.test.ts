@@ -24,4 +24,10 @@ describe('orden de la canónica entre agrupados de una clave', () => {
       { id: 'agrupado-3', createdAt: at('2026-01-01') }];
     expect(pick(rows)).toEqual(pick([...rows].reverse()));
   });
+  it('una fecha inválida va al final y el comparador sigue siendo consistente', () => {
+    const rows = [{ id: 'agrupado-sin-fecha', createdAt: Number.NaN }, { id: 'agrupado-vieja', createdAt: at('2026-01-01') },
+      { id: 'agrupado-otra-sin-fecha', createdAt: Number.NaN }];
+    expect(pick(rows)).toEqual(['agrupado-vieja', 'agrupado-otra-sin-fecha', 'agrupado-sin-fecha']);
+    expect(compareCanonicalCandidates(rows[0], rows[1])).toBe(-compareCanonicalCandidates(rows[1], rows[0]));
+  });
 });

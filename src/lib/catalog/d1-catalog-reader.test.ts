@@ -668,7 +668,7 @@ it('ofertas recientes leen observaciones reales y excluyen stock desconocido y v
   expect(await reader.readRecentProducts()).toEqual([]);
 });
 
-it('sitemap conserva dos tiendas, deduplica clave canónica y ordena fechas nulas como PostgreSQL', async () => {
+it('sitemap conserva dos tiendas, deduplica clave canónica con el orden estable y respeta el rank guardado', async () => {
   const f = fixture();
   const original = JSON.parse(String(f.db.prepare('SELECT row_json FROM products WHERE id=?').get('agrupado-rgb')!.row_json));
   const duplicate = { ...original, id: 'agrupado-rgb-new' };
@@ -689,7 +689,11 @@ it('sitemap conserva dos tiendas, deduplica clave canónica y ordena fechas nula
   f.write('production_catalog', { ...f.manifest, counts });
   const reader = await f.create();
   expect(await reader.readIndexableCount()).toBe(1);
-  expect(await reader.readIndexablePage(0, 1)).toEqual([{ id: duplicate.id, updated_at: null, canonical_product_key: original.canonical_product_key }]);
+  // Sin rank y con la misma fecha de creación gana el id menor; updated_at (acá nulo en la copia) ya no decide.
+  expect(await reader.readIndexablePage(0, 1)).toEqual([{ id: original.id, updated_at: '2026-10-12T00:30:00.000Z', canonical_product_key: original.canonical_product_key }]);
   expect(await reader.readIndexablePage(1, 1)).toEqual([]);
+  // Con canonical_rank 0 en la copia, la copia es la elegida, como en la RPC y en la ficha.
+  f.db.prepare('UPDATE products SET row_json=? WHERE id=?').run(JSON.stringify({ ...duplicate, canonical_rank: 0 }), duplicate.id);
+  expect(await reader.readIndexablePage(0, 1)).toEqual([{ id: duplicate.id, updated_at: null, canonical_product_key: original.canonical_product_key }]);
   await expect(reader.readIndexablePage(0, 1001)).rejects.toThrow('CATALOG_SITEMAP_PAGE_INVALID');
 });

@@ -10,14 +10,17 @@
  */
 export type CanonicalOrderInput = { id: string; canonicalRank?: number | null; createdAt: number };
 
-function rank(value: number | null | undefined): number {
+/** Un rank o una fecha que falta o no es un número va al final, igual que `nulls last` en SQL. */
+function finiteOrLast(value: number | null | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : Number.POSITIVE_INFINITY;
 }
 
 export function compareCanonicalCandidates(first: CanonicalOrderInput, second: CanonicalOrderInput): number {
-  const firstRank = rank(first.canonicalRank), secondRank = rank(second.canonicalRank);
+  const firstRank = finiteOrLast(first.canonicalRank), secondRank = finiteOrLast(second.canonicalRank);
   if (firstRank !== secondRank) return firstRank < secondRank ? -1 : 1;
-  if (first.createdAt !== second.createdAt) return first.createdAt < second.createdAt ? -1 : 1;
+  // Sin esto, Date.parse inválido (NaN) daba 1 en los dos sentidos y el orden del sort quedaba indefinido.
+  const firstCreated = finiteOrLast(first.createdAt), secondCreated = finiteOrLast(second.createdAt);
+  if (firstCreated !== secondCreated) return firstCreated < secondCreated ? -1 : 1;
   // Por código, como en PostgreSQL con collation C; sólo pesa si también empatan en fecha.
   return first.id < second.id ? -1 : first.id > second.id ? 1 : 0;
 }

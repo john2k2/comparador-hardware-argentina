@@ -210,13 +210,17 @@ export async function createD1CatalogReader(db: CatalogSqlReader,
   }
   // Mismo contrato indexable legado: no cambiar stock/frescura editorial
   // al cambiar de backend. Las fichas siguen verificando las ofertas aparte.
+  // La fila elegida por clave sigue el orden de canonical-order.ts, como la RPC del sitemap: rank
+  // guardado (sin rank, al final), después la más vieja y después el id. Nunca updated_at: si eligiera
+  // una fila que la ficha redirige, la clave quedaría sin URL en el sitemap.
   const indexableSql = `WITH eligible AS (
-    SELECT p.id,p.updated_at,json_extract(p.row_json,'$.canonical_product_key') AS canonical_product_key
+    SELECT p.id,p.updated_at,json_extract(p.row_json,'$.canonical_product_key') AS canonical_product_key,
+      json_extract(p.row_json,'$.canonical_rank') AS canonical_rank,julianday(json_extract(p.row_json,'$.created_at')) AS created_day
     FROM products p WHERE p.id LIKE 'agrupado-%' AND
       (SELECT COUNT(DISTINCT o.store_id) FROM product_prices o WHERE o.product_id=p.id
         AND o.price>0 AND o.url IS NOT NULL AND json_extract(o.row_json,'$.stock')<>'out-of-stock')>=2
   ), selected AS (SELECT *,ROW_NUMBER() OVER(PARTITION BY COALESCE(NULLIF(canonical_product_key,''),id)
-      ORDER BY (updated_at IS NULL) DESC,updated_at DESC,id ASC) AS rn FROM eligible)`;
+      ORDER BY (canonical_rank IS NULL) ASC,canonical_rank ASC,(created_day IS NULL) ASC,created_day ASC,id ASC) AS rn FROM eligible)`;
   return {
     readProductsPage,
     async readRecentProducts(category?: ReadProductsPageParams['category']): Promise<Product[]> {
