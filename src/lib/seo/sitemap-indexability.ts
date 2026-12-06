@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { mapDbGuideProduct, mapDbProduct } from '@/lib/persistence/product-read-mapper';
 import type { Product } from '@/lib/types';
 import type { DbProductRow } from '@/lib/persistence/product-read-types';
-import { canRedirectToCanonicalProduct, mergeCanonicalDetailOffers, shareExactProductVariant } from '@/lib/persistence/product-detail-offers';
+import { asRedirectedSibling, canRedirectToCanonicalProduct, isValidCanonicalRedirect, mergeCanonicalDetailOffers, shareExactProductVariant } from '@/lib/persistence/product-detail-offers';
 import { compareCanonicalCandidates } from '@/lib/persistence/canonical-order';
 import { getAvailableComparableStorePrices } from '@/lib/price-utils';
 import { decideProductPageIndexing } from './product-indexing';
@@ -45,23 +45,24 @@ const READ_CONCURRENCY = 4;
  * proyecta cada lectura según su `select`.
  */
 export const SITEMAP_DECISION_SELECT = `
-  id, name, category, brand, model, normalized_title, canonical_product_key, specs, created_at, updated_at, canonical_rank,
+  id, name, category, brand, model, normalized_title, canonical_product_key, specs, created_at, updated_at, canonical_redirect_id,
   product_prices (store_id, url, price, stock, last_updated, identity_review, source_identity)
 `;
 
 export type SitemapProductDecision = 'index' | 'noindex' | 'redirect' | 'not-found' | 'unknown';
 
-type CanonicalCandidateRow = Pick<DbProductRow, 'id' | 'name' | 'category' | 'specs' | 'created_at' | 'canonical_rank'>;
+type CanonicalCandidateRow = Pick<DbProductRow, 'id' | 'name' | 'category' | 'specs' | 'created_at' | 'canonical_redirect_id'>;
 
 /**
  * El orden de canonical-order.ts, como readCanonicalProductIdByKey, el lector D1 y la RPC del sitemap:
- * canonical_rank (sin rank, al final), después created_at asc, después id. Nunca updated_at, que
+ * sin las duplicadas con redirección guardada, created_at asc y después id. Nunca updated_at, que
  * cambia con cada escritura. Los ids se comparan por código; PostgreSQL puede usar otra collation,
- * pero sólo pesa si dos candidatos empatan en rank y fecha. La fecha se lee una vez por fila: con
+ * pero sólo pesa si dos candidatos empatan en fecha. La fecha se lee una vez por fila: con
  * Date.parse dentro del comparador, ordenar era el 8 % de la CPU.
  */
 function sortCandidates<T extends CanonicalCandidateRow>(rows: T[]): T[] {
-  return rows.map((row) => ({ row, order: { id: row.id, canonicalRank: row.canonical_rank, createdAt: Date.parse(row.created_at) } }))
+  return rows.filter((row) => !row.canonical_redirect_id)
+    .map((row) => ({ row, order: { id: row.id, createdAt: Date.parse(row.created_at) } }))
     .sort((first, second) => compareCanonicalCandidates(first.order, second.order))
     .map(({ row }) => row);
 }
@@ -79,6 +80,8 @@ export function sitemapIdentityKey(row: DbProductRow): string | undefined {
  * Decisión pura de la ficha para una URL del sitemap.
  * `relatedRows` son todas las filas cuya canonical_product_key es la clave mapeada de la base
  * (cualquier categoría); `undefined` cuando esa lectura no está completa.
+ * `redirect.target` es la fila a la que redirige la base si tiene canonical_redirect_id (null si no
+ * existe); `redirect.losers`, las duplicadas que redirigen a la base, cuyas tiendas suma la ficha.
  */
 export function decideSitemapProduct(
   id: string,
@@ -88,9 +91,17 @@ export function decideSitemapProduct(
   // de decidir, porque deja calientes las cachés de identidad por texto (256 entradas) que usan las
   // comparaciones con sus filas hermanas; mapear todas las fichas antes duplicaba el tiempo.
   mappedBase?: Product,
+  redirect: { target?: DbProductRow | null; losers?: DbProductRow[] } = {},
 ): SitemapProductDecision {
   if (!baseRow) return 'not-found';
   const base = mappedBase ?? mapDbProduct(baseRow);
+  if (base.canonicalRedirectId) {
+    // Como readCanonicalProductIdForProductId: un salto válido es 308; si no, noindex (canonical-duplicate).
+    // La página sólo busca la canónica de una ficha con clave: sin clave no hay 308.
+    if (!base.canonicalProductKey) return 'noindex';
+    if (redirect.target === undefined) return 'unknown';
+    return isValidCanonicalRedirect(base, redirect.target ? mapDbProduct(redirect.target) : null) ? 'redirect' : 'noindex';
+  }
   const key = base.canonicalProductKey;
   let detail = base;
   let canonicalId: string | null = null;
@@ -118,7 +129,12 @@ export function decideSitemapProduct(
     // vuelve a comprobarla con la fila completa, así que el resultado es el mismo.
     const sameVariant = sameCategory.filter((row) => row.product_prices?.length
       && shareExactProductVariant(base, mapDbGuideProduct({ ...row, product_prices: [] })));
-    detail = mergeCanonicalDetailOffers(base, sameVariant.map(mapDbGuideProduct));
+    // Duplicadas que redirigen a esta ficha con otra clave guardada: como readProductDetailByIdFromDatabase.
+    const seen = new Set(sameCategory.map((row) => row.id));
+    const losers = (redirect.losers ?? []).filter((row) => row.category === base.category && !seen.has(row.id));
+    if (losers.length > DETAIL_RELATED_LIMIT) return 'not-found';
+    detail = mergeCanonicalDetailOffers(base, [...sameVariant.map(mapDbGuideProduct),
+      ...losers.filter((row) => row.product_prices?.length).map((row) => asRedirectedSibling(mapDbGuideProduct(row), base))]);
   }
   const decision = decideProductPageIndexing({
     product: detail,
@@ -183,6 +199,14 @@ async function readRowsById(supabase: SupabaseClient, ids: string[], signal: Abo
   const { data, error } = await supabase.from('products').select(SITEMAP_DECISION_SELECT)
     .in('id', ids).abortSignal(signal);
   if (error || !Array.isArray(data)) throw new Error(`sitemap indexability ids: ${error?.message ?? 'invalid response'}`);
+  return data as unknown as DbProductRow[];
+}
+
+/** Duplicadas que redirigen a alguna de estas fichas (canonical_redirect_id). */
+async function readRowsRedirectingTo(supabase: SupabaseClient, ids: string[], signal: AbortSignal): Promise<DbProductRow[]> {
+  const { data, error } = await supabase.from('products').select(SITEMAP_DECISION_SELECT)
+    .in('canonical_redirect_id', ids).abortSignal(signal);
+  if (error || !Array.isArray(data)) throw new Error(`sitemap indexability redirects: ${error?.message ?? 'invalid response'}`);
   return data as unknown as DbProductRow[];
 }
 
@@ -258,9 +282,28 @@ export async function readSitemapProductDecisions(
     for (const id of part) readIds.add(id);
   });
   report.idsMs = Date.now() - idsStartedAt;
-  const keys = [...new Set([...baseRows.values()]
-    .map(sitemapIdentityKey)
-    .filter((key): key is string => Boolean(key)))];
+  // Una sola clave por fila base (mapeo sin ofertas, lo barato): sirve para las perdedoras y para las claves.
+  const keyById = new Map([...baseRows.values()].map((row) => [row.id, sitemapIdentityKey(row)]));
+  // Destinos de las duplicadas (para validar el salto) y duplicadas que apuntan a cada ficha con clave
+  // (para sumar sus tiendas; sin clave la ficha no suma nada), como en la ficha. Un lote fallido deja
+  // sus ids en 'unknown'.
+  const targetIds = [...new Set([...baseRows.values()].map((row) => row.canonical_redirect_id)
+    .filter((target): target is string => Boolean(target)))];
+  const targets = new Map<string, DbProductRow>(), targetsRead = new Set<string>();
+  const losersByTarget = new Map<string, DbProductRow[]>(), losersRead = new Set<string>();
+  await eachLimited(chunkForInFilter(targetIds), READ_CONCURRENCY, signal, report, async (part) => {
+    for (const row of await readRowsById(supabase, part, signal)) targets.set(row.id, row);
+    for (const target of part) targetsRead.add(target);
+  });
+  const keyedIds = [...baseRows.values()].filter((row) => !row.canonical_redirect_id && keyById.get(row.id)).map((row) => row.id);
+  await eachLimited(chunkForInFilter(keyedIds), READ_CONCURRENCY, signal, report, async (part) => {
+    for (const row of await readRowsRedirectingTo(supabase, part, signal)) {
+      const group = losersByTarget.get(row.canonical_redirect_id!);
+      if (group) group.push(row); else losersByTarget.set(row.canonical_redirect_id!, [row]);
+    }
+    for (const id of part) losersRead.add(id);
+  });
+  const keys = [...new Set([...keyById.values()].filter((key): key is string => Boolean(key)))];
   report.keyCount = keys.length;
   const related = new Map<string, DbProductRow[]>();
   const keysStartedAt = Date.now();
@@ -274,7 +317,11 @@ export async function readSitemapProductDecisions(
     // Una sola vez por ficha, justo antes de decidir (ver decideSitemapProduct).
     const base = baseRow ? mapDbProduct(baseRow) : undefined;
     const key = base?.canonicalProductKey;
-    decisions.set(id, decideSitemapProduct(id, baseRow, key ? related.get(key) : undefined, base));
+    if (key && !base?.canonicalRedirectId && !losersRead.has(id)) { decisions.set(id, 'unknown'); continue; }
+    const targetId = baseRow?.canonical_redirect_id;
+    const target = !targetId ? undefined : targetsRead.has(targetId) ? targets.get(targetId) ?? null : undefined;
+    decisions.set(id, decideSitemapProduct(id, baseRow, key ? related.get(key) : undefined, base,
+      { target, losers: losersByTarget.get(id) ?? [] }));
   }
   return decisions;
 }

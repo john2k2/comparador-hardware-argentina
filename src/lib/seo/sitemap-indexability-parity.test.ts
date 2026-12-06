@@ -12,7 +12,7 @@ import { getAvailableComparableStorePrices } from '@/lib/price-utils';
 import { decideProductPageIndexing } from './product-indexing';
 import { readSitemapProductDecisions } from './sitemap-indexability';
 
-type Clause = { op: 'eq' | 'in' | 'like'; column: string; value: unknown };
+type Clause = { op: 'eq' | 'in' | 'like' | 'is'; column: string; value: unknown };
 type Order = { column: string; ascending: boolean; nullsFirst: boolean };
 
 /**
@@ -46,6 +46,7 @@ function catalog(rows: DbProductRow[]) {
     const matches = (item: DbProductRow) => clauses.every(({ op, column, value }) => {
       const field = item[column as keyof DbProductRow] as string | null;
       if (op === 'eq') return field === value;
+      if (op === 'is') return (field ?? null) === value;
       if (op === 'in') return (value as string[]).includes(field as string);
       return typeof field === 'string' && field.startsWith(String(value).replace(/%$/, ''));
     });
@@ -69,6 +70,7 @@ function catalog(rows: DbProductRow[]) {
       eq: (column: string, value: unknown) => { clauses.push({ op: 'eq', column, value }); return builder; },
       in: (column: string, value: unknown) => { clauses.push({ op: 'in', column, value }); return builder; },
       like: (column: string, value: unknown) => { clauses.push({ op: 'like', column, value }); return builder; },
+      is: (column: string, value: unknown) => { clauses.push({ op: 'is', column, value }); return builder; },
       order: (column: string, options?: { ascending?: boolean; nullsFirst?: boolean }) => {
         const ascending = options?.ascending ?? true;
         orders.push({ column, ascending, nullsFirst: options?.nullsFirst ?? !ascending }); return builder;
@@ -89,11 +91,11 @@ const offer = (store: string, slug: string, stock = 'in-stock', extra: Record<st
   stock, installment_count: null, installment_amount: null, last_updated: observedAt, created_at: '2026-11-01T00:00:00Z',
   updated_at: observedAt, identity_review: null, state_signature: 'firma', source_identity: null, price_condition: null, ...extra });
 function row(id: string, name: string, category: string, key: string | null, offers: ReturnType<typeof offer>[], updatedAt = '2026-12-01T00:00:00Z', specs: Record<string, string> = {},
-  order: { createdAt?: string; canonicalRank?: number | null } = {}): DbProductRow {
+  order: { createdAt?: string; redirectTo?: string } = {}): DbProductRow {
   return { id, name, category, brand: 'Marca', model: name, description: `Descripción de ${name}`, image: `https://img.example/${id}.jpg`,
     normalized_title: null, canonical_product_key: key, family_key: null, variant_key: null, refresh_priority: null, last_scraped_at: observedAt,
     last_normalized_at: null, specs, lowest_price: 90_000, highest_price: 90_000, average_price: 90_000,
-    created_at: order.createdAt ?? '2026-11-01T00:00:00Z', updated_at: updatedAt, canonical_rank: order.canonicalRank ?? null,
+    created_at: order.createdAt ?? '2026-11-01T00:00:00Z', updated_at: updatedAt, canonical_redirect_id: order.redirectTo ?? null,
     product_prices: offers.map((item) => ({ ...item, product_id: id })) };
 }
 
@@ -157,18 +159,27 @@ describe('el sitemap decide igual que la ficha', () => {
         offer('tienda-b', 'webcam-logitech-c920')], '2026-11-01T00:00:00Z', {}, { createdAt: '2026-10-01T00:00:00Z' }),
       row('agrupado-webcam-b', 'Webcam Logitech C920', 'perifericos', 'perifericos::c920', [offer('tienda-a', 'webcam-logitech-c920'),
         offer('tienda-c', 'webcam-logitech-c920')], '2026-12-02T00:00:00Z', {}, { createdAt: '2026-10-15T00:00:00Z' }),
-      // canonical_rank manda sobre la fecha: la ganadora guardada es la más nueva y la última escrita es otra.
+      // Misma clave: la más vieja redirige (canonical_redirect_id) a la ganadora elegida por la migración, que
+      // gana aunque sea más nueva; la tercera, sin redirección, también va a la ganadora.
       row('agrupado-hub-viejo', 'Hub USB Ugreen 4 puertos', 'perifericos', 'perifericos::ugreen-hub', [offer('tienda-a', 'hub-ugreen'),
-        offer('tienda-b', 'hub-ugreen')], '2026-12-03T00:00:00Z', {}, { createdAt: '2026-09-01T00:00:00Z', canonicalRank: 1 }),
+        offer('tienda-b', 'hub-ugreen')], '2026-12-03T00:00:00Z', {}, { createdAt: '2026-08-01T00:00:00Z', redirectTo: 'agrupado-hub-ganadora' }),
       row('agrupado-hub-ganadora', 'Hub USB Ugreen 4 puertos', 'perifericos', 'perifericos::ugreen-hub', [offer('tienda-a', 'hub-ugreen'),
-        offer('tienda-c', 'hub-ugreen')], '2026-11-02T00:00:00Z', {}, { createdAt: '2026-11-01T00:00:00Z', canonicalRank: 0 }),
-      row('agrupado-hub-sin-rank', 'Hub USB Ugreen 4 puertos', 'perifericos', 'perifericos::ugreen-hub', [offer('tienda-b', 'hub-ugreen'),
-        offer('tienda-c', 'hub-ugreen')], '2026-12-04T00:00:00Z', {}, { createdAt: '2026-08-01T00:00:00Z' }),
+        offer('tienda-c', 'hub-ugreen')], '2026-11-02T00:00:00Z', {}, { createdAt: '2026-09-01T00:00:00Z' }),
+      row('agrupado-hub-otra', 'Hub USB Ugreen 4 puertos', 'perifericos', 'perifericos::ugreen-hub', [offer('tienda-b', 'hub-ugreen'),
+        offer('tienda-c', 'hub-ugreen')], '2026-12-04T00:00:00Z', {}, { createdAt: '2026-10-01T00:00:00Z' }),
+      // Mismo nombre, otra clave guardada (vieja): la perdedora redirige y su tienda se suma a la ganadora, que
+      // con una sola tienda propia queda indexable gracias a esa suma.
+      row('agrupado-ssd-ganadora', 'Disco SSD Kingston NV3 1TB', 'almacenamiento', 'almacenamiento::nv3-1tb', [offer('tienda-a', 'ssd-nv3-1tb')]),
+      row('agrupado-ssd-perdedora', 'Disco SSD Kingston NV3 1TB', 'almacenamiento', 'perifericos::generic:na:other:1tb', [offer('tienda-b', 'ssd-nv3-1tb')],
+        '2026-12-01T00:00:00Z', {}, { redirectTo: 'agrupado-ssd-ganadora' }),
+      // Destino inexistente: sin 308, pero la duplicada no se indexa sola aunque tenga dos tiendas.
+      row('agrupado-huerfana', 'Mouse Razer Viper Mini', 'perifericos', 'perifericos::viper-mini', [offer('tienda-a', 'viper-mini'),
+        offer('tienda-b', 'viper-mini')], '2026-12-01T00:00:00Z', {}, { redirectTo: 'agrupado-borrada' }),
     ];
     readClient.mockReturnValue(catalog(rows));
     const ids = ['agrupado-kb-viejo', 'agrupado-kb', 'agrupado-fino', 'agrupado-suma', 'agrupado-ram', 'agrupado-gpu', 'agrupado-sin-clave', 'agrupado-no-existe',
       'agrupado-revision', 'agrupado-combo', 'agrupado-fresca', 'agrupado-url', 'agrupado-webcam-a', 'agrupado-webcam-b',
-      'agrupado-hub-viejo', 'agrupado-hub-ganadora', 'agrupado-hub-sin-rank'];
+      'agrupado-hub-viejo', 'agrupado-hub-ganadora', 'agrupado-hub-otra', 'agrupado-ssd-ganadora', 'agrupado-ssd-perdedora', 'agrupado-huerfana'];
     const expected = Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await pageDecision(id)])));
     const actual = Object.fromEntries(await readSitemapProductDecisions(catalog(rows) as never, ids, AbortSignal.timeout(1000)));
     expect(actual).toEqual(expected);
@@ -177,6 +188,7 @@ describe('el sitemap decide igual que la ficha', () => {
       'agrupado-suma': 'index', 'agrupado-ram': 'noindex', 'agrupado-gpu': 'index', 'agrupado-sin-clave': 'index',
       'agrupado-no-existe': 'not-found', 'agrupado-revision': 'noindex', 'agrupado-combo': 'noindex', 'agrupado-fresca': 'index',
       'agrupado-url': 'noindex', 'agrupado-webcam-a': 'index', 'agrupado-webcam-b': 'redirect',
-      'agrupado-hub-viejo': 'redirect', 'agrupado-hub-ganadora': 'index', 'agrupado-hub-sin-rank': 'redirect' });
+      'agrupado-hub-viejo': 'redirect', 'agrupado-hub-ganadora': 'index', 'agrupado-hub-otra': 'redirect',
+      'agrupado-ssd-ganadora': 'index', 'agrupado-ssd-perdedora': 'redirect', 'agrupado-huerfana': 'noindex' });
   });
 });

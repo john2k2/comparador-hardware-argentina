@@ -35,6 +35,7 @@ export const PRODUCT_SELECT_FIELDS = `
   average_price,
   created_at,
   updated_at,
+  canonical_redirect_id,
   product_prices (*)
 `;
 

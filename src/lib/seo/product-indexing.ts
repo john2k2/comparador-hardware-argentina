@@ -10,7 +10,7 @@ export type ProductIndexDecision =
   | { status: 'index' };
 
 export function decideProductPageIndexing(input: {
-  product: { id: string } | null;
+  product: { id: string; canonicalRedirectId?: string } | null;
   resolvedCanonicalId: string | null;
   comparableStoreCount: number;
 }): ProductIndexDecision {
@@ -23,7 +23,9 @@ export function decideProductPageIndexing(input: {
   }
 
   const canonicalId = input.resolvedCanonicalId ?? input.product.id;
-  if (canonicalId !== input.product.id) {
+  // Una duplicada con redirección guardada nunca se indexa sola, aunque su destino ya no sirva y no
+  // haya 308: si no, vuelve a haber duplicados en cuanto cambia la identidad (Rastreo, 06/12/2026).
+  if (canonicalId !== input.product.id || input.product.canonicalRedirectId) {
     return { status: 'noindex', reason: 'canonical-duplicate' };
   }
 

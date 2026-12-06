@@ -23,7 +23,7 @@ import { inferHardwareCategoryFromName } from '@/lib/catalog/hardware-categories
 import type { DbCatalogPage } from './product-read-types';
 import { toNumber } from './product-read-helpers';
 import type { Product } from '@/lib/types';
-import { canRedirectToCanonicalProduct, mergeCanonicalDetailOffers } from './product-detail-offers';
+import { asRedirectedSibling, canRedirectToCanonicalProduct, isValidCanonicalRedirect, mergeCanonicalDetailOffers } from './product-detail-offers';
 import { guardCategoryPage } from '@/lib/search/category-page-guard';
 import { guardIdentityPage } from '@/lib/search/identity-page-guard';
 import { getD1CatalogReader } from '@/lib/catalog/catalog-backend';
@@ -63,11 +63,12 @@ export async function readCanonicalProductIdByKey(canonicalProductKey: string, p
 
   const { data, error } = await supabase
     .from('products')
-    .select('id,name,category,specs,canonical_rank,created_at')
+    .select('id,name,category,specs,created_at')
     .eq('canonical_product_key', canonicalProductKey)
     .like('id', 'agrupado-%')
-    // Orden estable de canonical-order.ts: nunca updated_at, que cambia con cada escritura.
-    .order('canonical_rank', { ascending: true, nullsFirst: false })
+    // canonical-order.ts: una duplicada con redirección guardada no compite; entre las demás, la más
+    // vieja. Nunca updated_at, que cambia con cada escritura.
+    .is('canonical_redirect_id', null)
     .order('created_at', { ascending: true })
     .order('id', { ascending: true })
     .limit(20);
@@ -89,6 +90,11 @@ export const readCanonicalProductIdForProductId = cache(async (id: string): Prom
   const d1 = await getD1CatalogReader();
   if (d1) return d1.readCanonicalProductIdForProductId(id);
   const product = await readProductRowByIdPerRequest(id);
+  if (product?.canonicalRedirectId) {
+    // Un solo salto. Si el destino no sirve no hay 308, y la ficha queda noindex (canonical-duplicate).
+    const target = await readProductRowByIdPerRequest(product.canonicalRedirectId);
+    return isValidCanonicalRedirect(product, target) ? target!.id : null;
+  }
   if (!product?.canonicalProductKey) return null;
   return readCanonicalProductIdByKey(product.canonicalProductKey, product);
 });
@@ -101,13 +107,23 @@ export const readProductDetailByIdFromDatabase = cache(async (id: string): Promi
   if (!product?.canonicalProductKey) return product;
   const supabase=getServerSupabaseReadClient();
   if (!supabase) throw new Error('Product detail database unavailable');
-  const {data,error}=await supabase.from('products').select(PRODUCT_SELECT_FIELDS)
-    .eq('canonical_product_key',product.canonicalProductKey).eq('category',product.category)
-    .order('id').limit(201);
-  if (error || !Array.isArray(data)) throw new Error('Product detail related offers unavailable');
+  const [related,redirected]=await Promise.all([
+    supabase.from('products').select(PRODUCT_SELECT_FIELDS)
+      .eq('canonical_product_key',product.canonicalProductKey).eq('category',product.category).order('id').limit(201),
+    // Duplicadas que redirigen a esta ficha con otra clave guardada: sus tiendas se suman acá, así la
+    // 308 no hace desaparecer ofertas (las de misma clave ya vienen en la lectura anterior).
+    supabase.from('products').select(PRODUCT_SELECT_FIELDS)
+      .eq('canonical_redirect_id',product.id).eq('category',product.category).order('id').limit(201),
+  ]);
+  if (related.error || !Array.isArray(related.data) || redirected.error || !Array.isArray(redirected.data))
+    throw new Error('Product detail related offers unavailable');
   // No presentar una agrupación truncada como completa ni hacer lecturas sin límite.
-  if (data.length>200) throw new Error('Product detail related offers limit exceeded');
-  return mergeCanonicalDetailOffers(product,(data as DbProductRow[]).map(mapDbGuideProduct));
+  if (related.data.length>200 || redirected.data.length>200) throw new Error('Product detail related offers limit exceeded');
+  const sameKey=(related.data as DbProductRow[]).map(mapDbGuideProduct);
+  const seen=new Set(sameKey.map(row=>row.id));
+  const losers=(redirected.data as DbProductRow[]).filter(row=>!seen.has(row.id))
+    .map(row=>asRedirectedSibling(mapDbGuideProduct(row),product));
+  return mergeCanonicalDetailOffers(product,[...sameKey,...losers]);
 });
 
 export async function readProductsFromDatabase(params: ReadProductsParams) {

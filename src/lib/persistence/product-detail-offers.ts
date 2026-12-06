@@ -17,6 +17,28 @@ export function canRedirectToCanonicalProduct(product: ProductVariant & Pick<Pro
     && product.prices.filter(offer => isComparableStoreOffer(offer, product))
       .every(offer => isComparableStoreOffer(offer, candidate));
 }
+/**
+ * Ficha duplicada con redirección guardada (`canonical_redirect_id`, 06/12/2026): la ganadora puede tener
+ * otra clave guardada (mismo nombre, clave vieja), así que la variante se compara poniendo en la
+ * perdedora la clave de la ganadora. Es la misma comprobación con la que la migración armó los grupos.
+ */
+export function asRedirectedSibling<T extends ProductVariant>(loser: T, winner: ProductVariant): T {
+  return { ...loser, canonicalProductKey: winner.canonicalProductKey };
+}
+
+/**
+ * La redirección guardada vale con un solo salto: el destino existe, es otra ficha de la misma
+ * categoría, no redirige a su vez y comparte variante. Si no vale, la perdedora no redirige pero
+ * tampoco se indexa sola (decideProductPageIndexing: canonical-duplicate).
+ */
+export function isValidCanonicalRedirect(loser: ProductVariant & { id: string; canonicalRedirectId?: string },
+  target: (ProductVariant & { id: string; canonicalRedirectId?: string }) | null | undefined): boolean {
+  if (!loser.canonicalRedirectId || !target || target.id !== loser.canonicalRedirectId || target.id === loser.id
+    || target.category !== loser.category || target.canonicalRedirectId) return false;
+  const sibling = asRedirectedSibling(loser, target);
+  return shareExactProductVariant(target, sibling) && shareExactProductVariant(sibling, target);
+}
+
 export function shareExactProductVariant(product:ProductVariant,candidate:ProductVariant):boolean {
   if(candidate.category!==product.category||candidate.canonicalProductKey!==product.canonicalProductKey) return false;
   if(hasExplicitIdentityConflict({name:product.name,category:product.category,offerText:candidate.name})

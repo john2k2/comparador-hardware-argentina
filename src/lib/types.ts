@@ -51,8 +51,8 @@ export interface Product {
   image?: string;
   normalizedTitle?: string;
   canonicalProductKey?: string;
-  /** Elección guardada de la canónica entre agrupados de una clave (persistence/canonical-order.ts). */
-  canonicalRank?: number;
+  /** Ficha ganadora a la que esta ficha duplicada redirige (persistence/canonical-order.ts). */
+  canonicalRedirectId?: string;
   familyKey?: string;
   variantKey?: string;
   refreshPriority?: RefreshPriority;

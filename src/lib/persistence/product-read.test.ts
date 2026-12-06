@@ -126,7 +126,7 @@ describe('detalle canónico con nuevas publicaciones',()=>{
 });
 
 it('no elige una redirección outlet por la clave de un CPU normal y busca una candidata compatible',async()=>{
- const chain={select:vi.fn(()=>chain),eq:vi.fn(()=>chain),like:vi.fn(()=>chain),order:vi.fn(()=>chain),limit:vi.fn(async()=>({data:[
+ const chain={select:vi.fn(()=>chain),eq:vi.fn(()=>chain),like:vi.fn(()=>chain),is:vi.fn(()=>chain),order:vi.fn(()=>chain),limit:vi.fn(async()=>({data:[
   {id:'agrupado-normal',name:'AMD Ryzen 3 4100 con cooler',category:'procesadores'},
   {id:'agrupado-outlet',name:'AMD Ryzen 3 4100 OEM sin cooler OUTLET',category:'procesadores'},
  ],error:null}))};

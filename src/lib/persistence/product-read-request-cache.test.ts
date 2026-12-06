@@ -47,7 +47,7 @@ function mockSupabase() {
   const maybeSingle = vi.fn(async () => ({ data: baseRow, error: null }));
   const limits: number[] = [];
   const chain = {
-    select: vi.fn(() => chain), eq: vi.fn(() => chain), like: vi.fn(() => chain), order: vi.fn(() => chain),
+    select: vi.fn(() => chain), eq: vi.fn(() => chain), like: vi.fn(() => chain), is: vi.fn(() => chain), order: vi.fn(() => chain),
     maybeSingle,
     limit: vi.fn((count: number) => {
       limits.push(count);
@@ -70,7 +70,7 @@ describe('lecturas por request de la ficha de producto', () => {
 
     const detailRead = readProductDetailByIdFromDatabase(baseRow.id);
     const canonicalRead = readCanonicalProductIdForProductId(baseRow.id);
-    await vi.waitFor(() => expect(limits.sort()).toEqual([20, 201]));
+    await vi.waitFor(() => expect(limits.sort()).toEqual([20, 201, 201]));
 
     expect(maybeSingle).toHaveBeenCalledTimes(1);
     related.resolve({ data: [baseRow], error: null });
@@ -93,7 +93,7 @@ describe('lecturas por request de la ficha de producto', () => {
 
     expect(second).toBe(first);
     expect(maybeSingle).toHaveBeenCalledTimes(1);
-    expect(limits.sort()).toEqual([20, 201]);
+    expect(limits.sort()).toEqual([20, 201, 201]);
   });
   it('D1 comparte sólo resolver canónico por request, sin volver a cargar el detalle o usar Supabase', async () => {
     const read = vi.fn(async () => 'agrupado-procesadores-ryzen-7600');

@@ -3,7 +3,7 @@ import { OFFER_FRESH_MS, isOfferFresh } from '@/lib/price-freshness';
 import { searchCatalog, type CatalogSqlReader } from '../../../scripts/pilots/cloudflare-catalog/engine.mjs';
 import { isHardwareCategory, inferHardwareCategoryFromName } from './hardware-categories';
 import { mapDbGuideProduct } from '@/lib/persistence/product-read-mapper';
-import { canRedirectToCanonicalProduct, mergeCanonicalDetailOffers, shareExactProductVariant } from '@/lib/persistence/product-detail-offers';
+import { asRedirectedSibling, canRedirectToCanonicalProduct, isValidCanonicalRedirect, mergeCanonicalDetailOffers, shareExactProductVariant } from '@/lib/persistence/product-detail-offers';
 import { compareCanonicalCandidates } from '@/lib/persistence/canonical-order';
 import { prepareCatalogQuery, clampLimit, sanitizeSearchTerm, buildGuideNameFilters, type GuideCandidateConstraints } from '@/lib/persistence/product-read-helpers';
 import type { DbProductRow, ProductPageResult, ReadProductsPageParams, ReadProductsParams } from '@/lib/persistence/product-read-types';
@@ -136,10 +136,21 @@ export async function createD1CatalogReader(db: CatalogSqlReader,
     }
     return result;
   }
+  /** Duplicadas que redirigen a esta ficha (canonical_redirect_id), con su clave puesta en la de la ficha. */
+  async function redirectedLosers(product: Product): Promise<Product[]> {
+    const rows = await db.all(`SELECT p.id,p.category,p.row_json,
+      (SELECT json_group_array(json(o.row_json)) FROM (SELECT row_json FROM product_prices
+        WHERE product_id=p.id ORDER BY price,store_id,url) o) AS offers_json
+      FROM products p WHERE category=? AND json_extract(p.row_json,'$.canonical_redirect_id')=?
+      ORDER BY id LIMIT 201`, [product.category, product.id]);
+    if (rows.length > 200) return failure('CATALOG_DETAIL_RELATED_LIMIT');
+    return rows.map(row => asRedirectedSibling(mapStored(row), product));
+  }
   function canonicalProductId(product: Product, candidates: Product[]): string | null {
-    return candidates.filter(candidate => candidate.id.startsWith('agrupado-'))
-      .sort((a, b) => compareCanonicalCandidates({ id: a.id, canonicalRank: a.canonicalRank, createdAt: a.createdAt.getTime() },
-        { id: b.id, canonicalRank: b.canonicalRank, createdAt: b.createdAt.getTime() }))
+    // canonical-order.ts: sin las duplicadas con redirección guardada; la más vieja y después el id.
+    return candidates.filter(candidate => candidate.id.startsWith('agrupado-') && !candidate.canonicalRedirectId)
+      .sort((a, b) => compareCanonicalCandidates({ id: a.id, createdAt: a.createdAt.getTime() },
+        { id: b.id, createdAt: b.createdAt.getTime() }))
       .find(candidate => canRedirectToCanonicalProduct(product, candidate))?.id ?? null;
   }
   async function readProductsPage(params: ReadProductsPageParams): Promise<ProductPageResult> {
@@ -210,17 +221,19 @@ export async function createD1CatalogReader(db: CatalogSqlReader,
   }
   // Mismo contrato indexable legado: no cambiar stock/frescura editorial
   // al cambiar de backend. Las fichas siguen verificando las ofertas aparte.
-  // La fila elegida por clave sigue el orden de canonical-order.ts, como la RPC del sitemap: rank
-  // guardado (sin rank, al final), después la más vieja y después el id. Nunca updated_at: si eligiera
-  // una fila que la ficha redirige, la clave quedaría sin URL en el sitemap.
+  // La fila elegida por clave sigue canonical-order.ts, como la RPC del sitemap: sin las duplicadas con
+  // redirección guardada, la más vieja y después el id. Nunca updated_at: si eligiera una fila que la
+  // ficha redirige, la clave quedaría sin URL en el sitemap. Las tiendas de las duplicadas que
+  // redirigen a una ficha cuentan para ella, como en la ficha.
   const indexableSql = `WITH eligible AS (
     SELECT p.id,p.updated_at,json_extract(p.row_json,'$.canonical_product_key') AS canonical_product_key,
-      json_extract(p.row_json,'$.canonical_rank') AS canonical_rank,julianday(json_extract(p.row_json,'$.created_at')) AS created_day
-    FROM products p WHERE p.id LIKE 'agrupado-%' AND
-      (SELECT COUNT(DISTINCT o.store_id) FROM product_prices o WHERE o.product_id=p.id
+      julianday(json_extract(p.row_json,'$.created_at')) AS created_day
+    FROM products p WHERE p.id LIKE 'agrupado-%' AND json_extract(p.row_json,'$.canonical_redirect_id') IS NULL AND
+      (SELECT COUNT(DISTINCT o.store_id) FROM product_prices o WHERE (o.product_id=p.id OR o.product_id IN (
+          SELECT q.id FROM products q WHERE json_extract(q.row_json,'$.canonical_redirect_id')=p.id))
         AND o.price>0 AND o.url IS NOT NULL AND json_extract(o.row_json,'$.stock')<>'out-of-stock')>=2
   ), selected AS (SELECT *,ROW_NUMBER() OVER(PARTITION BY COALESCE(NULLIF(canonical_product_key,''),id)
-      ORDER BY (canonical_rank IS NULL) ASC,canonical_rank ASC,(created_day IS NULL) ASC,created_day ASC,id ASC) AS rn FROM eligible)`;
+      ORDER BY (created_day IS NULL) ASC,created_day ASC,id ASC) AS rn FROM eligible)`;
   return {
     readProductsPage,
     async readRecentProducts(category?: ReadProductsPageParams['category']): Promise<Product[]> {
@@ -335,7 +348,12 @@ export async function createD1CatalogReader(db: CatalogSqlReader,
     async readProductDetailById(id: string): Promise<Product | null> {
       const before = await begin();
       const product = await readRow(id);
-      const result = product?.canonicalProductKey ? mergeCanonicalDetailOffers(product, await related(product)) : product;
+      let result = product;
+      if (product?.canonicalProductKey) {
+        const sameKey = await related(product), seen = new Set(sameKey.map(row => row.id));
+        const losers = (await redirectedLosers(product)).filter(row => !seen.has(row.id));
+        result = mergeCanonicalDetailOffers(product, [...sameKey, ...losers]);
+      }
       await assertGeneration(before);
       return result;
     },
@@ -344,8 +362,11 @@ export async function createD1CatalogReader(db: CatalogSqlReader,
       const current = await readRow(id);
       // Resolver desde la fila de este corte evita hidratar el detalle y sus
       // relaciones varias veces antes de decidir una redirección.
-      const canonicalId = current?.canonicalProductKey
-        ? canonicalProductId(current, await related(current)) : null;
+      // Redirección guardada: un solo salto; si el destino no sirve, sin 308 (la ficha queda noindex).
+      const canonicalId = !current?.canonicalProductKey ? null
+        : current.canonicalRedirectId
+          ? (isValidCanonicalRedirect(current, await readRow(current.canonicalRedirectId)) ? current.canonicalRedirectId : null)
+          : canonicalProductId(current, await related(current));
       await assertGeneration(before);
       return canonicalId;
     },
