@@ -1,5 +1,5 @@
--- Sitemap: entre fichas agrupadas con la misma clave publica la canónica (canonical_rank, después la más
--- vieja), no la actualizada más recientemente.
+-- Sitemap: entre fichas agrupadas con la misma clave publica la más vieja, no la actualizada más
+-- recientemente, y nunca una ficha que redirige (canonical_redirect_id).
 begin;
 insert into public.stores(id,name,url,is_active) values ('katech','Katech','https://katech.com.ar',true)
  on conflict(id) do update set is_active=true;
@@ -12,13 +12,17 @@ from unnest(array['agrupado-rank-vieja','agrupado-rank-nueva']) pid, unnest(arra
 do $$
 declare got text[];
 begin
- -- Sin rank: gana la más vieja, aunque la nueva se actualizó después.
+ -- Sin redirecciones: gana la más vieja, aunque la nueva se actualizó después.
  select array_agg(id) into got from public.read_indexable_sitemap_products(0, 1000) where canonical_product_key = 'prueba::rank';
- assert got = array['agrupado-rank-vieja'], format('Sin rank: %s', got);
- -- Con rank: gana la 0.
- update public.products set canonical_rank = case id when 'agrupado-rank-nueva' then 0 else 1 end where canonical_product_key = 'prueba::rank';
+ assert got = array['agrupado-rank-vieja'], format('Sin redirecciones: %s', got);
+ -- La vieja redirige a la nueva: se publica la nueva.
+ update public.products set canonical_redirect_id = 'agrupado-rank-nueva' where id = 'agrupado-rank-vieja';
  select array_agg(id) into got from public.read_indexable_sitemap_products(0, 1000) where canonical_product_key = 'prueba::rank';
- assert got = array['agrupado-rank-nueva'], format('Con rank: %s', got);
+ assert got = array['agrupado-rank-nueva'], format('Con redirección: %s', got);
  assert public.count_indexable_sitemap_products() = (select count(*) from public.read_indexable_sitemap_products(0, 1000)), 'count coincide con la lectura';
+ -- Borrar el destino deja la redirección en null (no apunta a una ficha inexistente).
+ delete from public.product_prices where product_id = 'agrupado-rank-nueva';
+ delete from public.products where id = 'agrupado-rank-nueva';
+ assert (select canonical_redirect_id from public.products where id = 'agrupado-rank-vieja') is null, 'on delete set null';
 end $$;
 rollback;

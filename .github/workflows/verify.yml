@@ -97,7 +97,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/tests/gpu_implied_memory_type.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/gpu_edition_infinity_master.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/identity_parity_fixture.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/tests/sitemap_canonical_rank.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/sitemap_canonical_redirect.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/catalog_product_prefilter.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/catalog_current_seed.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/catalog_search_lookup.sql
