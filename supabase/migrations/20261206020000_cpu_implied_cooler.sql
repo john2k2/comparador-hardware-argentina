@@ -10,6 +10,10 @@
 --
 -- catalog_cpu_variant_attributes la usan catalog_exact_offer_attributes (prueba exacta) y
 -- catalog_explicit_offer_conflict, igual que cpuVariantAttributes en TS (prueba y conflictos).
+-- catalog_offer_is_comparable acepta una prueba guardada con cooler '' si el esperado ahora es 'excluded',
+-- ningún título declara el cooler (con, sin, no incluye, incluido, Wraith) y el resto coincide: espejo de
+-- la excepción de attributeProofMatches (declaredCpuCooler). Sin esto, unas 405 CPU comparables frescas
+-- dejaban de serlo hasta volver a revisarse (medido el 06/12 con rollback).
 -- Simulación de Scrapers con las ofertas frescas del 06/12: pares ficha-tienda con prueba exacta
 -- 3.894 -> 4.915. La paridad la vigila identity_parity_fixture.sql con el fixture de 115 casos.
 -- Guarda: la expresión del cooler debe aparecer una sola vez tal como está en producción. Idempotente.
@@ -39,6 +43,24 @@ begin
  occurrences := (length(definition) - length(replace(definition, old_cooler, ''))) / length(old_cooler);
  if occurrences <> 1 then raise exception 'CPU_IMPLIED_COOLER_UNEXPECTED (%)', occurrences; end if;
  execute replace(definition, old_cooler, new_cooler);
+end $migration$;
+
+do $migration$
+declare
+ comparable regprocedure := 'public.catalog_offer_is_comparable(numeric,text,text,jsonb,text,text,jsonb,text)'::regprocedure;
+ old_tail constant text := $p$jsonb_set(target_attributes,'{memoryType}','""'::jsonb)))$p$;
+ new_tail constant text := $p$jsonb_set(target_attributes,'{memoryType}','""'::jsonb))
+    or (p_category='procesadores' and p_review#>>'{proof,attributes,cooler}'='' and target_attributes->>'cooler'='excluded'
+     and public.catalog_identity_text(p_name) !~ '\m(sin|no|s)\s+(cooler|disipador)\M|\mno\s+incluye\s+(cooler|disipador)\M|\m(con|c)\s+(cooler|disipador)\M|\m(cooler|disipador)\s+incluid[oa]\M|\mwraith\s+(stealth|spire|prism)\M'
+     and public.catalog_identity_text(source->>'title') !~ '\m(sin|no|s)\s+(cooler|disipador)\M|\mno\s+incluye\s+(cooler|disipador)\M|\m(con|c)\s+(cooler|disipador)\M|\m(cooler|disipador)\s+incluid[oa]\M|\mwraith\s+(stealth|spire|prism)\M'
+     and p_review#>'{proof,attributes}'=jsonb_set(target_attributes,'{cooler}','""'::jsonb)))$p$;
+ definition text; occurrences integer;
+begin
+ select pg_get_functiondef(comparable) into definition;
+ if strpos(definition, $p$'{proof,attributes,cooler}'$p$) > 0 then raise notice 'CPU_COOLER_LEGACY_PROOF_ALREADY_APPLIED'; return; end if;
+ occurrences := (length(definition) - length(replace(definition, old_tail, ''))) / length(old_tail);
+ if occurrences <> 1 then raise exception 'CPU_COOLER_LEGACY_PROOF_UNEXPECTED (%)', occurrences; end if;
+ execute replace(definition, old_tail, new_tail);
 end $migration$;
 
 -- La clave de grupo de procesadores sale de los atributos exactos (catalog_group_key).
