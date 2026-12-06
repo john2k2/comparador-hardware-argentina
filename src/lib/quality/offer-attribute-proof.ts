@@ -5,6 +5,7 @@ import { exactSsdAttributes } from './storage-identity';
 import { exactRamAttributes } from './ram-identity';
 import { captureRamSpecs, planRamEnrichment, type RamSubject } from './ram-enrichment';
 import { listingReference } from '@/lib/scrapers/listing-reference';
+import { CPU_BOX_WITHOUT_COOLER, cpuBoxCoolerKey } from './cpu-box-cooler';
 import type { OfferSourceIdentity } from '@/lib/types';
 
 export type ManufacturerRamProof = { version: 2; method: 'manufacturer-ram'; mpn: string;
@@ -35,6 +36,17 @@ export function proveManufacturerRamAttributes(target: RamSubject, source: RamSu
     binding: { storeId: 'compragamer', url: binding.url, listingRef: binding.listingRef }, attributes: plan.target.attributes };
 }
 
+/**
+ * Cooler no declarado que igual se sabe «sin cooler» (06/12/2026): un tray u OEM nunca lo trae, y los
+ * modelos de CPU_BOX_WITHOUT_COOLER tampoco en caja, según la ficha del fabricante. Sólo completa una
+ * ausencia; un cooler declarado en el título prevalece. Nunca deduce «con cooler».
+ */
+function impliedCpuCoolerExcluded(name: string, packaging: string): boolean {
+  if (/\b(?:tray|oem)\b/.test(packaging)) return true;
+  const chip = parseCpuModelSignature(name);
+  return Boolean(chip && chip.family !== 'unknown' && CPU_BOX_WITHOUT_COOLER.has(cpuBoxCoolerKey(chip.family, chip.number, chip.suffixes)));
+}
+
 export function cpuVariantAttributes(name: string): Record<string, string> {
   return cpuVariantMemo(name);
 }
@@ -43,9 +55,10 @@ function cpuVariantAttributesUncached(name: string): Record<string, string> {
   const text=normalizeIdentityText(name);
   const excluded=/\b(?:sin|no|s) (?:cooler|disipador)\b|\bno incluye (?:cooler|disipador)\b/.test(text);
   const included=/\b(?:con|c) (?:cooler|disipador)\b|\b(?:cooler|disipador) incluid[oa]\b|\bwraith (?:stealth|spire|prism)\b/.test(text);
+  const packaging=[...new Set(text.match(/\b(box|tray|oem)\b/g)??[])].sort().join('-');
   return {
-    packaging:[...new Set(text.match(/\b(box|tray|oem)\b/g)??[])].sort().join('-'),
-    cooler:excluded&&included?'conflict':excluded?'excluded':included?'included':'',
+    packaging,
+    cooler:excluded&&included?'conflict':excluded?'excluded':included?'included':impliedCpuCoolerExcluded(name,packaging)?'excluded':'',
     condition:/\boutlet\b/.test(text)?'outlet':/\b(usado|used)\b/.test(text)?'used':/\b(reacondicionado|refurbished)\b/.test(text)?'refurbished':'',
   };
 }
