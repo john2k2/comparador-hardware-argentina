@@ -17,6 +17,7 @@ import { SectionTitle } from './SectionTitle';
 import { EnebaPromotion } from './EnebaPromotion';
 import { EnebaBlackFridayBanner } from '@/components/digital-games/EnebaBlackFridayBanner';
 import { SectionTitle as BlockTitle } from '@/components/ui/SectionTitle';
+import { Button } from '@/components/ui/Button';
 
 const PRIMARY_CATEGORIES = ['procesadores', 'tarjetas-graficas', 'memoria-ram', 'motherboards'];
 const RECENT_PRODUCTS_LIMIT = 4;
@@ -56,30 +57,33 @@ export function HomePageClient({ latestOffersSection, priceDropSection, showGame
 
   return (
     <>
-      <section aria-labelledby="home-search-title" className="mb-6 min-w-0 max-w-full">
-        <h1 id="home-search-title" className="mb-2 font-mono! text-lg font-bold text-foreground md:text-xl">
+      {/* Escritorio (canvas del 06/12/2026): buscador y «Por qué confiar» en la misma franja. */}
+      <div className="mb-8 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-stretch lg:gap-10">
+      <section aria-labelledby="home-search-title" className="mb-6 min-w-0 max-w-full lg:mb-0 lg:flex lg:flex-col lg:justify-center">
+        <h1 id="home-search-title" className="mb-2 font-mono! text-lg font-bold text-foreground md:text-xl lg:mb-3 lg:text-3xl lg:leading-tight">
           Compará precios de hardware en más de 30 tiendas argentinas
         </h1>
-        <p className="mb-4 max-w-3xl font-body text-sm leading-relaxed text-muted-foreground md:text-base">
+        <p className="mb-4 max-w-3xl font-body text-sm leading-relaxed text-muted-foreground md:text-base lg:mb-5 lg:text-lg">
           Buscá un componente y mirá en un solo lugar quién lo tiene más barato, con stock y fecha de cada precio. Gratis y sin registrarte.
         </p>
         <SearchBar onSearch={handleSearch} placeholder="[ BUSCAR PRODUCTO... ]" />
         <nav aria-label="Comparar y armar hardware" className="mt-4 flex flex-wrap gap-3">
-          <Link href="/comparativa/comparar" prefetch={false} className="pixel-button inline-flex min-h-11 items-center justify-center text-xs">Comparar dos modelos</Link>
-          <Link href="/guia/armar" prefetch={false} className="pixel-button inline-flex min-h-11 items-center justify-center text-xs">Armar una PC</Link>
+          <Button href="/comparativa/comparar">Comparar dos modelos</Button>
+          <Button href="/guia/armar" variant="outline">Armar una PC</Button>
         </nav>
       </section>
 
-      <section aria-labelledby="home-method-title" className="mb-8 min-w-0 border-2 border-border bg-card p-4 md:p-5 font-body text-sm leading-relaxed">
+      <section aria-labelledby="home-method-title" className="min-w-0 border-2 border-border bg-card p-4 md:p-5 font-body text-sm leading-relaxed lg:border-[3px] lg:p-6 lg:text-base lg:shadow-[6px_6px_0px_0px_var(--color-primary)]">
         <BlockTitle id="home-method-title">Por qué confiar en nuestras comparaciones</BlockTitle>
         {/* Textos cortos (03/12/2026): el recuadro medía 390 px a 390 de ancho. */}
-        <ul className="mt-3 grid gap-4 max-sm:gap-3 md:grid-cols-3">
+        <ul className="mt-3 grid gap-4 max-sm:gap-3 md:grid-cols-3 lg:grid-cols-1">
           <li><strong>Mismo modelo.</strong> No mezclamos una RTX 5060 con una 5060 Ti ni 16 GB con 32 GB.</li>
           <li><strong>Cada precio con su fecha.</strong> Las guías y el armador usan precios de las últimas tres horas.</li>
           <li><strong>Costo final.</strong> Sumá el envío de cada tienda y compará totales.</li>
         </ul>
         <p className="mt-3 text-muted-foreground">No vendemos hardware: comprás directo en la tienda. <Link href="/acerca" prefetch={false} className="text-secondary underline underline-offset-4">Cómo comparamos</Link> · <Link href="/contacto" prefetch={false} className="text-secondary underline underline-offset-4">Reportar un precio incorrecto</Link></p>
       </section>
+      </div>
 
       {showGamesPromotion && <EnebaBlackFridayBanner surface="home" />}
 
@@ -109,9 +113,12 @@ export function HomePageClient({ latestOffersSection, priceDropSection, showGame
 
           {latestOffersSection}
 
+          {/* Guías y comparativas en filas de una lista en todos los anchos (el fondo con el color del
+              borde dibuja las líneas) y, desde 1024 px, lado a lado (canvas del 06/12/2026). */}
+          <div className="lg:grid lg:grid-cols-2 lg:gap-10">
+          <div className="min-w-0">
           <SectionTitle title="GUÍAS PC GAMER" subtitle="Elegí una configuración por presupuesto." actionHref="/guia" actionLabel="VER TODAS" />
-          {/* En celular, filas de una lista: el fondo con el color del borde dibuja las líneas. */}
-          <section className="mb-8 grid md:grid-cols-3 gap-4 max-sm:gap-[3px] max-sm:border-4 max-sm:border-border max-sm:bg-border">
+          <section className="mb-8 grid gap-[3px] border-4 border-border bg-border">
             {HOME_BUDGET_GUIDE_LINKS.map((guide) => (
               <EditorialLinkCard
                 key={guide.slug}
@@ -119,13 +126,15 @@ export function HomePageClient({ latestOffersSection, priceDropSection, showGame
                 title={guide.title}
                 description={guide.target}
                 actionLabel="Ver guía"
-                layout="row"
+                layout="list"
               />
             ))}
           </section>
+          </div>
 
+          <div className="min-w-0">
           <SectionTitle title="COMPARATIVAS" subtitle="Conocé las diferencias antes de elegir." actionHref="/comparativa" actionLabel="VER TODAS" />
-          <section className="mb-8 grid md:grid-cols-3 gap-4 max-sm:gap-[3px] max-sm:border-4 max-sm:border-border max-sm:bg-border">
+          <section className="mb-8 grid gap-[3px] border-4 border-border bg-border">
             {[
               { slug: 'rtx-4060-vs-rx-7600', title: 'RTX 4060 vs RX 7600', category: 'GPUs' },
               { slug: 'ryzen-5-7600x-vs-ryzen-7-5700x', title: 'Ryzen 5 7600X vs 7 5700X', category: 'CPUs' },
@@ -137,10 +146,12 @@ export function HomePageClient({ latestOffersSection, priceDropSection, showGame
                 title={comparison.title}
                 description={comparison.category}
                 actionLabel="Ver comparativa"
-                layout="row"
+                layout="list"
               />
             ))}
           </section>
+          </div>
+          </div>
 
           {priceDropSection}
 
