@@ -43,7 +43,7 @@ globalThis.fetch = async (input, init) => {
       if (url.hostname.endsWith("maximus.com.ar") && body.length > 1000) {
         // Maximus: buscar en la página nueva dónde viajan los productos y qué script llama.
         const near = (needle, width = 700) => { const at = body.indexOf(needle); return at < 0 ? `${needle}: no` : `${needle}: ${body.slice(Math.max(0, at - 150), at + width).replace(/\s+/g, ' ')}`; };
-        entry.maxi = [near('itemsData', 1200), near('wsNRW_Script'), near('strScriptLabel'), near('GetItemList'), near('mxCardProduct', 900)].join('\n      ');
+        entry.maxi = [near('id="hidWSId"', 200), near('id="hidWebSiteID"', 200), near('GetItemList4Search', 1500), near('prli_id', 400), near('comp_id', 400)].join('\n      ');
       }
       if (url.hostname.endsWith("maximus.com.ar")) entry.message = `hidWebSiteID=${/hidWebSiteID/.test(body)} set-cookie=${res.headers.has("set-cookie")}`;
       entry.title = (body.match(/<title[^>]*>([^<]*)/i)?.[1] ?? '').trim().slice(0, 80);
