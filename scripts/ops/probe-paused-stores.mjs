@@ -1,0 +1,70 @@
+// Sonda de solo lectura: ¿las tiendas pausadas vuelven a responder?
+// Sin DB ni persistencia. Corre el scraper de búsqueda de main contra cada tienda con unas consultas
+// fijas y anota estado HTTP por host, cantidad de productos y si traen precio.
+import { build } from 'esbuild';
+import { writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const STORES = (process.env.PROBE_STORES || 'fullh4rd,venex,hardcore,beings,portaltech,hftecnologia,compugarden,wiztech,37bytes').split(',');
+const QUERIES = ['rtx 5060', 'ryzen 5 7600', 'memoria ddr4 16gb'];
+const out = resolve(process.argv[2] ?? 'tmp/probe-paused-stores.json');
+for (const key of Object.keys(process.env)) if (/SECRET|TOKEN|SERVICE_ROLE|SUPABASE/.test(key)) delete process.env[key];
+process.env.LOG_LEVEL = 'silent';
+process.env.DISABLE_INTERNAL_BACKGROUND_REFRESH = '1';
+
+const bundle = await build({
+  stdin: { contents: "export { getStoreScraper, FRAMEWORK_SCRAPERS } from './src/lib/scrapers/scraper-registry';", resolveDir: process.cwd(), loader: 'ts' },
+  bundle: true, platform: 'node', format: 'esm', write: false, packages: 'external',
+  alias: { '@': resolve('src') },
+  plugins: [{ name: 'server-only', setup(b) {
+    b.onResolve({ filter: /^server-only$/ }, () => ({ path: 'empty', namespace: 'probe' }));
+    b.onLoad({ filter: /.*/, namespace: 'probe' }, () => ({ contents: '' }));
+    // Node ESM exige la extensión en los subpaths de next.
+    b.onResolve({ filter: /^next\/[a-z/]+$/ }, args => ({ path: `${args.path}.js`, external: true }));
+  } }],
+});
+const file = resolve('tmp/probe-reader.mjs');
+await writeFile(file, bundle.outputFiles[0].text);
+const { getStoreScraper, FRAMEWORK_SCRAPERS } = await import(file);
+
+let current = null;
+const nativeFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
+  try {
+    const res = await nativeFetch(input, init);
+    current?.http.push({ host: url.hostname, path: url.pathname.slice(0, 80), status: res.status });
+    return res;
+  } catch (error) {
+    current?.http.push({ host: url.hostname, path: url.pathname.slice(0, 80), status: 'error', message: String(error?.cause?.code ?? error?.message ?? error).slice(0, 120) });
+    throw error;
+  }
+};
+
+const report = [];
+for (const storeId of STORES) {
+  const direct = getStoreScraper(storeId);
+  for (const query of QUERIES) {
+    current = { storeId, query, http: [] };
+    const started = Date.now();
+    let products = [];
+    let error = null;
+    try {
+      const signal = AbortSignal.timeout(45_000);
+      if (direct) {
+        products = await direct.fn({ query, searchUrl: direct.buildSearchUrl?.(query) ?? query, category: undefined, signal });
+      } else {
+        const results = await Promise.all(FRAMEWORK_SCRAPERS.map(fw => fw.fn({ query, searchUrl: query, selectedStoreIds: new Set([storeId]), signal }).catch(() => [])));
+        products = results.flat();
+      }
+    } catch (e) { error = String(e?.message ?? e).slice(0, 200); }
+    const mine = products.filter(p => !p.storeId || p.storeId === storeId || p.store === storeId);
+    const priced = mine.filter(p => Number(p.price ?? p.currentPrice) > 0);
+    const row = { ...current, ms: Date.now() - started, products: mine.length, priced: priced.length, sample: priced.slice(0, 2).map(p => ({ title: String(p.title ?? p.name).slice(0, 80), price: p.price ?? p.currentPrice, url: p.url })), error };
+    report.push(row);
+    const codes = row.http.map(h => h.status).join(',');
+    console.log(`${storeId.padEnd(14)} ${query.padEnd(20)} productos=${row.products} con_precio=${row.priced} http=[${codes}] ${error ?? ''}`);
+    await new Promise(r => setTimeout(r, 2000));
+  }
+}
+await writeFile(out, JSON.stringify(report, null, 2));
