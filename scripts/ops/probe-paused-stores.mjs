@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const STORES = (process.env.PROBE_STORES || 'wiztech,37bytes').split(',');
+const STORES = (process.env.PROBE_STORES || 'wiztech').split(',');
 // La búsqueda real siempre pasa la categoría; sin ella el registro usa periféricos y filtra todo.
 const CATEGORY = { 'rtx 5060': 'tarjetas-graficas', 'ryzen 5 7600': 'procesadores', 'memoria ddr4 16gb': 'memoria-ram' };
 const QUERIES = Object.keys(CATEGORY);
@@ -50,6 +50,13 @@ globalThis.fetch = async (input, init) => {
       // Muestra cruda de la primera tarjeta (o del JSON) para corregir selectores.
       const at = body.search(/class="[^"]*\bproduct\b/);
       entry.snippet = (at >= 0 ? body.slice(at, at + 1800) : body.trimStart().startsWith('{') ? body.slice(0, 1500) : '').replace(/\s+/g, ' ');
+      // WizTech: los campos crudos de un producto, para ver de dónde sale el stock.
+      if (url.hostname.endsWith('wiztech.com.ar')) {
+        for (const id of ['1521', '1795']) {
+          const at = body.indexOf(`"IdProducto":${id}`);
+          if (at >= 0) entry.snippet = (entry.snippet ? entry.snippet + ' || ' : '') + body.slice(Math.max(0, body.lastIndexOf('{', at)), at + 900).replace(/"(Descripcion|ImgSrcCollection)":("[^"]*"|\[[^\]]*\])/g, '"$1":"…"');
+        }
+      }
       entry.classes = [...classes].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([name, count]) => `${name}:${count}`).join(' ');
     }).catch(() => {});
     return res;
@@ -84,7 +91,7 @@ for (const storeId of STORES) {
     console.log(`${storeId.padEnd(14)} ${query.padEnd(20)} productos=${row.products} con_precio=${row.priced} http=[${codes}] ${error ?? ''}`);
     await new Promise(r => setTimeout(r, 2000));
     for (const h of row.http) console.log(`    ${h.status} ${h.host}${h.path} ${h.bytes ?? ''}b «${h.title ?? ''}» ${h.message ?? ''} ${h.classes ?? ''}`);
-    const raw = row.products === 0 ? row.http.find(h => h.status === 200 && h.snippet) : null;
+    const raw = row.products === 0 || storeId === 'wiztech' ? row.http.find(h => h.status === 200 && h.snippet) : null;
     if (raw && query === QUERIES[0]) console.log(`    MUESTRA ${raw.snippet}`);
     for (const p of row.sample) console.log(`    ✓ ${p.title} $${p.price} stock=${p.stock} ref=${p.ref} ${p.url}`);
     // Ante un bloqueo o error de red no insistir con las demás consultas.
@@ -92,3 +99,24 @@ for (const storeId of STORES) {
   }
 }
 await writeFile(out, JSON.stringify(report, null, 2));
+
+// Ofertas vivas con stock para reemplazar piezas de guías (pedido de Calidad del catálogo).
+const GUIDE_QUERIES = (process.env.PROBE_GUIDE_QUERIES ?? 'memoria ddr4 16gb 3200:memoria-ram|memoria ddr5 16gb:memoria-ram|memoria ddr5 32gb:memoria-ram|fuente 650w:fuentes-alimentacion|gabinete:gabinetes')
+  .split('|').filter(Boolean).map(pair => pair.split(':'));
+const GUIDE_STORES = ['compragamer', 'mexx', 'maximus', 'gamingcity', 'logg', 'xtpc', 'woocommerce'];
+current = null;
+for (const [query, category] of GUIDE_QUERIES) {
+  console.log(`\n=== ${query} (${category})`);
+  for (const id of GUIDE_STORES) {
+    const scraper = getStoreScraper(id);
+    try {
+      const found = await scraper.fn({ query, searchUrl: scraper.buildSearchUrl?.(query) ?? query, category, signal: AbortSignal.timeout(45_000) });
+      const live = found.flatMap(p => (p.prices ?? []).filter(o => ['in-stock', 'low-stock'].includes(o.stock) && o.price > 0)
+        .map(o => ({ name: p.name, store: o.storeId, price: o.price, stock: o.stock, url: o.url })))
+        .sort((a, b) => a.price - b.price).slice(0, 8);
+      for (const o of live) console.log(`  ${o.store.padEnd(14)} $${String(o.price).padStart(9)} ${o.stock.padEnd(9)} ${o.name.slice(0, 70)} ${o.url}`);
+      if (!live.length) console.log(`  ${id.padEnd(14)} sin ofertas con stock (${found.length} resultados)`);
+    } catch (error) { console.log(`  ${id.padEnd(14)} error ${String(error?.message ?? error).slice(0, 100)}`); }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+}
