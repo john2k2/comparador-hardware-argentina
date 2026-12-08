@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const STORES = (process.env.PROBE_STORES || 'maximus,wiztech').split(',');
+const STORES = (process.env.PROBE_STORES || 'wiztech').split(',');
 // La búsqueda real siempre pasa la categoría; sin ella el registro usa periféricos y filtra todo.
 const CATEGORY = { 'rtx 5060': 'tarjetas-graficas', 'ryzen 5 7600': 'procesadores', 'memoria ddr4 16gb': 'memoria-ram' };
 const QUERIES = Object.keys(CATEGORY);
@@ -186,4 +186,23 @@ if (STORES.includes('wiztech')) {
   const web = all.filter(p => p.HabilitadoWeb === 1 || p.HabilitadoWeb === true);
   const count = (fn) => web.filter(fn).length;
   console.log(`WIZ-STATS total=${all.length} web=${web.length} cantidadNull=${count(p => p.Cantidad == null)} cantidad>0=${count(p => Number(p.Cantidad) > 0)} cantidad<=0=${count(p => p.Cantidad != null && Number(p.Cantidad) <= 0)} encargar=${count(p => Number(p.Encargar) === 1)} consultar=${count(p => p.Consultar === true)} estado=${JSON.stringify([...new Set(web.map(p => p.Estado))].slice(0, 6))}`);
+}
+
+// WizTech es una SPA de Angular: buscar en su bundle cómo muestra la disponibilidad según Cantidad.
+if (STORES.includes('wiztech')) {
+  const ua = 'Mozilla/5.0 (compatible; ComparadorHardwareBot/1.0; +https://www.comparador-hardware.com.ar/acerca#tiendas)';
+  const shell = await (await nativeFetch('https://wiztech.com.ar/', { headers: { 'User-Agent': ua } })).text();
+  const main = shell.match(/src="(main\.[^"]+\.js)"/)?.[1];
+  if (main) {
+    const js = await (await nativeFetch(`https://wiztech.com.ar/${main}`, { headers: { 'User-Agent': ua } })).text();
+    let at = -1; let shown = 0;
+    while ((at = js.indexOf('Cantidad', at + 1)) >= 0 && shown < 14) {
+      const ctx = js.slice(Math.max(0, at - 160), at + 200).replace(/\s+/g, ' ');
+      if (/stock|Stock|dispon|Dispon|Encargar|Consultar|agotad|Agotad|>0|> 0|<=0|null/.test(ctx)) { console.log(`WIZ-JS ${ctx}`); shown++; }
+    }
+    for (const word of ['Sin stock', 'En stock', 'Disponible', 'Consultar', 'Agotado', 'A pedido']) {
+      const i = js.indexOf(word);
+      if (i >= 0) console.log(`WIZ-TXT ${word}: ${js.slice(Math.max(0, i - 220), i + 120).replace(/\s+/g, ' ')}`);
+    }
+  }
 }
