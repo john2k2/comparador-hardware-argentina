@@ -43,7 +43,7 @@ globalThis.fetch = async (input, init) => {
       if (url.hostname.endsWith("maximus.com.ar") && body.length > 1000) {
         // Maximus: buscar en la página nueva dónde viajan los productos y qué script llama.
         const near = (needle, width = 700) => { const at = body.indexOf(needle); return at < 0 ? `${needle}: no` : `${needle}: ${body.slice(Math.max(0, at - 150), at + width).replace(/\s+/g, ' ')}`; };
-        entry.snippet = [near('itemsData', 1200), near('wsNRW_Script'), near('strScriptLabel'), near('GetItemList'), near('mxCardProduct', 900)].join('\n      ');
+        entry.maxi = [near('itemsData', 1200), near('wsNRW_Script'), near('strScriptLabel'), near('GetItemList'), near('mxCardProduct', 900)].join('\n      ');
       }
       if (url.hostname.endsWith("maximus.com.ar")) entry.message = `hidWebSiteID=${/hidWebSiteID/.test(body)} set-cookie=${res.headers.has("set-cookie")}`;
       entry.title = (body.match(/<title[^>]*>([^<]*)/i)?.[1] ?? '').trim().slice(0, 80);
@@ -99,7 +99,7 @@ for (const storeId of STORES) {
     for (const h of row.http) console.log(`    ${h.status} ${h.host}${h.path} ${h.bytes ?? ''}b «${h.title ?? ''}» ${h.message ?? ''} ${h.classes ?? ''}`);
     const raw = row.products === 0 || ['wiztech', 'xtpc'].includes(storeId) ? row.http.find(h => h.status === 200 && h.snippet) : null;
     if (raw && query === QUERIES[0]) console.log(`    MUESTRA ${raw.snippet}`);
-    if (storeId === 'maximus' && query === QUERIES[0]) for (const h of row.http) console.log(`    MAXIMUS ${h.status} ${h.path} ${h.snippet ?? ''}`);
+    if (storeId === 'maximus' && query === QUERIES[0]) for (const h of row.http) console.log(`    MAXIMUS ${h.status} ${h.path} ${h.maxi ?? h.snippet ?? ''}`);
     for (const p of row.sample) console.log(`    ✓ ${p.title} $${p.price} stock=${p.stock} ref=${p.ref} ${p.url}`);
     // Ante un bloqueo o error de red no insistir con las demás consultas.
     if (row.products === 0 && row.http.length && row.http.every(h => h.status === 403 || h.status === 'error')) break;
