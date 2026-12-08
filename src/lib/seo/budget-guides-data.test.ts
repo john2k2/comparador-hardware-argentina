@@ -25,7 +25,7 @@ describe('consulta de la selección editorial de guías', () => {
     }
     expect(guide.components.cpu).toMatchObject({ exactModel: 'Ryzen 7 5700', searchTerms: ['ryzen 7 5700'] });
     expect(mocks.readProductByIdFromDatabase.mock.calls.map(([id]) => id)).toEqual(guide.components.cpu.referenceProductIds);
-    expect(guide.components.ram.name).toContain('DDR4 3200MHz CL16 (2x8GB)');
+    expect(guide.components.ram.name).toContain('DDR4 3200MHz (1 módulo)');
     expect(guide.components.motherboard.exactModel).toBe('B550M-HDV');
     expect(guide.components.psu).toMatchObject({ exactModel: 'Steel Legend', searchTerms: ['asrock 750w steel legend'] });
     expect(guide.budget).toBe(2_000_000);
@@ -37,10 +37,10 @@ describe('consulta de la selección editorial de guías', () => {
     const mid = getBudgetGuideBySlug('pc-gamer-2-millones')!;
     const upper = getBudgetGuideBySlug('pc-gamer-3-millones')!;
     expect(entry.components.ram.name).toContain('(1 módulo)');
-    expect(upper.components.ram.name).toContain('CL30 (2x16GB)');
-    expect(upper.components.ram.referenceProductIds).toEqual(['cg-17602']);
+    expect(upper.components.ram.name).toContain('CL40 (2x8GB)');
+    expect(upper.components.ram.exactModel).toBe('Vengeance');
     expect(mid.components.gpu.name).toContain('16GB Challenger OC');
-    expect(mid.components.ssd.description).toContain('PCIe 3.0');
+    expect(mid.components.ssd.description).toContain('SATA');
     expect(mid.tips.join(' ')).toContain('no tiene botón BIOS Flashback');
     expect(mid.tips.join(' ')).toContain('no incluye cable a 220 V');
     expect(entry.faqs.map((faq) => faq.answer).join(' ')).not.toContain('por debajo del millón');
@@ -72,7 +72,7 @@ describe('consulta de la selección editorial de guías', () => {
     const method = getEditorialMethodology('pc-gamer-2-millones')!;
     const text = method.sections.map((section) => section.text).join(' ');
     expect(text).toContain('BIOS P2.10');
-    expect(text).toContain('no certificamos este código en su QVL');
+    expect(text).toContain('no vimos este módulo en su QVL');
     expect(text).toContain('no rejuvenece');
     expect(method.sources.some((source) => source.url.includes('u=693'))).toBe(true);
     expect(method.sources.some((source) => source.url.includes('PRO-B650M-B'))).toBe(false);
