@@ -47,6 +47,9 @@ export const WOOCOMMERCE_STORES: WooStore[] = [
   { id: 'bithard', name: 'BitHard', baseUrl: 'https://bithard.com.ar' },
   // Click Gaming dejó Qloud por WooCommerce (sus URLs Qloud daban 404).
   { id: 'clickgaming', name: 'Click Gaming', baseUrl: 'https://clickgaming.com.ar' },
+  // HF Tecnología dejó Foxtienda por WordPress/WooCommerce (sonda del 08/12/2026: Store API pública y
+  // búsqueda /?s= con tarjetas estándar; su robots.txt sólo excluye filtros y orden).
+  { id: 'hftecnologia', name: 'HF Tecnologia', baseUrl: 'https://hftecnologia.com.ar' },
 ];
 
 export const SCRAPE_HEADERS = {
