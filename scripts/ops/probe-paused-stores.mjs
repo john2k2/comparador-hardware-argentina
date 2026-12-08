@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const STORES = (process.env.PROBE_STORES || 'compugarden,wiztech,37bytes,hftecnologia').split(',');
+const STORES = (process.env.PROBE_STORES || 'wiztech,37bytes').split(',');
 // La búsqueda real siempre pasa la categoría; sin ella el registro usa periféricos y filtra todo.
 const CATEGORY = { 'rtx 5060': 'tarjetas-graficas', 'ryzen 5 7600': 'procesadores', 'memoria ddr4 16gb': 'memoria-ram' };
 const QUERIES = Object.keys(CATEGORY);
@@ -15,7 +15,7 @@ process.env.LOG_LEVEL = 'silent';
 process.env.DISABLE_INTERNAL_BACKGROUND_REFRESH = '1';
 
 const bundle = await build({
-  stdin: { contents: "export { getStoreScraper, FRAMEWORK_SCRAPERS } from './src/lib/scrapers/scraper-registry';", resolveDir: process.cwd(), loader: 'ts' },
+  stdin: { contents: "export { getStoreScraper, FRAMEWORK_SCRAPERS } from './src/lib/scrapers/scraper-registry'; export { listingReference } from './src/lib/scrapers/listing-reference';", resolveDir: process.cwd(), loader: 'ts' },
   bundle: true, platform: 'node', format: 'esm', write: false, packages: 'external',
   alias: { '@': resolve('src') },
   plugins: [{ name: 'server-only', setup(b) {
@@ -27,7 +27,7 @@ const bundle = await build({
 });
 const file = resolve('tmp/probe-reader.mjs');
 await writeFile(file, bundle.outputFiles[0].text);
-const { getStoreScraper, FRAMEWORK_SCRAPERS } = await import(file);
+const { getStoreScraper, FRAMEWORK_SCRAPERS, listingReference } = await import(file);
 
 let current = null;
 const nativeFetch = globalThis.fetch;
@@ -78,7 +78,7 @@ for (const storeId of STORES) {
     } catch (e) { error = String(e?.message ?? e).slice(0, 200); }
     const mine = products.filter(p => !p.storeId || p.storeId === storeId || p.store === storeId);
     const priced = mine.filter(p => Number(p.lowestPrice ?? p.prices?.[0]?.price) > 0);
-    const row = { ...current, ms: Date.now() - started, products: mine.length, priced: priced.length, sample: priced.slice(0, 2).map(p => ({ title: String(p.name).slice(0, 80), price: p.lowestPrice, url: p.prices?.[0]?.url })), error };
+    const row = { ...current, ms: Date.now() - started, products: mine.length, priced: priced.length, sample: priced.slice(0, 3).map(p => ({ title: String(p.name).slice(0, 80), price: p.lowestPrice, url: p.prices?.[0]?.url, stock: p.prices?.[0]?.stock, ref: listingReference(storeId, p.prices?.[0]?.url ?? '') })), error };
     report.push(row);
     const codes = row.http.map(h => h.status).join(',');
     console.log(`${storeId.padEnd(14)} ${query.padEnd(20)} productos=${row.products} con_precio=${row.priced} http=[${codes}] ${error ?? ''}`);
@@ -86,7 +86,7 @@ for (const storeId of STORES) {
     for (const h of row.http) console.log(`    ${h.status} ${h.host}${h.path} ${h.bytes ?? ''}b «${h.title ?? ''}» ${h.message ?? ''} ${h.classes ?? ''}`);
     const raw = row.products === 0 ? row.http.find(h => h.status === 200 && h.snippet) : null;
     if (raw && query === QUERIES[0]) console.log(`    MUESTRA ${raw.snippet}`);
-    for (const p of row.sample) console.log(`    ✓ ${p.title} $${p.price}`);
+    for (const p of row.sample) console.log(`    ✓ ${p.title} $${p.price} stock=${p.stock} ref=${p.ref} ${p.url}`);
     // Ante un bloqueo o error de red no insistir con las demás consultas.
     if (row.products === 0 && row.http.length && row.http.every(h => h.status === 403 || h.status === 'error')) break;
   }
