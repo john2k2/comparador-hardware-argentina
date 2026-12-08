@@ -16,6 +16,14 @@ describe('scraper-helpers', () => {
     expect(parseScrapedArsPrice(248_496)).toBe(248_496);
   });
 
+  it('descarta importes imposibles de dos precios pegados (Logg, Gaming City)', () => {
+    expect(parseScrapedArsPrice('1399017490')).toBe(0);
+    expect(parseScrapedArsPrice('$1.662.413.124')).toBe(0);
+    expect(parseScrapedArsPrice(1_399_017_490)).toBe(0);
+    // Una placa de video cara sigue pasando.
+    expect(parseScrapedArsPrice('$ 7.899.999')).toBe(7_899_999);
+  });
+
   it('normaliza texto y URLs de scraping', () => {
     expect(cleanScrapedText('  RTX   5070   Ti  ')).toBe('RTX 5070 Ti');
     expect(normalizeScrapedAbsoluteUrl('https://tienda.com.ar', '/productos/rtx')).toBe('https://tienda.com.ar/productos/rtx');
