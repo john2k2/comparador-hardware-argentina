@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const STORES = (process.env.PROBE_STORES || 'maximus').split(',');
+const STORES = (process.env.PROBE_STORES || 'maximus,wiztech').split(',');
 // La búsqueda real siempre pasa la categoría; sin ella el registro usa periféricos y filtra todo.
 const CATEGORY = { 'rtx 5060': 'tarjetas-graficas', 'ryzen 5 7600': 'procesadores', 'memoria ddr4 16gb': 'memoria-ram' };
 const QUERIES = Object.keys(CATEGORY);
@@ -165,4 +165,25 @@ if (STORES.includes('maximus')) {
       if (/funScript|PageMethods|JSON\.stringify/.test(ctx)) { console.log(`MAXIMUS-CTX ${needle}: ${ctx}`); shown++; }
     }
   }
+}
+
+// WizTech (08/12/2026): la API no informa cantidad en la mayoría. ¿Qué muestra la ficha?
+if (STORES.includes('wiztech')) {
+  const ua = 'Mozilla/5.0 (compatible; ComparadorHardwareBot/1.0; +https://www.comparador-hardware.com.ar/acerca#tiendas)';
+  for (const path of ['catalogo/producto/placa-de-video/1521/zotac-rtx-5060-amp-8gb', 'catalogo/producto/procesador/1795/amd-ryzen-5-7600x3d']) {
+    const res = await nativeFetch(`https://wiztech.com.ar/${path}`, { headers: { 'User-Agent': ua, Accept: 'text/html' } });
+    const html = await res.text();
+    const text = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const hits = [...text.matchAll(/.{0,80}(stock|disponib|consultar|agotad|sin unidades|encargar).{0,80}/gi)].slice(0, 6).map(m => m[0]);
+    console.log(`WIZ-PAGE ${res.status} ${html.length}b ${path} :: ${hits.join(' | ') || text.slice(0, 300)}`);
+    const scripts = [...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map(m => m[1]).slice(0, 8);
+    console.log(`WIZ-SCRIPTS ${scripts.join(' ')}`);
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  // ¿Qué dice la API sobre los campos de stock en todo el catálogo habilitado?
+  const api = await nativeFetch('https://wiztech.com.ar/backend/Controller/ProductosController.php?action=getProductos', { headers: { 'User-Agent': ua, Accept: 'application/json' } });
+  const all = (await api.json()).Result ?? [];
+  const web = all.filter(p => p.HabilitadoWeb === 1 || p.HabilitadoWeb === true);
+  const count = (fn) => web.filter(fn).length;
+  console.log(`WIZ-STATS total=${all.length} web=${web.length} cantidadNull=${count(p => p.Cantidad == null)} cantidad>0=${count(p => Number(p.Cantidad) > 0)} cantidad<=0=${count(p => p.Cantidad != null && Number(p.Cantidad) <= 0)} encargar=${count(p => Number(p.Encargar) === 1)} consultar=${count(p => p.Consultar === true)} estado=${JSON.stringify([...new Set(web.map(p => p.Estado))].slice(0, 6))}`);
 }
