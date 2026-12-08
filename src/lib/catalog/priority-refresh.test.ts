@@ -188,3 +188,22 @@ it('mantiene pendiente la pieza cuando la base rechaza el guardado', async () =>
   expect(await promise).toMatchObject({ attempted: 1, observed: 0, comparable: 0, missingGuideSlots: ['test/cpu'],
     results: [expect.objectContaining({ state: 'failed', observedAt: null, comparable: false })] });
 });
+
+it('el plan de guías saltea publicaciones retiradas y tiendas pausadas, y sin política queda igual', async () => {
+  const { withoutRetiredGuideOffers } = await import('./priority-refresh');
+  const offer = (storeId: string) => ({ price: 100, stock: 'in-stock', storeId, url: `https://${storeId}.example/ram`, lastUpdated: new Date() });
+  const ram = { id: 'ram', name: 'RAM 16GB', category: 'memoria-ram', prices: [offer('compragamer'), offer('black'), offer('mexx')] } as unknown as Product;
+  const rows = [
+    { product_id: 'ram', store_id: 'compragamer', url: 'https://compragamer.example/ram', reason: 'unlisted' },
+    { product_id: 'ram', store_id: 'mexx', url: 'https://mexx.example/ram', reason: 'components' },
+  ];
+  const chain = (data: unknown, error: unknown = null) => ({ from: () => ({ select: () => ({ in: async () => ({ data, error }) }) }) });
+  const skipped = { unlisted: 0, inactiveStore: 0 };
+  const [planned] = await withoutRetiredGuideOffers(chain(rows), [ram], skipped);
+  expect(planned.prices.map(price => price.storeId)).toEqual(['mexx']);
+  expect(skipped).toEqual({ unlisted: 1, inactiveStore: 1 });
+  for (const client of [chain(null, { code: '42P01' }), chain([]), { rpc: vi.fn() }]) {
+    const [same] = await withoutRetiredGuideOffers(client, [ram], { unlisted: 0, inactiveStore: 0 });
+    expect(same).toBe(ram);
+  }
+});
