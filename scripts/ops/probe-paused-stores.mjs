@@ -141,8 +141,6 @@ if (STORES.includes('maximus')) {
   const tries = [
     ['web.MAX.GetItemList4Search_v3', base3],
     ['web.MAX.GetItemList4Search_v3_V6', base3],
-    ['web.MAX.GetItemList4Search_v4', base3],
-    ['web.MAX.GetItemList4Search_v5', base3],
     ['web.MAX.GetItemDataSearch_IncludingOutOfStock_v3', { prli_id: '17', comp_id: '1', ws_id: ws, search: 'rtx 5060' }],
   ];
   for (const [label, params] of tries) {
@@ -151,7 +149,12 @@ if (STORES.includes('maximus')) {
       'X-Requested-With': 'XMLHttpRequest', Origin: base, Referer: searchUrl, 'User-Agent': ua, ...(cookie ? { Cookie: cookie } : {}) },
       body: JSON.stringify({ guidWS_Id: ws, strScriptLabel: label, JSonParameters: JSON.stringify(params) }) });
     const text = await res.text();
-    console.log(`MAXIMUS-LABEL ${label} ${res.status} ${text.length}b ${text.slice(0, 400).replace(/\s+/g, ' ')}`);
+    console.log(`MAXIMUS-LABEL ${label} ${res.status} ${text.length}b ${text.slice(0, 200).replace(/\s+/g, ' ')}`);
+    try {
+      const data = JSON.parse(JSON.parse(text).d).data;
+      const item = Array.isArray(data?.items) ? data.items[0] : null;
+      if (item) console.log(`MAXIMUS-ITEM ${label} keys=${Object.keys(item).join(',')} ejemplo=${JSON.stringify(item).slice(0, 1200)}`);
+    } catch { /* no es JSON de items */ }
     await new Promise(r => setTimeout(r, 1500));
   }
   // Pistas de cómo arma la página la llamada de búsqueda.
