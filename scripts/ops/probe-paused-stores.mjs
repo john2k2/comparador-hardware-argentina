@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const STORES = (process.env.PROBE_STORES || 'wiztech').split(',');
+const STORES = (process.env.PROBE_STORES || 'hftecnologia').split(',');
 // La búsqueda real siempre pasa la categoría; sin ella el registro usa periféricos y filtra todo.
 const CATEGORY = { 'rtx 5060': 'tarjetas-graficas', 'ryzen 5 7600': 'procesadores', 'memoria ddr4 16gb': 'memoria-ram' };
 const QUERIES = Object.keys(CATEGORY);
@@ -204,5 +204,24 @@ if (STORES.includes('wiztech')) {
       const i = js.indexOf(word);
       if (i >= 0) console.log(`WIZ-TXT ${word}: ${js.slice(Math.max(0, i - 220), i + 120).replace(/\s+/g, ' ')}`);
     }
+  }
+}
+
+// HF Tecnología (08/12/2026): su sitio ahora es WordPress. ¿Responde como WooCommerce?
+if (STORES.includes('hftecnologia')) {
+  const ua = 'Mozilla/5.0 (compatible; ComparadorHardwareBot/1.0; +https://www.comparador-hardware.com.ar/acerca#tiendas)';
+  for (const path of ['/wp-json/wc/store/v1/products?search=rtx%205060&per_page=3', '/?s=rtx+5060&post_type=product', '/robots.txt']) {
+    const res = await nativeFetch(`https://hftecnologia.com.ar${path}`, { headers: { 'User-Agent': ua } });
+    const body = await res.text();
+    let info = body.slice(0, 300).replace(/\s+/g, ' ');
+    if (path.startsWith('/wp-json')) {
+      try { const items = JSON.parse(body); info = `items=${items.length} ${items.slice(0, 3).map(p => `${p.name} | ${p.prices?.price} ${p.prices?.currency_code} | stock=${p.is_in_stock} | ${p.permalink}`).join(' || ')}`; } catch { /* no es JSON */ }
+    } else if (path.startsWith('/?s=')) {
+      const cards = (body.match(/class="[^"]*\bproduct\b[^"]*type-product/g) ?? []).length;
+      const at = body.search(/class="[^"]*type-product/);
+      info = `tarjetas=${cards} ${at >= 0 ? body.slice(at, at + 1500).replace(/\s+/g, ' ') : ''}`;
+    }
+    console.log(`HF ${res.status} ${path} ${info}`);
+    await new Promise(r => setTimeout(r, 1500));
   }
 }
