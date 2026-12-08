@@ -13,6 +13,7 @@ import { matchesSearchQueryIntent, normalizeSearchText, sortProductsBySearchRele
 import type { Product } from '@/lib/types';
 import { needsIdentityReview } from '@/lib/quality/offer-identity';
 import { resolveHardwareCategoryForProduct } from '@/lib/catalog/hardware-categories';
+import { isNonPcProductTitle } from '@/lib/catalog/non-pc-products';
 import type { ProductSort } from '@/lib/persistence/product-read-types';
 
 const DEDUPE_STOPWORDS = new Set([
@@ -40,6 +41,8 @@ const COMPONENT_BUNDLE_TERMS = [
 ];
 
 function isStandaloneComponentProduct(product: Product): boolean {
+  // Espejo de catalog_standalone: consolas, tablets, TVs, relojes y servicios no son componentes.
+  if (isNonPcProductTitle(product.name)) return false;
   if (!['procesadores', 'tarjetas-graficas', 'memoria-ram'].includes(product.category)) return true;
   if (isCompleteComputerTitle(product.name)
     || resolveHardwareCategoryForProduct(product.name, product.category) !== product.category) return false;
