@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const STORES = (process.env.PROBE_STORES || 'wiztech').split(',');
+const STORES = (process.env.PROBE_STORES || 'maximus,xtpc').split(',');
 // La búsqueda real siempre pasa la categoría; sin ella el registro usa periféricos y filtra todo.
 const CATEGORY = { 'rtx 5060': 'tarjetas-graficas', 'ryzen 5 7600': 'procesadores', 'memoria ddr4 16gb': 'memoria-ram' };
 const QUERIES = Object.keys(CATEGORY);
@@ -40,6 +40,7 @@ globalThis.fetch = async (input, init) => {
     // Pista para un parser roto: tamaño, título y clases frecuentes de la respuesta.
     res.clone().text().then(body => {
       entry.bytes = body.length;
+      if (url.hostname.endsWith("maximus.com.ar")) entry.message = `hidWebSiteID=${/hidWebSiteID/.test(body)} set-cookie=${res.headers.has("set-cookie")}`;
       entry.title = (body.match(/<title[^>]*>([^<]*)/i)?.[1] ?? '').trim().slice(0, 80);
       const classes = new Map();
       for (const match of body.matchAll(/class="([^"]+)"/g)) {
@@ -91,8 +92,9 @@ for (const storeId of STORES) {
     console.log(`${storeId.padEnd(14)} ${query.padEnd(20)} productos=${row.products} con_precio=${row.priced} http=[${codes}] ${error ?? ''}`);
     await new Promise(r => setTimeout(r, 2000));
     for (const h of row.http) console.log(`    ${h.status} ${h.host}${h.path} ${h.bytes ?? ''}b «${h.title ?? ''}» ${h.message ?? ''} ${h.classes ?? ''}`);
-    const raw = row.products === 0 || storeId === 'wiztech' ? row.http.find(h => h.status === 200 && h.snippet) : null;
+    const raw = row.products === 0 || ['wiztech', 'xtpc'].includes(storeId) ? row.http.find(h => h.status === 200 && h.snippet) : null;
     if (raw && query === QUERIES[0]) console.log(`    MUESTRA ${raw.snippet}`);
+    if (storeId === 'maximus' && query === QUERIES[0]) for (const h of row.http) console.log(`    MAXIMUS ${h.status} ${h.path} ${h.snippet ?? ''}`);
     for (const p of row.sample) console.log(`    ✓ ${p.title} $${p.price} stock=${p.stock} ref=${p.ref} ${p.url}`);
     // Ante un bloqueo o error de red no insistir con las demás consultas.
     if (row.products === 0 && row.http.length && row.http.every(h => h.status === 403 || h.status === 'error')) break;
@@ -101,7 +103,7 @@ for (const storeId of STORES) {
 await writeFile(out, JSON.stringify(report, null, 2));
 
 // Ofertas vivas con stock para reemplazar piezas de guías (pedido de Calidad del catálogo).
-const GUIDE_QUERIES = (process.env.PROBE_GUIDE_QUERIES ?? 'memoria ddr4 16gb 3200:memoria-ram|memoria ddr5 16gb:memoria-ram|memoria ddr5 32gb:memoria-ram|fuente 650w:fuentes-alimentacion|gabinete:gabinetes')
+const GUIDE_QUERIES = (process.env.PROBE_GUIDE_QUERIES ?? '')
   .split('|').filter(Boolean).map(pair => pair.split(':'));
 const GUIDE_STORES = ['compragamer', 'mexx', 'maximus', 'gamingcity', 'logg', 'xtpc', 'woocommerce'];
 current = null;
