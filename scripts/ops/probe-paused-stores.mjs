@@ -5,8 +5,10 @@ import { build } from 'esbuild';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const STORES = (process.env.PROBE_STORES || 'fullh4rd,venex,hardcore,beings,portaltech,hftecnologia,compugarden,wiztech,37bytes').split(',');
-const QUERIES = ['rtx 5060', 'ryzen 5 7600', 'memoria ddr4 16gb'];
+const STORES = (process.env.PROBE_STORES || 'compugarden,wiztech,37bytes,hftecnologia').split(',');
+// La búsqueda real siempre pasa la categoría; sin ella el registro usa periféricos y filtra todo.
+const CATEGORY = { 'rtx 5060': 'tarjetas-graficas', 'ryzen 5 7600': 'procesadores', 'memoria ddr4 16gb': 'memoria-ram' };
+const QUERIES = Object.keys(CATEGORY);
 const out = resolve(process.argv[2] ?? 'tmp/probe-paused-stores.json');
 for (const key of Object.keys(process.env)) if (/SECRET|TOKEN|SERVICE_ROLE|SUPABASE/.test(key)) delete process.env[key];
 process.env.LOG_LEVEL = 'silent';
@@ -45,6 +47,9 @@ globalThis.fetch = async (input, init) => {
           if (/prod|item|card|price|precio/i.test(name)) classes.set(name, (classes.get(name) ?? 0) + 1);
         }
       }
+      // Muestra cruda de la primera tarjeta (o del JSON) para corregir selectores.
+      const at = body.search(/class="[^"]*\bproduct\b/);
+      entry.snippet = (at >= 0 ? body.slice(at, at + 1800) : body.trimStart().startsWith('{') ? body.slice(0, 1500) : '').replace(/\s+/g, ' ');
       entry.classes = [...classes].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([name, count]) => `${name}:${count}`).join(' ');
     }).catch(() => {});
     return res;
@@ -65,9 +70,9 @@ for (const storeId of STORES) {
     try {
       const signal = AbortSignal.timeout(45_000);
       if (direct) {
-        products = await direct.fn({ query, searchUrl: direct.buildSearchUrl?.(query) ?? query, category: undefined, signal });
+        products = await direct.fn({ query, searchUrl: direct.buildSearchUrl?.(query) ?? query, category: CATEGORY[query], signal });
       } else {
-        const results = await Promise.all(FRAMEWORK_SCRAPERS.map(fw => fw.fn({ query, searchUrl: query, selectedStoreIds: new Set([storeId]), signal }).catch(() => [])));
+        const results = await Promise.all(FRAMEWORK_SCRAPERS.map(fw => fw.fn({ query, searchUrl: query, category: CATEGORY[query], selectedStoreIds: new Set([storeId]), signal }).catch(() => [])));
         products = results.flat();
       }
     } catch (e) { error = String(e?.message ?? e).slice(0, 200); }
@@ -79,6 +84,8 @@ for (const storeId of STORES) {
     console.log(`${storeId.padEnd(14)} ${query.padEnd(20)} productos=${row.products} con_precio=${row.priced} http=[${codes}] ${error ?? ''}`);
     await new Promise(r => setTimeout(r, 2000));
     for (const h of row.http) console.log(`    ${h.status} ${h.host}${h.path} ${h.bytes ?? ''}b «${h.title ?? ''}» ${h.message ?? ''} ${h.classes ?? ''}`);
+    const raw = row.products === 0 ? row.http.find(h => h.status === 200 && h.snippet) : null;
+    if (raw && query === QUERIES[0]) console.log(`    MUESTRA ${raw.snippet}`);
     for (const p of row.sample) console.log(`    ✓ ${p.title} $${p.price}`);
     // Ante un bloqueo o error de red no insistir con las demás consultas.
     if (row.products === 0 && row.http.length && row.http.every(h => h.status === 403 || h.status === 'error')) break;
