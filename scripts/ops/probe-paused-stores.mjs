@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const STORES = (process.env.PROBE_STORES || 'maximus,xtpc').split(',');
+const STORES = (process.env.PROBE_STORES || 'maximus').split(',');
 // La búsqueda real siempre pasa la categoría; sin ella el registro usa periféricos y filtra todo.
 const CATEGORY = { 'rtx 5060': 'tarjetas-graficas', 'ryzen 5 7600': 'procesadores', 'memoria ddr4 16gb': 'memoria-ram' };
 const QUERIES = Object.keys(CATEGORY);
@@ -40,6 +40,11 @@ globalThis.fetch = async (input, init) => {
     // Pista para un parser roto: tamaño, título y clases frecuentes de la respuesta.
     res.clone().text().then(body => {
       entry.bytes = body.length;
+      if (url.hostname.endsWith("maximus.com.ar") && body.length > 1000) {
+        // Maximus: buscar en la página nueva dónde viajan los productos y qué script llama.
+        const near = (needle, width = 700) => { const at = body.indexOf(needle); return at < 0 ? `${needle}: no` : `${needle}: ${body.slice(Math.max(0, at - 150), at + width).replace(/\s+/g, ' ')}`; };
+        entry.snippet = [near('itemsData', 1200), near('wsNRW_Script'), near('strScriptLabel'), near('GetItemList'), near('mxCardProduct', 900)].join('\n      ');
+      }
       if (url.hostname.endsWith("maximus.com.ar")) entry.message = `hidWebSiteID=${/hidWebSiteID/.test(body)} set-cookie=${res.headers.has("set-cookie")}`;
       entry.title = (body.match(/<title[^>]*>([^<]*)/i)?.[1] ?? '').trim().slice(0, 80);
       const classes = new Map();
