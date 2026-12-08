@@ -33,7 +33,20 @@ globalThis.fetch = async (input, init) => {
   const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
   try {
     const res = await nativeFetch(input, init);
-    current?.http.push({ host: url.hostname, path: url.pathname.slice(0, 80), status: res.status });
+    const entry = { host: url.hostname, path: (url.pathname + url.search).slice(0, 100), status: res.status };
+    current?.http.push(entry);
+    // Pista para un parser roto: tamaño, título y clases frecuentes de la respuesta.
+    res.clone().text().then(body => {
+      entry.bytes = body.length;
+      entry.title = (body.match(/<title[^>]*>([^<]*)/i)?.[1] ?? '').trim().slice(0, 80);
+      const classes = new Map();
+      for (const match of body.matchAll(/class="([^"]+)"/g)) {
+        for (const name of match[1].split(' ')) {
+          if (/prod|item|card|price|precio/i.test(name)) classes.set(name, (classes.get(name) ?? 0) + 1);
+        }
+      }
+      entry.classes = [...classes].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([name, count]) => `${name}:${count}`).join(' ');
+    }).catch(() => {});
     return res;
   } catch (error) {
     current?.http.push({ host: url.hostname, path: url.pathname.slice(0, 80), status: 'error', message: String(error?.cause?.code ?? error?.message ?? error).slice(0, 120) });
@@ -59,12 +72,16 @@ for (const storeId of STORES) {
       }
     } catch (e) { error = String(e?.message ?? e).slice(0, 200); }
     const mine = products.filter(p => !p.storeId || p.storeId === storeId || p.store === storeId);
-    const priced = mine.filter(p => Number(p.price ?? p.currentPrice) > 0);
-    const row = { ...current, ms: Date.now() - started, products: mine.length, priced: priced.length, sample: priced.slice(0, 2).map(p => ({ title: String(p.title ?? p.name).slice(0, 80), price: p.price ?? p.currentPrice, url: p.url })), error };
+    const priced = mine.filter(p => Number(p.lowestPrice ?? p.prices?.[0]?.price) > 0);
+    const row = { ...current, ms: Date.now() - started, products: mine.length, priced: priced.length, sample: priced.slice(0, 2).map(p => ({ title: String(p.name).slice(0, 80), price: p.lowestPrice, url: p.prices?.[0]?.url })), error };
     report.push(row);
     const codes = row.http.map(h => h.status).join(',');
     console.log(`${storeId.padEnd(14)} ${query.padEnd(20)} productos=${row.products} con_precio=${row.priced} http=[${codes}] ${error ?? ''}`);
     await new Promise(r => setTimeout(r, 2000));
+    for (const h of row.http) console.log(`    ${h.status} ${h.host}${h.path} ${h.bytes ?? ''}b «${h.title ?? ''}» ${h.message ?? ''} ${h.classes ?? ''}`);
+    for (const p of row.sample) console.log(`    ✓ ${p.title} $${p.price}`);
+    // Ante un bloqueo o error de red no insistir con las demás consultas.
+    if (row.products === 0 && row.http.length && row.http.every(h => h.status === 403 || h.status === 'error')) break;
   }
 }
 await writeFile(out, JSON.stringify(report, null, 2));
