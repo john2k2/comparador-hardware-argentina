@@ -132,9 +132,13 @@ async function scrapeXtpcCollection(query: string, category: HardwareCategory, s
     const url = `${XTPC_BASE_URL}/cat/search/${encodeURIComponent(query)}${page > 1 ? `/${page}` : ''}`;
     const pageProducts = await scrapeXtpcPage(url, category, signal).catch(() => []);
     if (pageProducts.length === 0) break;
+    const before = merged.size;
     for (const product of pageProducts) {
       if (!merged.has(product.id)) merged.set(product.id, product);
     }
+    // Xt-PC ignora /2 y /3 en la búsqueda y repite la página 1 (sonda del 08/12/2026):
+    // una página sin productos nuevos corta la paginación en vez de pedir otra igual.
+    if (merged.size === before) break;
   }
 
   return Array.from(merged.values());
