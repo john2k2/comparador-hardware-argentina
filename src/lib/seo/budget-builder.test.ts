@@ -45,15 +45,15 @@ function listed(
 }
 
 function reviewedGuideCatalog(gpuPrice: number): Product[] {
-  // Selección 2M del 09/10 como fixture contractual; no acredita precios actuales.
+  // Selección 2M revisada el 08/12 como fixture contractual; no acredita precios actuales.
   return [
     listed('cpu', 'Procesador AMD Ryzen 7 5700 AM4 con cooler', 'procesadores', 294_245),
     listed('gpu', 'Placa de Video Asrock Radeon RX 9060 XT 16GB GDDR6 Challenger OC', 'tarjetas-graficas', gpuPrice),
-    listed('ram', 'Memoria Mancer DDR4 16GB 3200MHz Vant S Black CL19', 'memoria-ram', 191_250),
-    listed('ssd', 'SSD Kingston 1TB NV3 NVMe Gen4', 'almacenamiento', 277_869),
+    listed('ram', 'Memoria Ram Merx Korei 16gb Ddr4 Udimm 3200mhz 1.2v', 'memoria-ram', 182_182),
+    listed('ssd', 'Disco Solido SSD Adata 512GB SU650SS SATA 520MB/s', 'almacenamiento', 129_200),
     listed('mother', 'Mother Asrock B550M-HDV DDR4 AM4', 'motherboards', 124_966),
     listed('psu', 'Fuente Asrock 750W 80 Plus Gold Steel Legend Full Modular ATX 3.1 PCIe 5.1 Cybenetics Platinum', 'fuentes-alimentacion', 130_850),
-    listed('case', 'Gabinete Antec VX310 RGB Black 4x120mm Vidrio Templado', 'gabinetes', 59_990),
+    listed('case', 'Gabinete Gamer Gigabyte C102G M-ATX White', 'gabinetes', 79_154),
   ];
 }
 
@@ -62,11 +62,11 @@ function entryGuideCatalog(): Product[] {
   const components: [string, string, HardwareCategory, number, number][] = [
     ['cpu', 'Procesador AMD Ryzen 5 5500 4.2GHz Turbo AM4 + Wraith Stealth Cooler', 'procesadores', 159_450, 13359],
     ['gpu', 'Placa de Video Asrock Intel ARC A380 6GB GDDR6 Challenger ITX OC', 'tarjetas-graficas', 266_691, 19298],
-    ['ram', 'Memoria Mancer DDR4 16GB 3200MHz Vant S Black CL19', 'memoria-ram', 191_850, 21515],
+    ['ram', 'Memoria Ram Merx Korei 16gb Ddr4 Udimm 3200mhz 1.2v', 'memoria-ram', 182_182, 43732],
     ['ssd', 'Disco Solido SSD Adata 512GB SU650SS SATA 520MB/s', 'almacenamiento', 120_650, 17143],
     ['mother', 'Mother Asrock B550M-HDV DDR4 AM4', 'motherboards', 121_050, 10535],
-    ['psu', 'Fuente Antec 650W 80 Plus Bronze ATX 3.1 PCIe 5.1 CSK650DC AR', 'fuentes-alimentacion', 74_252, 18257],
-    ['case', 'Gabinete Antec VX310 RGB Black 4x120mm Vidrio Templado', 'gabinetes', 60_360, 18607],
+    ['psu', 'Fuente Corsair Cx650 650w Atx 80 Plus Bronze', 'fuentes-alimentacion', 91_994, 121207],
+    ['case', 'Gabinete Gamer Gigabyte C102G M-ATX White', 'gabinetes', 79_154, 161611],
   ];
   return components.map(([id, name, category, amount, sourceId]) => {
     const slug = name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
@@ -82,15 +82,15 @@ function expandedGuideCatalog(gpuPrice = 947_350): Product[] {
   const components: [string, string, HardwareCategory, number, number][] = [
     ['cpu', 'Procesador AMD Ryzen 5 7600 5.1GHz Turbo AM5 + Wraith Stealth Cooler', 'procesadores', 360_150, 14309],
     ['gpu', 'Placa de Video Asrock Radeon RX 9060 XT 16GB GDDR6 Challenger OC', 'tarjetas-graficas', gpuPrice, 17960],
-    ['ram', 'Memoria KLEVV DDR5 32GB (2x16GB) 6000MHz BOLT V CL28', 'memoria-ram', 872_200, 21565],
+    ['ram', 'Memoria Ram Udimm Corsair Vengeance 16gb Ddr5 5200mhz Cl40 1.25v (2 X 8gb) Amd Expo - Grey', 'memoria-ram', 559_199, 44446],
     ['ssd', 'Disco Solido SSD M.2 Kingston 1TB NV3 6000MB/s NVMe PCI-E Gen4 x4', 'almacenamiento', 289_050, 16872],
     ['mother', 'Mother MSI B650M GAMING WIFI AM5 DDR5', 'motherboards', 188_985, 17076],
     ['psu', 'Fuente Asrock 750W 80 Plus Gold Steel Legend Full Modular ATX 3.1 PCIe 5.1 Cybenetics Platinum', 'fuentes-alimentacion', 130_000, 18173],
-    ['case', 'Gabinete Antec VX310 RGB Black 4x120mm Vidrio Templado', 'gabinetes', 59_990, 18607],
+    ['case', 'Gabinete Gamer Gigabyte C102G M-ATX White', 'gabinetes', 79_154, 161611],
   ];
   return components.map(([id, name, category, amount, sourceId]) => {
     const slug = name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-    const sku = id === 'ram' ? 'KD5AGUA80-60B280H' : id === 'case' ? '0-761345-10232-2' : undefined;
+    const sku: string | undefined = undefined;
     return product({ id: `expanded-${id}`, name, category,
       specs: sku ? { SKU: sku } : {},
       prices: [price({ storeId: 'compragamer', storeName: 'CompraGamer', price: amount,
@@ -286,8 +286,9 @@ describe('resolveLiveGuideSlots', () => {
     expect(resolved.motherboard.name).toMatch(/B550M-HDV/i);
     expect(resolved.inStockSlots).toBe(7);
     expect(resolved.hasEstimates).toBe(false);
-    expect(resolved.catalogTotal).toBe(994_303);
-    expect(resolved.catalogTotal).toBeLessThanOrEqual(guide.budget);
+    expect(resolved.catalogTotal).toBe(1_021_171);
+    // La referencia admite hasta un 10% de margen editorial.
+    expect(resolved.catalogTotal).toBeLessThanOrEqual(guide.budget * 1.1);
     expect(resolved.fitsBudget).toBe(true);
   });
 
@@ -303,8 +304,8 @@ describe('resolveLiveGuideSlots', () => {
   });
 
   it.each([
-    { gpuPrice: 372_388, total: 1_100_000, fitsBudget: true },
-    { gpuPrice: 372_389, total: 1_100_001, fitsBudget: false },
+    { gpuPrice: 345_520, total: 1_100_000, fitsBudget: true },
+    { gpuPrice: 345_521, total: 1_100_001, fitsBudget: false },
   ])('trata un millón como techo editorial de $total', ({ gpuPrice, total, fitsBudget }) => {
     const guide = getBudgetGuideBySlug('pc-gamer-1-millon')!;
     const catalog = entryGuideCatalog();
@@ -339,17 +340,17 @@ describe('resolveLiveGuideSlots', () => {
     const resolved = resolveLiveGuideSlots(guide, expandedGuideCatalog());
     expect(resolved.inStockSlots).toBe(7);
     expect(resolved.hasEstimates).toBe(false);
-    expect(resolved.catalogTotal).toBe(2_847_725);
+    expect(resolved.catalogTotal).toBe(2_553_888);
     expect(resolved.fitsBudget).toBe(true);
     expect(resolved.cpu.name).toMatch(/Wraith Stealth/);
-    expect(resolved.ram.name).toContain('2x16GB');
+    expect(resolved.ram.name).toMatch(/2 X 8gb/i);
     expect(resolved.gpu.name).toContain('16GB');
   });
 
   it.each([
-    { gpuPrice: 1_099_625, total: 3_000_000, fitsBudget: true },
-    { gpuPrice: 1_399_625, total: 3_300_000, fitsBudget: true },
-    { gpuPrice: 1_399_626, total: 3_300_001, fitsBudget: false },
+    { gpuPrice: 1_393_462, total: 3_000_000, fitsBudget: true },
+    { gpuPrice: 1_693_462, total: 3_300_000, fitsBudget: true },
+    { gpuPrice: 1_693_463, total: 3_300_001, fitsBudget: false },
   ])('trata tres millones como techo editorial para $total', ({ gpuPrice, total, fitsBudget }) => {
     const guide = getBudgetGuideBySlug('pc-gamer-3-millones')!;
     const resolved = resolveLiveGuideSlots(guide, expandedGuideCatalog(gpuPrice));
@@ -391,20 +392,20 @@ describe('resolveLiveGuideSlots', () => {
     const resolved = resolveLiveGuideSlots(guide, catalog);
     expect(resolved.inStockSlots).toBe(7);
     expect(resolved.hasEstimates).toBe(false);
-    expect(resolved.catalogTotal).toBe(1_979_170);
+    expect(resolved.catalogTotal).toBe(1_840_597);
     expect(resolved.catalogTotal).toBeLessThan(guide.budget);
     expect(resolved.fitsBudget).toBe(true);
     expect(resolved.cpu.name).toMatch(/5700.*cooler/i);
     expect(resolved.motherboard.name).toContain('B550M-HDV');
-    expect(resolved.ram.name).toContain('DDR4');
+    expect(resolved.ram.name).toMatch(/ddr4/i);
     expect(resolved.gpu.name).toContain('16GB');
   });
 
   it.each([
-    { gpuPrice: 520_830, total: 1_600_000, fitsBudget: true },
-    { gpuPrice: 920_830, total: 2_000_000, fitsBudget: true },
-    { gpuPrice: 1_120_830, total: 2_200_000, fitsBudget: true },
-    { gpuPrice: 1_120_831, total: 2_200_001, fitsBudget: false },
+    { gpuPrice: 659_403, total: 1_600_000, fitsBudget: true },
+    { gpuPrice: 1_059_403, total: 2_000_000, fitsBudget: true },
+    { gpuPrice: 1_259_403, total: 2_200_000, fitsBudget: true },
+    { gpuPrice: 1_259_404, total: 2_200_001, fitsBudget: false },
   ])('trata dos millones como techo editorial para $total', ({ gpuPrice, total, fitsBudget }) => {
     const guide = getBudgetGuideBySlug('pc-gamer-2-millones')!;
     const resolved = resolveLiveGuideSlots(guide, reviewedGuideCatalog(gpuPrice));

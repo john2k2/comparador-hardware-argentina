@@ -86,7 +86,7 @@ describe('continuar una guía incompleta', () => {
     const ram = section.find('li').filter((_, node) => $(node).find('h3').text() === 'MEMORIA RAM');
     const search = new URL(ram.find('a').first().attr('href')!, 'https://example.test');
     expect(search.pathname).toBe('/search');
-    expect(search.searchParams.get('q')).toBe(guide.components.ram.exactPartNumber);
+    expect(search.searchParams.get('q')).toBe(guide.components.ram.exactPartNumber ?? guide.components.ram.searchTerms[0]);
     expect(search.searchParams.get('category')).toBe('memoria-ram');
     expect(ram.find('a').last().attr('href')).toBe('/comparar/memoria-ram');
     expect(ram.text()).toContain(guide.components.ram.name);
