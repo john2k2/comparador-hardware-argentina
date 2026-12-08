@@ -127,3 +127,39 @@ for (const [query, category] of GUIDE_QUERIES) {
     await new Promise(r => setTimeout(r, 1500));
   }
 }
+
+// Maximus (08/12/2026): la búsqueda devuelve {"d":"-9"}. Probar qué etiqueta de script acepta hoy.
+if (STORES.includes('maximus')) {
+  const base = 'https://www.maximus.com.ar';
+  const searchUrl = `${base}/Productos/maximus.aspx?/CAT=-1/SCAT=-1/M=-1/BUS=rtx%205060/OR=1/PAGE=1/`;
+  const ua = 'Mozilla/5.0 (compatible; ComparadorHardwareBot/1.0; +https://www.comparador-hardware.com.ar/acerca#tiendas)';
+  const page = await nativeFetch(searchUrl, { headers: { 'User-Agent': ua, Accept: 'text/html' } });
+  const html = await page.text();
+  const ws = html.match(/id="hidWebSiteID"\s+value="([^"]+)"/i)?.[1];
+  const cookie = (page.headers.getSetCookie?.() ?? []).map(c => c.split(';')[0]).join('; ');
+  const base3 = { ws_id: ws, comp_id: 1, prli_id: 17, cust_id: -1, page: 1, cat_id: -1, subcat_id: -1, brand_id: -1, local: 0, search: 'rtx 5060', order: 1, price_min: '', price_max: '', wco_tV: [] };
+  const tries = [
+    ['web.MAX.GetItemList4Search_v3', base3],
+    ['web.MAX.GetItemList4Search_v3_V6', base3],
+    ['web.MAX.GetItemList4Search_v4', base3],
+    ['web.MAX.GetItemList4Search_v5', base3],
+    ['web.MAX.GetItemDataSearch_IncludingOutOfStock_v3', { prli_id: '17', comp_id: '1', ws_id: ws, search: 'rtx 5060' }],
+  ];
+  for (const [label, params] of tries) {
+    const res = await nativeFetch(`${base}/wfmWebSite2.aspx/wsNRW_Script`, { method: 'POST', headers: {
+      'Content-Type': 'application/json; charset=UTF-8', Accept: 'application/json, text/javascript, */*; q=0.01',
+      'X-Requested-With': 'XMLHttpRequest', Origin: base, Referer: searchUrl, 'User-Agent': ua, ...(cookie ? { Cookie: cookie } : {}) },
+      body: JSON.stringify({ guidWS_Id: ws, strScriptLabel: label, JSonParameters: JSON.stringify(params) }) });
+    const text = await res.text();
+    console.log(`MAXIMUS-LABEL ${label} ${res.status} ${text.length}b ${text.slice(0, 400).replace(/\s+/g, ' ')}`);
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  // Pistas de cómo arma la página la llamada de búsqueda.
+  for (const needle of ['FetchItemListData(', 'GetItemList4Search_v', 'funScript("web.MAX.GetItemList']) {
+    let at = -1; let shown = 0;
+    while ((at = html.indexOf(needle, at + 1)) >= 0 && shown < 3) {
+      const ctx = html.slice(Math.max(0, at - 300), at + 300).replace(/\s+/g, ' ');
+      if (/funScript|PageMethods|JSON\.stringify/.test(ctx)) { console.log(`MAXIMUS-CTX ${needle}: ${ctx}`); shown++; }
+    }
+  }
+}
