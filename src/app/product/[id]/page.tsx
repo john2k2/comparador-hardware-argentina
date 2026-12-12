@@ -9,8 +9,7 @@ import {
   readCanonicalProductIdForProductId,
   readProductDetailByIdFromDatabase,
 } from '@/lib/persistence/product-read';
-import { getAvailableComparableStorePrices } from '@/lib/price-utils';
-import { decideProductPageIndexing } from '@/lib/seo/product-indexing';
+import { countIndexableComparableStores, decideProductPageIndexing } from '@/lib/seo/product-indexing';
 import { serializeJsonLd } from '@/lib/seo/serialize-jsonld';
 import { SITE_NAME } from '@/lib/site-config';
 import type { Product } from '@/lib/types';
@@ -86,7 +85,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const description = buildProductDescription(product);
   const canonicalProductId = product.canonicalProductKey ? await canonicalRead : null;
   const resolvedCanonicalId = canonicalProductId ?? id;
-  const comparableStoreCount = getAvailableComparableStorePrices(product.prices, product).length;
+  const comparableStoreCount = countIndexableComparableStores(product, getPresentationNow());
   const indexing = decideProductPageIndexing({
     product,
     resolvedCanonicalId,
@@ -151,7 +150,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
     }
   }
   
-  const comparableStoreCount = getAvailableComparableStorePrices(product.prices, product).length;
+  const comparableStoreCount = countIndexableComparableStores(product, getPresentationNow());
   const indexing = decideProductPageIndexing({
     product,
     resolvedCanonicalId: id,
