@@ -180,3 +180,37 @@ test('rechazar permite abrir el juego sin analítica; aceptar registra una sola 
   await page.evaluate(() => window.dispatchEvent(new Event('cha-analytics-ready')));
   expect(await events()).toEqual([['event', 'affiliate_pilot_view', expect.objectContaining({ offer_count: ENEBA_REVIEWED_GAMES.length, pilot_status: 'ready' })]]);
 });
+
+test('HOHOHO12 sólo aparece en Chivalry II y se retira al comenzar el viernes argentino', async ({ page }) => {
+  const cutoff = Date.parse('2026-12-18T00:00:00-03:00');
+  // Después de la campaña, seguir probando que la selección renovada no recupere el cupón.
+  const time = new Date(Math.max(cutoff - 70_000, Date.parse(ENEBA_REVIEWED_GAMES[0].reviewedAt)));
+  const date = time.toISOString();
+  const offers = snapshot.offers.map((offer) => ({ ...offer, observedAt: date }));
+  await page.clock.install({ time });
+  await page.route('**/api/juegos-digitales', (route) => route.fulfill({ json: {
+    status: 'ready', offers, fetchedAt: date, feedUpdatedAt: date,
+  } }));
+  const coupon = page.getByText('HOHOHO12', { exact: true });
+  await page.goto('/');
+  await expect(page.getByRole('complementary', { name: 'Juegos para PC en Eneba' })).toBeVisible();
+  await expect(coupon).toHaveCount(0);
+  await page.goto('/juegos-digitales');
+  const card = page.getByRole('article').filter({ hasText: 'Chivalry II' });
+  await expect(page.getByRole('article')).toHaveCount(offers.length);
+  if (time.getTime() > cutoff - 70_000) {
+    await page.clock.fastForward(70_000);
+    await expect(coupon).toHaveCount(0);
+    await expect(card).toContainText('Desde ARS');
+    return;
+  }
+  await expect(coupon).toHaveCount(1);
+  await expect(card).toContainText('12% de descuento con HOHOHO12');
+  await page.clock.pauseAt(new Date(cutoff - 10_000));
+  await page.clock.fastForward(9_999);
+  await expect(coupon).toBeVisible();
+  await page.clock.fastForward(1);
+  await expect(coupon).toHaveCount(0);
+  await expect(card).toContainText('Desde ARS');
+  await expect(card.getByRole('link', { name: /Ver Chivalry II en Eneba/ })).toHaveAttribute('rel', /sponsored/);
+});

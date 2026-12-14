@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { isEnebaOfferFresh, readEnebaSnapshot, type EnebaSnapshot } from '@/lib/eneba/pilot';
+import { CHIVALRY_COUPON_END, showChivalryCoupon } from '@/lib/eneba/chivalry-coupon';
 import { trackEnebaClick, trackEnebaPilotView } from '@/lib/eneba/analytics';
 import { ANALYTICS_READY_EVENT } from '@/lib/analytics/consent';
 import { OfferReportLink } from '@/components/commercial/OfferReportLink';
@@ -50,7 +51,12 @@ export function DigitalGames({ testData = false }: { testData?: boolean } = {}) 
     const updateClock = () => setNow(Date.now());
     updateClock();
     const interval = window.setInterval(updateClock, 30_000);
+    // Retirar el cupón al corte incluso entre dos actualizaciones o al volver a una pestaña suspendida.
+    const remaining = CHIVALRY_COUPON_END - Date.now();
+    const cutoff = remaining > 0 && remaining <= 2_147_483_647 ? window.setTimeout(updateClock, remaining) : undefined;
     window.addEventListener('focus', updateClock);
+    window.addEventListener('pageshow', updateClock);
+    document.addEventListener('visibilitychange', updateClock);
     void fetch('/api/juegos-digitales', { signal: controller.signal, cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) throw new Error('unavailable');
@@ -64,7 +70,10 @@ export function DigitalGames({ testData = false }: { testData?: boolean } = {}) 
     return () => {
       controller.abort();
       window.clearInterval(interval);
+      window.clearTimeout(cutoff);
       window.removeEventListener('focus', updateClock);
+      window.removeEventListener('pageshow', updateClock);
+      document.removeEventListener('visibilitychange', updateClock);
     };
   }, []);
 
@@ -159,6 +168,12 @@ export function DigitalGames({ testData = false }: { testData?: boolean } = {}) 
                     <p><span className="text-xs text-muted-foreground">Desde </span><span className="text-xl font-bold text-primary">{formatPrice(offer.price)}</span></p>
                     {!sharedObservedAt && <p className="mt-2 text-xs text-muted-foreground">Feed actualizado: <time dateTime={offer.observedAt}>{formatDate(offer.observedAt)} (hora argentina)</time>.</p>}
                   </div>
+                  {showChivalryCoupon(offer, now) && (
+                    <p className="mt-3 border-l-4 border-secondary bg-muted px-3 py-2 text-xs leading-5">
+                      <strong>12% de descuento con <code>HOHOHO12</code></strong> en Eneba.
+                      {' '}Probalo en el carrito y revisá el total con cargos antes de pagar.
+                    </p>
+                  )}
                   {/* Evento propio del piloto; los clics genéricos de GA4 no se suman a éste. */}
                   <a id={`eneba-game-${offer.id}`} href={offer.url} target="_blank" rel="sponsored nofollow noopener noreferrer"
                     onClick={(event) => {
