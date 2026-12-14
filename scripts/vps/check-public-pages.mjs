@@ -8,6 +8,7 @@
 // Una página que falla se reintenta una vez a los 20 s: un corte de red no es una caída.
 // Sale con código 1 si alguna página falla; imprime una línea JSON por página.
 import { chromium } from 'playwright';
+import { observeSearch } from '../lib/search-diagnostics.mjs';
 
 const base = (process.argv[2] ?? 'https://www.comparador-hardware.com.ar').replace(/\/$/, '');
 // Búsquedas populares de cada categoría grande: el 30/11/2026 la búsqueda agrupada daba error en
@@ -44,6 +45,7 @@ async function check(path) {
     const url = new URL(response.url());
     if (response.status() >= 400 && url.hostname.replace(/^www\./, '') === host) failed.push(`${response.status()} ${url.pathname.slice(0, 100)}`);
   });
+  const diagnostics = path.startsWith('/search?') ? observeSearch(page) : null;
   let status = 0;
   try {
     const response = await page.goto(base + path, { waitUntil: 'load', timeout: 60000 });
@@ -52,8 +54,11 @@ async function check(path) {
   } catch (error) {
     errors.push(`NAV ${error.message.slice(0, 160)}`);
   }
+  // Cerrar la página cancela solicitudes y borraría la evidencia de la espera.
+  const search = diagnostics?.();
   await page.close();
   return { path, ok: status === 200 && !failed.length && !errors.length, status,
+    ...(search && { search }),
     failed: [...new Set(failed)].slice(0, 5), errors: [...new Set(errors)].slice(0, 3),
     ...(warnings.length ? { warnings: [...new Set(warnings)].slice(0, 2) } : {}) };
 }
@@ -62,7 +67,7 @@ for (const path of pages) {
   let result = await check(path);
   if (!result.ok) {
     await new Promise(resolve => setTimeout(resolve, 20000));
-    result = { ...(await check(path)), retried: true };
+    result = { ...(await check(path)), retried: true, ...(result.search && { firstAttempt: result }) };
   }
   if (!result.ok) failures++;
   console.log(JSON.stringify(result));
