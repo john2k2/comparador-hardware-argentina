@@ -7,7 +7,7 @@ import { buildIdentityEvidence, hasExplicitIdentityConflict } from '@/lib/qualit
 
 export type IdentityPageOptions = { minPrice?: number; maxPrice?: number; sortBy?: ProductSort };
 
-/** El mínimo SQL sale de una oferta actual con stock que la tarjeta no acepta como la misma pieza.
+/** El mínimo SQL puede no estar entre las ofertas comparables de la tarjeta.
  * Pasa en la búsqueda agrupada por modelo: SQL compara cada oferta con el nombre de su propia fila y
  * TypeScript con el de la ganadora del grupo. Una oferta vencida no cuenta acá: esa diferencia la
  * resuelve quien llama (relee la base o rechaza la página), como antes.
@@ -15,7 +15,14 @@ export type IdentityPageOptions = { minPrice?: number; maxPrice?: number; sortBy
 function hasIdentityPriceGap(product: Product): boolean {
   const currentWithStock = product.prices.some((offer) => offer.price === product.lowestPrice
     && (offer.stock === 'in-stock' || offer.stock === 'low-stock') && isCatalogOfferFresh(offer.lastUpdated));
-  if (!currentWithStock) return false;
+  if (!currentWithStock) {
+    // En CPU, SQL resume el grupo antes de conservar sólo la copia más nueva
+    // por tienda y URL. Si el mínimo desapareció, usar las ofertas vigentes
+    // de la tarjeta. Si aún figura vencido o sin stock, corresponde releer.
+    return product.category === 'procesadores' && product.lowestPrice > 0
+      && !product.prices.some(offer => offer.price === product.lowestPrice)
+      && getRecentProductOffers(product).length > 0;
+  }
   const comparable = getRecentProductOffers(product).map((offer) => offer.price);
   return !comparable.length || Math.min(...comparable) !== product.lowestPrice;
 }

@@ -70,6 +70,14 @@ describe('guard de identidad para páginas SQL antiguas', () => {
       expect(hasCurrentSearchPagePrices(rows)).toBe(false);
     }
   });
+  it('no reconstruye mínimos ausentes de otra categoría ni de CPU sin ofertas vigentes', () => {
+    const valid = storagePageFixture()[1];
+    const other = { ...valid, lowestPrice: 300000 };
+    const cpu: Product = { ...other, category: 'procesadores', name: 'AMD Ryzen 5 5600', prices: [] };
+    const products = [other, cpu];
+    expect(guardIdentityPage(products).products).toBe(products);
+    expect(hasCurrentSearchPagePrices(products)).toBe(false);
+  });
   it('una oferta actual con revisión pendiente no queda como mínimo de la tarjeta', () => {
     // 01/12/2026: en la búsqueda agrupada esa oferta era el mínimo SQL y la página terminaba en error.
     const product = storagePageFixture()[1];

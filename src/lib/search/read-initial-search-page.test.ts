@@ -150,6 +150,33 @@ describe('initial catalog page', () => {
     expect(result.pagination).toMatchObject({ total: 1501, page: 2, offset: 12 });
   });
 
+  it('resuelve la primera página de CPU si el mínimo SQL desapareció al deduplicar la publicación', async () => {
+    const cpu = { ...product(), lowestPrice: 160_000 };
+    readPage.mockResolvedValue(page([cpu]));
+    const result = await readInitialSearchPage(parseSearchState({ q: 'ryzen 5600' }));
+    expect(result.products[0]).toMatchObject({ lowestPrice: 185_000, highestPrice: 189_999 });
+    expect(result.products[0].prices).toEqual(cpu.prices);
+    expect(cpu.lowestPrice).toBe(160_000);
+    expect(readPage).toHaveBeenCalledTimes(1);
+    expect(result.pagination.total).toBe(1501);
+  });
+
+  it('vuelve a aplicar el presupuesto al mínimo de CPU corregido', async () => {
+    readPage.mockResolvedValue(page([{ ...product(), lowestPrice: 160_000 }]));
+    const result = await readInitialSearchPage(parseSearchState({ q: 'ryzen 5600', maxPrice: '170000' }));
+    expect(result.products).toHaveLength(0);
+    expect(result.pagination).toMatchObject({ total: 1501, identityExcludedOnPage: 1 });
+  });
+
+  it('relee la página si el mínimo de CPU sigue en la tarjeta sin stock', async () => {
+    const cpu = product();
+    cpu.prices[0].stock = 'out-of-stock';
+    readPage.mockResolvedValueOnce(page([cpu])).mockResolvedValueOnce(page([product('actual')]));
+    const result = await readInitialSearchPage(parseSearchState({ q: 'ryzen 5600' }));
+    expect(readPage).toHaveBeenCalledTimes(2);
+    expect(result.products[0].id).toBe('actual');
+  });
+
   it('rereads when the cached cheapest offer expired even if a dearer one is still current', async () => {
     const staleMinimum = product('old-minimum');
     staleMinimum.prices[0].lastUpdated = new Date(Date.now() - CATALOG_OFFER_FRESH_MS - 1);
