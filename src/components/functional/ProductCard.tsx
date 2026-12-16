@@ -29,8 +29,7 @@ export interface ProductCardProps {
   returnTo?: string | null;
   surface?: 'search_results' | 'home_featured' | 'home_latest_offers' | 'home_recent' | 'home_price_drop' | 'home_popular' | 'related_products' | 'store_landing';
   position?: number;
-  /** high: candidata a LCP; eager: visible al cargar; lazy: debajo del pliegue. */
-  imageLoading?: 'high' | 'eager' | 'lazy';
+  highPriorityImage?: boolean;
   /**
    * row: en celular (< 640 px) la tarjeta es una fila de una lista continua, sin borde ni sombra
    * propios, y «Reportar precio o enlace» queda en la ficha. Desde 640 px es la tarjeta de siempre.
@@ -65,7 +64,7 @@ export const ProductCard = React.memo(function ProductCard({
   returnTo = null,
   surface,
   position,
-  imageLoading = 'lazy',
+  highPriorityImage = false,
   layout = 'card',
 }: ProductCardProps) {
   // La fila también sirve para la tarjeta compacta (portada): desde 640 px sigue siendo compacta.
@@ -183,8 +182,7 @@ export const ProductCard = React.memo(function ProductCard({
             <ProductImageWithFallback
               src={getProductImageSource(product)}
               alt={displayName}
-              eager={imageLoading !== 'lazy'}
-              highPriority={imageLoading === 'high'}
+              highPriority={highPriorityImage}
               className="object-contain p-1.5 sm:p-2 w-full h-full transition-transform duration-200 motion-safe:group-hover:scale-[1.03]"
               fallbackClassName="p-4 opacity-50 image-pixelated"
             />

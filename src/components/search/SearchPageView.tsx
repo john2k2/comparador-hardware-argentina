@@ -135,7 +135,7 @@ export function SearchPageView({
                 emptyMessage="No se encontraron productos"
                 returnTo={searchRoute}
                 surface="search_results"
-                priorityCount={2}
+                prioritizeFirstImage
                 layout="table"
               />
             )}

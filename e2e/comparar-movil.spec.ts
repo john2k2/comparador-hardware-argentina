@@ -142,3 +142,38 @@ for (const width of [1024, 1440]) {
     });
   });
 }
+
+// Las fotos de tiendas pueden tardar más que la navegación. Retener la respuesta
+// hasta después de load reproduce el problema sin depender de una tienda real.
+for (const width of [390, 1366]) {
+  for (const path of ['/search?q=ryzen', LANDING, '/comparar/placas-de-video']) {
+    test(`fotos lentas en ${path} a ${width} px permiten cargar y leer los precios`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const { promise, resolve } = Promise.withResolvers<void>();
+      const photo = /\/pixel-box\.svg\?producto=fixture-/;
+      await page.route(photo, async route => {
+        await promise;
+        await route.fulfill({ status: 404, body: '' });
+      });
+      const photos = page.locator('#product-grid-start article img');
+      const first = page.locator('#product-grid-start a[href^="/product/"]').first();
+      try {
+        await Promise.all([
+          page.waitForRequest(photo, { timeout: 10_000 }),
+          page.goto(path, { waitUntil: 'domcontentloaded' }),
+        ]);
+        await page.waitForLoadState('load', { timeout: 5000 });
+        await expect(first).toBeVisible();
+        await expect(first).toContainText('$');
+        await expect(photos.first()).toHaveAttribute('fetchpriority', 'high');
+        expect(await photos.evaluateAll(images => images.every(img => img.getAttribute('loading') === 'lazy'))).toBe(true);
+        await first.focus();
+        await expect(first).toBeFocused();
+      } finally {
+        resolve();
+      }
+      await expect(photos.first()).toHaveAttribute('src', '/pixel-box.svg');
+      await expect(first).toContainText('$');
+    });
+  }
+}

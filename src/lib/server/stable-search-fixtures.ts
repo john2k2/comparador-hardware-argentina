@@ -43,6 +43,8 @@ function createProduct(input: {
 
   return {
     id: input.id,
+    // Una URL por tarjeta permite demorar sólo las fotos sin interceptar el reemplazo.
+    image: `/pixel-box.svg?producto=${input.id}`,
     name: input.name,
     category: input.category,
     brand: input.brand,

@@ -14,12 +14,8 @@ export interface ProductGridProps {
   compact?: boolean;
   returnTo?: string | null;
   surface?: 'search_results' | 'home_featured' | 'home_latest_offers' | 'home_recent' | 'home_price_drop' | 'home_popular' | 'related_products';
-  /**
-   * Tarjetas que cargan su foto sin esperar (la primera con prioridad alta).
-   * Medición del 01/12/2026: en la búsqueda móvil el LCP era la foto de la
-   * primera tarjeta, cargada en diferido, a 4,9 s.
-   */
-  priorityCount?: number;
+  /** Prioriza la primera foto visible sin bloquear la carga si la tienda tarda. */
+  prioritizeFirstImage?: boolean;
   /** row: lista continua de filas en celular (ver ProductCard); desde 640 px, la grilla de siempre. */
   /** table: como row y, desde 1024 px, filas de tabla en una lista (búsqueda y categorías). */
   layout?: 'card' | 'row' | 'table';
@@ -33,7 +29,7 @@ export function ProductGrid({
   compact = false,
   returnTo,
   surface,
-  priorityCount = 0,
+  prioritizeFirstImage = false,
   layout = 'card',
 }: ProductGridProps) {
   const row = layout !== 'card';
@@ -69,7 +65,7 @@ export function ProductGrid({
           compact={compact}
           layout={layout}
           position={index + 1}
-          imageLoading={index >= priorityCount ? 'lazy' : index === 0 ? 'high' : 'eager'}
+          highPriorityImage={prioritizeFirstImage && index === 0}
         />
       ))}
     </div>

@@ -45,7 +45,8 @@ async function check(path) {
     const url = new URL(response.url());
     if (response.status() >= 400 && url.hostname.replace(/^www\./, '') === host) failed.push(`${response.status()} ${url.pathname.slice(0, 100)}`);
   });
-  const diagnostics = path.startsWith('/search?') ? observeSearch(page) : null;
+  const diagnostics = path.startsWith('/search?') || path.startsWith('/comparar/')
+    ? observeSearch(page) : null;
   let status = 0;
   try {
     const response = await page.goto(base + path, { waitUntil: 'load', timeout: 60000 });
