@@ -129,13 +129,13 @@ export function SearchPageView({
             {showNoResultsState && <SearchEmptyState key={searchRoute} searchRoute={searchRoute} hasActiveFilters={hasActiveFilters} onClearFilters={onClearFilters} onRetry={() => onSearch(searchQuery)} onShowReferences={() => onFiltersChange({ includeUnavailable: true })} />}
             {showIdleState && <IdleState />}
             {!searchError && !showNoResultsState && !showIdleState && (
+              // Las fotos de tiendas no deben bloquear la carga del documento de búsqueda.
               <ProductGrid
                 products={products}
                 isLoading={isBusy}
                 emptyMessage="No se encontraron productos"
                 returnTo={searchRoute}
                 surface="search_results"
-                priorityCount={2}
                 layout="table"
               />
             )}
