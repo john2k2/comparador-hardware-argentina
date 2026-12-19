@@ -141,8 +141,8 @@ function ProductFinder({ category, side, selected, onSelect, onInteract }: {
   );
 }
 
-export function ProductComparisonBuilder() {
-  const [category, setCategory] = useState<HardwareCategory>('procesadores');
+export function ProductComparisonBuilder({ initialCategory }: { initialCategory?: HardwareCategory }) {
+  const [category, setCategory] = useState<HardwareCategory>(initialCategory ?? 'procesadores');
   const [useCase, setUseCase] = useState<ComparisonUseCase>('gaming');
   const [left, setLeft] = useState<Product | null>(null);
   const [right, setRight] = useState<Product | null>(null);
@@ -164,7 +164,7 @@ export function ProductComparisonBuilder() {
       if (controller.signal.aborted) return;
       let saved: ReturnType<typeof decodeComparisonSelection> = null;
       try { saved = decodeComparisonSelection(window.sessionStorage.getItem(COMPARISON_SELECTION_KEY)); } catch { /* Almacenamiento no disponible. */ }
-      if (saved) {
+      if (saved && (!initialCategory || saved.category === initialCategory)) {
         const savedCategory = saved.category;
         setCategory(saved.category);
         setUseCase(saved.useCase);
@@ -189,13 +189,20 @@ export function ProductComparisonBuilder() {
     }
     void restore();
     return () => controller.abort();
-  }, []);
+  }, [initialCategory]);
 
   useEffect(() => {
     if (!selectionInitialized) return;
     const snapshot = encodeComparisonSelection({ category, useCase, leftId: left?.id ?? null, rightId: right?.id ?? null });
-    try { if (snapshot) window.sessionStorage.setItem(COMPARISON_SELECTION_KEY, snapshot); } catch { /* La selección sigue disponible en esta página. */ }
-  }, [category, useCase, left, right, selectionInitialized]);
+    try {
+      // Abrir otra categoría sin elegir productos conserva la comparación anterior.
+      if (initialCategory && !left && !right) {
+        const previous = decodeComparisonSelection(window.sessionStorage.getItem(COMPARISON_SELECTION_KEY));
+        if (previous && previous.category !== category) return;
+      }
+      if (snapshot) window.sessionStorage.setItem(COMPARISON_SELECTION_KEY, snapshot);
+    } catch { /* La selección sigue disponible en esta página. */ }
+  }, [category, useCase, left, right, selectionInitialized, initialCategory]);
   const [comparisonNow, setComparisonNow] = useState(0);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -215,6 +222,9 @@ export function ProductComparisonBuilder() {
     window.addEventListener('focus', update);
     return () => { clearTimeout(timer); window.removeEventListener('focus', update); };
   }, [left, right]);
+  const returnTo = initialCategory
+    ? encodeURIComponent(`/comparativa/comparar?category=${category}`)
+    : '/comparativa/comparar';
   const comparison = useMemo(() => comparisonNow > 0 && left && right && left.category === category && right.category === category
     ? compareProducts(left, right, useCase, comparisonNow) : null, [left, right, useCase, category, comparisonNow]);
 
@@ -330,8 +340,8 @@ export function ProductComparisonBuilder() {
           </section>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Link href={`/product/${encodeURIComponent(left.id)}?from=/comparativa/comparar`} onClick={() => trackComparisonProductOpen({ left, right, useCase }, 'a')} className="border-2 border-border p-3 text-center text-[12px] font-bold hover:border-primary">VER PRECIOS DE A</Link>
-            <Link href={`/product/${encodeURIComponent(right.id)}?from=/comparativa/comparar`} onClick={() => trackComparisonProductOpen({ left, right, useCase }, 'b')} className="border-2 border-border p-3 text-center text-[12px] font-bold hover:border-primary">VER PRECIOS DE B</Link>
+            <Link href={`/product/${encodeURIComponent(left.id)}?from=${returnTo}`} onClick={() => trackComparisonProductOpen({ left, right, useCase }, 'a')} className="border-2 border-border p-3 text-center text-[12px] font-bold hover:border-primary">VER PRECIOS DE A</Link>
+            <Link href={`/product/${encodeURIComponent(right.id)}?from=${returnTo}`} onClick={() => trackComparisonProductOpen({ left, right, useCase }, 'b')} className="border-2 border-border p-3 text-center text-[12px] font-bold hover:border-primary">VER PRECIOS DE B</Link>
           </div>
 
           <AdvisoryCta surface="product_comparison" />

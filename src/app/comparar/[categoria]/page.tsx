@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: CategoryLandingProps): Promis
 // buscador, así el acceso al comparador sigue en la primera pantalla del celular.
 // En celular (< 640 px) título y texto corto van a la izquierda y el botón a la derecha: el
 // recuadro medía 241 px a 390 de ancho (03/12/2026). Desde 640 px no cambia.
-function ComparisonIntro({ copy }: { copy: ComparisonIntroCopy }) {
+function ComparisonIntro({ copy, category }: { copy: ComparisonIntroCopy; category: HardwareCategory }) {
   return (
     <section className="mb-5 min-w-0" aria-label={copy.label}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-2 border-border bg-card p-3 sm:block sm:p-4 md:p-6">
@@ -60,7 +60,7 @@ function ComparisonIntro({ copy }: { copy: ComparisonIntroCopy }) {
         <p className="hidden sm:block font-body text-sm mt-3 mb-4 max-w-[75ch]">{copy.text}</p>
         {/* Un solo texto: en celular se ve «Comparar dos» y el resto queda para lectores de pantalla.
             El span envolvente conserva los espacios dentro del inline-flex del botón. */}
-        <Link href="/comparativa/comparar" prefetch={false}
+        <Link href={`/comparativa/comparar?category=${category}`} prefetch={false}
           className="pixel-button inline-flex min-h-11 items-center text-xs max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1">
           <span>Comparar dos<span className="max-sm:sr-only"> {copy.ctaTarget}</span><span aria-hidden="true" className="max-sm:hidden"> →</span></span>
         </Link>
@@ -83,7 +83,7 @@ export default async function CategoryLandingPage({ params }: CategoryLandingPro
   return <>
     <SearchExperience
       state={buildCategoryLandingState(category)}
-      landingIntro={comparisonIntro ? <ComparisonIntro copy={comparisonIntro} /> : undefined}
+      landingIntro={comparisonIntro ? <ComparisonIntro copy={comparisonIntro} category={category} /> : undefined}
     />
     <div className="container mx-auto px-4"><BuilderCta /></div>
   </>;

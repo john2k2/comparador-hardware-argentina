@@ -43,7 +43,7 @@ test.describe('comparar en celular', () => {
     await expect(intro.getByText('No reemplaza pruebas de rendimiento.', { exact: false })).toBeVisible();
     const cta = intro.getByRole('link', { name: 'Comparar dos procesadores' });
     await expect(cta).toBeVisible();
-    await expect(cta).toHaveAttribute('href', '/comparativa/comparar');
+    await expect(cta).toHaveAttribute('href', '/comparativa/comparar?category=procesadores');
     const ctaBox = await cta.boundingBox();
     expect(ctaBox!.height).toBeGreaterThanOrEqual(44);
     expect(ctaBox!.x + ctaBox!.width).toBeLessThanOrEqual(390);
