@@ -27,3 +27,13 @@ test('GPU → CPU → RAM → SSD cambia la categoría automática, también al 
   await expect(page.locator('#product-grid-start article').getByRole('heading')).toHaveText('Memoria DDR5 32GB');
   await expect(page.getByRole('combobox', { name: 'CATEGORÍA', exact: true })).toHaveValue('memoria-ram');
 });
+
+test('los resultados no priorizan las fotos de las tiendas', async ({ page }) => {
+  await installSearchCatalog(page);
+  await searchFromIdle(page, 'Ryzen');
+  const images = page.locator('#product-grid-start article img');
+  await expect(images.first()).toBeVisible();
+  await expect(images.nth(0)).toHaveAttribute('loading', 'lazy');
+  await expect(images.nth(1)).toHaveAttribute('loading', 'lazy');
+  await expect(images.nth(0)).not.toHaveAttribute('fetchpriority', 'high');
+});
