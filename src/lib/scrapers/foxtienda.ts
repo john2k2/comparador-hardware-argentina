@@ -12,7 +12,6 @@ export interface FoxtiendaStore {
 }
 
 export const FOXTIENDA_STORES: FoxtiendaStore[] = [
-  { id: 'hftecnologia', name: 'HF Tecnologia', baseUrl: 'https://hftecnologia.com.ar' },
   { id: 'spacevideojuegos', name: 'Space', baseUrl: 'https://spacegamer.com.ar' },
 ];
 

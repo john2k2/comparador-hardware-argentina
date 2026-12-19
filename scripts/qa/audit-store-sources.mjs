@@ -47,7 +47,7 @@ function checkRequest(input, options, store) {
     const body = JSON.parse(options.body ?? '{}');
     const params = JSON.parse(body.JSonParameters ?? '{}');
     assert(store.storeId === 'maximus' && method === 'POST' && u.pathname === '/wfmWebSite2.aspx/wsNRW_Script'
-      && ['web.MAX.GetItemList4Search_v3', 'web.MAX.GetItemDetail_V6'].includes(body.strScriptLabel)
+      && ['web.MAX.GetItemList4Search_v3_V6', 'web.MAX.GetItemDetail_V6'].includes(body.strScriptLabel)
       && params.cust_id === -1, 'Sólo consulta anónima Maximus');
     if (body.strScriptLabel === 'web.MAX.GetItemDetail_V6') assert(Number.isSafeInteger(params.item_id) && params.item_id > 0, 'Detalle requiere ID exacto');
   }

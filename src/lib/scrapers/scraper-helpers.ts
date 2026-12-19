@@ -58,14 +58,24 @@ export function normalizeScrapedAbsoluteUrl(baseUrl: string, href: string | null
   }
 }
 
+/**
+ * Ningún componente de PC cuesta 50 millones de pesos. Por encima es el parser que pegó dos importes
+ * (p. ej. precio de oferta 13990 y de lista 17490 → 1.399.017.490, visto en Logg y Gaming City).
+ * Mejor no observar que guardar un precio imposible.
+ */
+export const MAX_SCRAPED_PRICE_ARS = 50_000_000;
+export function plausibleScrapedPrice(price: number): number {
+  return Number.isFinite(price) && price > 0 && price <= MAX_SCRAPED_PRICE_ARS ? price : 0;
+}
+
 export function parseScrapedArsPrice(value: unknown): number {
   if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
-    return Math.round(value);
+    return plausibleScrapedPrice(Math.round(value));
   }
 
   const text = cleanScrapedText(String(value ?? ''));
   if (!text) return 0;
-  return parseLocalizedArsPrice(text);
+  return plausibleScrapedPrice(parseLocalizedArsPrice(text));
 }
 
 export function extractKnownHardwareBrand(name: string, fallback = 'Generica'): string {

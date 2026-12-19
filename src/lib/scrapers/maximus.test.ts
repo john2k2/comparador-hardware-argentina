@@ -10,7 +10,7 @@ const item = { item_id: 13444, item_desc: 'Micro AMD Ryzen 5 8600G 5.0 Ghz AM5',
 
 async function search(data: object) {
   sourceFetchMock.mockResolvedValueOnce(new Response('<input id="hidWebSiteID" value="anonymous-site">'));
-  sourceFetchMock.mockResolvedValueOnce(Response.json({ d: JSON.stringify({ scName: 'web.MAX.GetItemList4Search_v3', data }) }));
+  sourceFetchMock.mockResolvedValueOnce(Response.json({ d: JSON.stringify({ scName: 'web.MAX.GetItemList4Search_v3_V6', data }) }));
   const { fetchMaximusProducts } = await import('./maximus');
   return fetchMaximusProducts('8600G', 'procesadores');
 }
@@ -24,6 +24,8 @@ describe('maximus search', () => {
     expect(products[0].prices[0]).toMatchObject({ price: 359100, stock: 'unknown',
       url: 'https://www.maximus.com.ar/Producto/Micro-AMD-Ryzen-5-8600G-50-Ghz-AM5/ITEM=13444/maximus.aspx?PN=100-100001237BOX' });
     expect(products[0].specs.SKU).toBe('100-100001237BOX');
+    // _v3 responde {"d":"-9"} desde el 08/12/2026: la búsqueda pide el script que usa la página.
+    expect(JSON.parse(sourceFetchMock.mock.calls[1][2].body).strScriptLabel).toBe('web.MAX.GetItemList4Search_v3_V6');
   });
 
   it('does not turn match:0 recommendations into query-category observations', async () => {
