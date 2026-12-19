@@ -67,3 +67,30 @@ test('una recuperación tardía no reemplaza la categoría que el usuario acaba 
   await expect(page.getByRole('button', { name: /Cambiar producto [AB]/ })).toHaveCount(0);
   await expect(page.getByRole('status')).toHaveCount(0);
 });
+
+for (const width of [390, 1280]) {
+  test(`Comparar dos abre placas y respeta una pareja de CPU al volver a procesadores a ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/comparar/placas-de-video');
+    await page.evaluate(() => sessionStorage.setItem('comparison-selection:v1', JSON.stringify({
+      version: 1, savedAt: Date.now(), category: 'procesadores', useCase: 'gaming',
+      leftId: 'fixture-ryzen-5600', rightId: 'fixture-ryzen-5700x',
+    })));
+    const recovered: string[] = [];
+    page.on('request', request => {
+      if (request.url().includes('/api/products?id=')) recovered.push(request.url());
+    });
+    await page.getByRole('link', { name: 'Comparar dos placas de video' }).click();
+    await expect(page.locator('#comparison-category')).toHaveValue('tarjetas-graficas');
+    const field = page.getByLabel('Buscar producto A', { exact: true });
+    await field.fill('4060');
+    const search = page.waitForRequest('**/api/products?category=tarjetas-graficas&q=4060');
+    await field.press('Enter');
+    await search;
+    expect(recovered).toEqual([]);
+    await page.goto('/comparar/procesadores');
+    await page.getByRole('link', { name: 'Comparar dos procesadores' }).click();
+    await expect(page.locator('#comparison-category')).toHaveValue('procesadores');
+    await expect(page.getByRole('link', { name: 'VER PRECIOS DE A' })).toHaveAttribute('href', /from=.*category%3Dprocesadores/);
+  });
+}
