@@ -30,7 +30,7 @@ const OPEN_CATEGORY_SCRIPT = `(()=>{const o=()=>{const s=location.hash&&document
 export const metadata: Metadata = buildPublicPageMetadata({
   path: '/ofertas',
   title: 'Bajas de precio de hardware en Argentina',
-  description: 'Precios observados en tiendas argentinas frente al historial de cada publicación. Compará otras tiendas y sumá el envío antes de comprar.',
+  description: 'Precios observados en tiendas argentinas frente al historial de cada modelo. Compará otras tiendas y sumá el envío antes de comprar.',
 });
 
 // Rediseño del 06/12/2026 (canvas aprobado): cada baja es una fila de una lista, como en la búsqueda. En
@@ -43,16 +43,14 @@ const argentinaTime = new Intl.DateTimeFormat('es-AR', {
 });
 
 function DropCard({ drop }: { drop: PriceDrop }) {
-  const observed = drop.product.prices.find((p) =>
-    p.url === drop.url && p.price === drop.today && (p.storeName || p.storeId) === drop.storeName
-  )?.lastUpdated;
+  const observed = drop.observedAt;
   const percent = Math.round(drop.dropPercent * 100);
   return (
     <li className="flex flex-col gap-1 bg-card p-3 sm:p-4 lg:grid lg:grid-cols-[64px_minmax(0,1fr)_150px_190px_auto] lg:items-center lg:gap-x-5 lg:py-3">
-      {/* En celular «Mínimo de esta publicación en 30 días» va al lado del porcentaje; en escritorio, debajo del precio. */}
+      {/* En celular «Mínimo de 30 días» va al lado del porcentaje; en escritorio, debajo del precio. */}
       <div className="flex flex-wrap items-center gap-2 lg:block">
         <span className="grid h-8 place-items-center bg-primary px-2 font-mono text-sm font-bold text-primary-foreground lg:h-9 lg:px-0">-{percent}%</span>
-        {drop.lowest30 && <span className="font-mono text-xs font-bold text-secondary lg:hidden">Mínimo de esta publicación en 30 días</span>}
+        {drop.lowest30 && <span className="font-mono text-xs font-bold text-secondary lg:hidden">Mínimo de 30 días</span>}
       </div>
       <div className="min-w-0 flex flex-col gap-1">
         {/* Relleno y margen negativo iguales: la zona táctil pasa de 22 a 46 px sin mover la fila. */}
@@ -68,11 +66,10 @@ function DropCard({ drop }: { drop: PriceDrop }) {
             Relevado {argentinaTime.format(observed)} (AR)
           </time>
         )}
-        {drop.lowest30 && <span className="hidden font-bold text-secondary lg:block">Mínimo de esta publicación en 30 días</span>}
+        {drop.lowest30 && <span className="hidden font-bold text-secondary lg:block">Mínimo de 30 días</span>}
       </p>
       <p className="font-mono text-xs text-muted-foreground lg:text-right" title={`${drop.days} días con datos`}>
-        Típico de 30 días: {formatPriceARS(drop.typical)}
-        <span className="block">{drop.days} días con datos</span>
+        Típico ({drop.days} días): {formatPriceARS(drop.typical)}
       </p>
       <div className="-mb-2 flex flex-wrap gap-x-4 lg:mb-0 lg:justify-end lg:gap-x-3">
         <Link href={`/product/${encodeURIComponent(drop.product.id)}`} prefetch={false} className={cardLinkClass}>Comparar tiendas</Link>
@@ -99,14 +96,14 @@ export default async function OffersPage() {
     <div className="container mx-auto px-4 py-8">
       {jsonLd && <script type="application/ld+json" nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />}
       <header className="mb-6 max-w-3xl">
-        <h1 className="font-pixel text-[16px] md:text-[20px] leading-tight text-primary mb-3">Bajas de precio por publicación</h1>
+        <h1 className="font-pixel text-[16px] md:text-[20px] leading-tight text-primary mb-3">Bajas de precio de hardware</h1>
         <p className="font-body text-base leading-relaxed">
-          Cada precio está al menos un 5 % por debajo del valor típico de esa publicación. La ficha puede reunir más tiendas y mostrar un precio menor.
+          Mostramos el menor precio comparable de cada modelo cuando está al menos un 5 % por debajo de su valor típico.
         </p>
         <details className="mt-3 border-y-2 border-border">
           <summary className="min-h-11 cursor-pointer py-3 font-mono text-sm font-bold text-secondary marker:text-secondary">Cómo calculamos el precio típico</summary>
           <p className="pb-3 font-mono text-xs leading-relaxed text-muted-foreground">
-            Para cada publicación tomamos el menor precio con stock de cada día y calculamos la mediana de los 30 días anteriores. Exigimos al menos 5 días con datos.
+            Comparamos la misma variante entre tiendas. El valor típico es la mediana de los mínimos diarios con stock de los 30 días anteriores. Conservamos cada precio hasta 7 días si no hay novedades y exigimos al menos 5 días con datos.
             Usamos observaciones de las últimas 24 horas. Abrí «Comparar tiendas», sumá el envío y confirmá stock y forma de pago en el comercio.
           </p>
         </details>

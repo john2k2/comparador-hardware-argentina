@@ -9,7 +9,7 @@ const product = (id: string, name: string, offers: Array<{ price: number; url: s
   prices: offers.map((offer) => ({ storeId: 'mexx', storeName: 'Mexx', price: offer.price, url: offer.url, stock: offer.stock ?? 'in-stock',
     installment: null, lastUpdated: new Date(now.getTime() - (offer.hoursAgo ?? 1) * 3_600_000) })),
 });
-const row = (product_id: string, typical: number, min30 = typical): PriceDropRow => ({ product_id, lowest: 0, typical, min30, days: 10, drop_pct: 0 });
+const row = (product_id: string, typical: number, min30 = typical): PriceDropRow => ({ product_id, typical, min30, days: 10 });
 
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(now); });
 afterEach(() => vi.useRealTimers());
