@@ -1,6 +1,6 @@
 # Lectura de Ofertas
 
-El Worker principal pide una sola fila privada de `api_cache_entries` con la clave `offers:canonical-v1`. El proceso Node del VPS conserva la selección de hasta 150 candidatos y el cálculo por ficha de #155. Guarda sólo los datos de presentación de las bajas válidas. La página toma las primeras 60 después de retirar las que perdieron el mínimo vigente o la segunda tienda en las últimas 24 horas.
+El Worker principal pide una sola fila privada de `api_cache_entries` con la clave `offers:canonical-v1`. El proceso Node del VPS conserva la selección de hasta 150 candidatos y el cálculo por ficha de #155. Guarda los datos de presentación de las bajas válidas y, si cabe, el fragmento autenticado de las primeras 60. La página toma las primeras 60 después de retirar las que perdieron el mínimo vigente o la segunda tienda en las últimas 24 horas.
 
 Cada cinco minutos, el trabajo `offers` lee el catálogo existente y actualiza la fila al terminar todos los lotes. Tiene un límite de 90 segundos y usa su propio candado e imagen. No consulta comercios ni renueva observaciones. Puede haber diferencias con la ficha si cambian precio o stock entre cortes. El documento público conserva su caché de 60 segundos.
 
@@ -22,11 +22,19 @@ En el ensayo local, los JSON de candidatos y relacionados sumaron 4.730.093 byte
 
 ## Documento de Ofertas con caché fría
 
-El 19/12/2026, después de fusionar #156 y #157, la muestra seguía vigente pero Cloudflare registró `exceededCpu` al servir HTML. Se restauró el Worker anterior a #155 y se deshabilitó el timer de Ofertas. Antes de una próxima publicación comprobar la versión de la imagen y retomar los pasos de activación anteriores. No hay cambios de esquema ni de formato de la muestra.
+El 19/12/2026, después de fusionar #156 y #157, la muestra seguía vigente pero Cloudflare registró `exceededCpu` al servir HTML. Se restauró el Worker anterior a #155 y se deshabilitó el timer de Ofertas. Antes de una próxima publicación comprobar la versión de la imagen y retomar los pasos de activación anteriores. No hay cambios de esquema. El campo opcional `prepared` conserva la compatibilidad con los lectores que sólo consumen `cards`.
 
 El build genera `__public-documents/ofertas.json` con el diseño de Next, sus recursos y su política CSP, sin consultar precios. Verifica que haya un único espacio para la lista. En el Worker, GET y HEAD de los dominios públicos comparten una clave por host y versión. Las consultas con UTM y la navegación de Next también reciben el documento público. Al cambiar el contenido para personalizarlo o añadir filtros habrá que revisar esta clave. Las cabeceras de sesión y los parámetros del visitante nunca se envían al catálogo.
 
 Wrangler incluye el JSON generado en el paquete del Worker. Al iniciar cada instancia se valida y se divide la plantilla una vez. En un fallo de caché sólo se solicita una fila de PostgREST. Sólo después de validar las fechas, las tiendas y los enlaces se generan las primeras 60 tarjetas y el ItemList de hasta 30 elementos. Cada respuesta renueva el nonce del documento. La caché interna dura hasta 60 segundos y se acorta si antes vence la muestra, el mínimo o su segunda tienda. Sin muestra utilizable se entrega el aviso sin guardarlo. Si falta el JSON, el empaquetado falla. Una plantilla inválida devuelve 502 sin caché. Ningún caso deriva a un render completo de Next en el Worker de producción.
+
+### Fragmento preparado en el productor
+
+La tarea de Ofertas arma las tarjetas y el ItemList sólo después de validar la muestra. Autentica el fragmento y sus dos fechas con HMAC-SHA256, derivando una clave específica de la versión desde el secreto privado del catálogo. La verificación ocurre antes de insertar el contenido en la plantilla. El script se abre con el nonce de la plantilla y cada respuesta lo renueva. El HTML preparado nunca incluye la clave, la firma ni un nonce de autorización.
+
+Antes de una publicación futura hay que reconstruir la imagen de Ofertas con este cambio. Verificar que productor y Worker usen el mismo secreto de servicio sin exponer su valor. Comprobar la renovación de la fila y `X-Comparador-Offers: prepared` con bajas reales. El productor anterior sigue funcionando, pero no aporta la mejora completa de CPU. Al cambiar el formato de las tarjetas, actualizar la versión en la derivación de la clave.
+
+Si la firma no coincide, falta el campo, se rota la clave o vence una observación, el Worker descarta el fragmento y vuelve a validar las tarjetas de la misma fila. El encabezado indica `snapshot` en este caso y para la lista vacía, o `unavailable` sin una muestra válida. El productor omite el fragmento si la fila supera 220.000 caracteres serializados, dejando margen para la respuesta de PostgREST. La reversión puede usar el lector anterior sin borrar la muestra.
 
 ### Ensayo aislado del 19/12/2026 a las 22:46 de Argentina
 

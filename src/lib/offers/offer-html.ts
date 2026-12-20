@@ -100,6 +100,12 @@ function card(drop: DropCardData) {
 export function renderOffers(drops: DropCardData[] | null, nonce: string): string {
   if (!drops) return '<p role="status" data-offers-unavailable="true" class="border-2 border-border bg-card p-4 font-mono text-sm">No pudimos leer las bajas de precio en este momento. Volvé en unos minutos.</p>';
   if (!drops.length) return '<p role="status" class="border-2 border-border bg-card p-4 font-mono text-sm">No encontramos bajas de al menos el 5 % frente al precio típico de 30 días. Probá el <a href="/search" class="underline">comparador de precios</a>.</p>';
+  return withOffersNonce(renderOffersFragment(drops), nonce);
+}
+
+// La primera parte es el JSON del ItemList. La apertura del script depende
+// de la plantilla concreta y se antepone una vez autenticado el fragmento.
+export function renderOffersFragment(drops: DropCardData[]) {
   const groups = COMPARABLE_CATEGORIES
     .map((category) => ({ ...category, drops: drops.filter((drop) => drop.product.category === category.id) }))
     .filter((group) => group.drops.length > 0);
@@ -136,5 +142,9 @@ export function renderOffers(drops: DropCardData[] | null, nonce: string): strin
       </details>
     </section>`;
   });
-  return html`<script type="application/ld+json" nonce="${nonce}">${new Markup(serializeJsonLd(jsonLd))}</script>${nav}${sections}`.value;
+  return html`${new Markup(serializeJsonLd(jsonLd))}</script>${nav}${sections}`.value;
+}
+
+export function withOffersNonce(content: string, nonce: string): string {
+  return html`<script type="application/ld+json" nonce="${nonce}">${new Markup(content)}`.value;
 }

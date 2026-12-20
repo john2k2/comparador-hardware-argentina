@@ -4,6 +4,7 @@ import { createPublicDocumentCache } from '../server/public-document-cache';
 import { CATALOG_OFFER_FRESH_MS } from '../price-freshness';
 import { DROP_TTL } from './drop-snapshot';
 import { formatPriceARS } from '../price-utils';
+import { prepareOffers, readPreparedOffers } from './prepared-offers';
 import { OFFERS_SLOT } from './offer-html';
 
 const now = Date.parse('2026-12-20T01:32:00Z');
@@ -89,6 +90,71 @@ describe('documento público de Ofertas', () => {
     expect(stored.headers.get('cache-control')).toBe('public, max-age=60');
     expect(second.headers.get('cache-control')).toBe('private, no-cache');
     expect(first.headers.get('x-content-security-policy-nonce')).not.toBe(second.headers.get('x-content-security-policy-nonce'));
+  });
+
+  it('sirve la lista autenticada sin exponer la firma y renueva el nonce del ItemList', async () => {
+    const { db, env, get } = setup();
+    const payload = prepareOffers(row.payload, row.expires_at, env.SUPABASE_SECRET_KEY);
+    if (!('prepared' in payload)) throw new Error('Falta el fragmento');
+    expect(readPreparedOffers(payload, row.expires_at, env.SUPABASE_SECRET_KEY, nonce)?.content).toContain('620.000');
+    const data = JSON.stringify([{ ...row, payload }]);
+    db.mockResolvedValueOnce(new Response(data, { headers: { 'Content-Length': String(new TextEncoder().encode(data).length) } }));
+    const first = await get('?utm_source=campaña');
+    const second = await get();
+    for (const response of [first, second]) {
+      const html = await response.text();
+      expect(response.headers.get('x-comparador-offers')).toBe('prepared');
+      expect(html).not.toContain(payload.prepared.mac);
+      expect(html).not.toContain(env.SUPABASE_SECRET_KEY);
+      const $ = load(html);
+      const script = $('script[type="application/ld+json"]');
+      expect(script.attr('nonce')).toBe(response.headers.get('x-content-security-policy-nonce'));
+      expect(JSON.parse(script.text()).itemListElement[0].name).toBe(card.product.name);
+      expect($('li strong').text()).toBe(formatPriceARS(card.today));
+    }
+  });
+
+  it('rechaza cambios al fragmento, la firma o la vigencia y conserva las tarjetas validadas', async () => {
+    const { db, env, get } = setup();
+    const secret = env.SUPABASE_SECRET_KEY;
+    const payload = prepareOffers(row.payload, row.expires_at, secret);
+    if (!('prepared' in payload)) throw new Error('Falta el fragmento');
+    const prepared = payload.prepared;
+    for (const patch of [{ html: '<img src=x>' }, { mac: '00'.repeat(32) }, { mac: 'corta' },
+      { validUntil: prepared.validUntil - 1 }, { generatedAt: now - 1 }]) {
+      const corrupt = { ...payload, prepared: { ...prepared, ...patch } };
+      expect(readPreparedOffers(corrupt, row.expires_at, secret, nonce)).toBeNull();
+    }
+    expect(readPreparedOffers(payload, row.expires_at, 'otra', nonce)).toBeNull();
+    expect(readPreparedOffers(payload, new Date(now).toISOString(), secret, nonce)).toBeNull();
+    expect(readPreparedOffers(payload, row.expires_at, secret, nonce, now + DROP_TTL)).toBeNull();
+    db.mockResolvedValueOnce(Response.json([{ ...row, payload: { ...payload, prepared: { ...prepared, html: '<img src=x>' } } }]));
+    const response = await get();
+    expect(response.headers.get('x-comparador-offers')).toBe('snapshot');
+    const html = await response.text();
+    expect(html).not.toContain('<img src=x>');
+    expect(html).toContain('620.000');
+  });
+
+  it('retira el HTML preparado cuando vence la segunda tienda y recalcula las bajas restantes', async () => {
+    const { db, env, get, cache } = setup();
+    const cards = [{ ...card, supportingAt: now - CATALOG_OFFER_FRESH_MS + 2000 }];
+    const payload = prepareOffers({ generatedAt: now, cards }, row.expires_at, env.SUPABASE_SECRET_KEY);
+    db.mockImplementation(async () => Response.json([{ ...row, payload }]));
+    cache.match.mockResolvedValue(undefined);
+    expect(await (await get()).text()).toContain('620.000');
+    expect(cache.put.mock.calls[0][1].headers.get('cache-control')).toBe('public, max-age=2');
+    vi.advanceTimersByTime(2001);
+    expect(await (await get()).text()).toContain('No encontramos bajas');
+  });
+
+  it('omite el fragmento cuando no hay clave, no hay bajas o se excede el tamaño', () => {
+    expect(prepareOffers(row.payload, row.expires_at, '')).toBe(row.payload);
+    expect(prepareOffers({ generatedAt: now, cards: [] }, row.expires_at, 'clave')).not.toHaveProperty('prepared');
+    const product = { ...card.product, name: 'x'.repeat(100000) };
+    const large = { ...row.payload, cards: [{ ...card, product }] };
+    expect(prepareOffers(large, row.expires_at, 'clave')).toBe(large);
+    expect(() => prepareOffers({ ...row.payload, cards: [{ ...card, url: 'javascript:void(0)' }] }, row.expires_at, 'clave')).toThrow('OFFERS_INVALID');
   });
 
   it('conserva redondeo, miles y hora argentina al cruzar medianoche UTC', async () => {

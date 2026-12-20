@@ -6,7 +6,8 @@ import type { DbProductRow } from '@/lib/persistence/product-read-types';
 import { resolveDropDetails } from './drop-details';
 import { logger } from '@/lib/logger';
 import { buildOfferPresentation } from '@/lib/product/offer-presentation';
-import { DROP_KEY, DROP_SCOPE, DROP_TTL, readDropSnapshot } from './drop-snapshot';
+import { DROP_KEY, DROP_SCOPE, DROP_TTL } from './drop-snapshot';
+import { prepareOffers } from './prepared-offers';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { buildPriceDrops, PRICE_DROP_MIN, type PriceDrop, type PriceDropRow } from './price-drops';
 
@@ -86,11 +87,8 @@ export async function refreshPriceDrops(client: SupabaseClient) {
   const drops = await computePriceDrops();
   if (!drops) throw new Error('OFFERS_READ_FAILED');
   const now = Date.now();
-  const payload = makeDropSnapshot(drops, now);
   const expiresAt = new Date(now + DROP_TTL).toISOString();
-  if (readDropSnapshot(payload, expiresAt, now)?.length !== payload.cards.length) {
-    throw new Error('OFFERS_INVALID');
-  }
+  const payload = prepareOffers(makeDropSnapshot(drops, now), expiresAt, process.env.SUPABASE_SECRET_KEY?.trim() ?? '');
   // Una sola escritura al terminar todos los lotes. Los fallos no renuevan la muestra anterior.
   const { error } = await client.from('api_cache_entries').upsert({
     cache_key: DROP_KEY, scope: DROP_SCOPE, payload, expires_at: expiresAt, updated_at: new Date(now).toISOString(),
