@@ -68,7 +68,7 @@ vi.mock('@/lib/server/runtime-flags', () => ({ isStableRuntimeMode: () => false 
 vi.mock('@/lib/server/supabase-server', () => ({ getServerSupabaseReadClient: () => ({ rpc, from }) }));
 
 it('el lector usa la referencia final y nunca vuelve al porcentaje anterior si falla la consulta', async () => {
-  const { readPriceDrops } = await import('./price-drops-reader');
+  const { computePriceDrops } = await import('./price-drops-producer');
   const seed = cpu('anterior', '9 7900X', 'integradosargentinos', 907250);
   const target = cpu('agrupado-final', '9 7900X', 'noxie', 620000);
   const reply = (data: unknown[]) => ({ abortSignal: async () => ({ data, count: data.length }) });
@@ -82,7 +82,7 @@ it('el lector usa la referencia final y nunca vuelve al porcentaje anterior si f
   rpc.mockReturnValueOnce(candidate).mockReturnValueOnce(reply([
     { product_id: target.id, typical: 775000, min30: 730000, days: 7 },
   ]));
-  const result = await readPriceDrops();
+  const result = await computePriceDrops();
   expect(result).toHaveLength(1);
   expect(result![0]).toMatchObject({ product: { id: target.id }, today: 620000, typical: 775000 });
   expect(result![0].dropPercent).toBeCloseTo(0.2);
@@ -90,5 +90,26 @@ it('el lector usa la referencia final y nunca vuelve al porcentaje anterior si f
     p_listings: expect.arrayContaining([expect.objectContaining({ target: target.id, source_id: seed.id })]),
   });
   rpc.mockReturnValueOnce(candidate).mockReturnValueOnce({ abortSignal: async () => ({ error: 'timeout' }) });
-  expect(await readPriceDrops()).toBeNull();
+  expect(await computePriceDrops()).toBeNull();
+});
+
+it('la muestra compacta mantiene sólo el 7900X con los valores del corte del 19/12', async () => {
+  const { makeDropSnapshot } = await import('./price-drops-producer');
+  const { readDropSnapshot, DROP_TTL } = await import('./drop-snapshot');
+  const old9 = cpu('anterior9', '9 7900X', 'integradosargentinos', 907250);
+  const old5 = cpu('anterior5', '5 7600X', 'integradosargentinos', 584451);
+  const nine = cpu('agrupado-7900x', '9 7900X', 'noxie', 620000);
+  const five = cpu('agrupado-7600x', '5 7600X', 'gamingpoint', 360191);
+  const { products } = resolveDropDetails([old9, old5].map(mapDbProduct), [nine, five, old9, old5]);
+  expect(products).toHaveLength(2);
+  const drops = buildPriceDrops([
+    { product_id: nine.id, typical: 684689.67, min30: 620000, days: 30 },
+    { product_id: five.id, typical: 358999.12, min30: 346485, days: 30 },
+  ], products);
+  const payload = makeDropSnapshot(drops, Date.now());
+  expect(payload.cards[0].product).not.toHaveProperty('prices');
+  const cards = readDropSnapshot(JSON.parse(JSON.stringify(payload)), new Date(Date.now() + DROP_TTL).toISOString());
+  expect(cards).toHaveLength(1);
+  expect(cards![0]).toMatchObject({ product: { id: nine.id }, today: 620000, lowest30: true });
+  expect(cards![0].dropPercent).toBeCloseTo(0.09448);
 });

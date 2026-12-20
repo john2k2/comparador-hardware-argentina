@@ -13,7 +13,7 @@ const blockFetch = 'data:text/javascript,' + encodeURIComponent("globalThis.fetc
 
 // Carga los imports reales, sin mocks de runners, Next o persistencia. La guarda
 // de autorización debe ejecutarse antes de leer/adquirir ofertas o tocar cuentas.
-for (const mode of ['guides', 'priority', 'adaptive', 'requested']) {
+for (const mode of ['guides', 'priority', 'adaptive', 'requested', 'offers']) {
   test(`el runner ${mode} carga sus dependencias reales y conserva la guarda`, async () => {
     const directory = await mkdtemp(join(tmpdir(), 'catalog-import-test-'));
     const output = join(directory, 'result.json');

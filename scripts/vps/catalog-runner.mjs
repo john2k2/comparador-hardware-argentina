@@ -2,7 +2,7 @@
 import { lstatSync, readFileSync } from 'node:fs';
 import { runCatalogCommand } from '../run-catalog-refresh.mjs';
 const [mode, output] = process.argv.slice(2);
-if (!['adaptive', 'guides', 'priority', 'requested'].includes(mode) || !/^\/receipts\/[a-z0-9_-]+\.json$/.test(output ?? ''))
+if (!['adaptive', 'guides', 'priority', 'requested', 'offers'].includes(mode) || !/^\/receipts\/[a-z0-9_-]+\.json$/.test(output ?? ''))
   throw Error('VPS_RUNNER_ARGUMENTS');
 const file = '/run/private/runner-runtime.json', stat = lstatSync(file);
 if (!stat.isFile() || stat.isSymbolicLink() || stat.uid !== process.getuid() || (stat.mode & 0o777) !== 0o600)

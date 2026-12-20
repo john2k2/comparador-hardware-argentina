@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { nodeServerBuildOptions } from './lib/node-server-build.mjs';
 
 const normal = ['priority', 'guides', 'requested', 'adaptive'];
-const standalone = ['import-interest', 'inspect-sources', 'verify-listings', 'eneba-pilot'];
+const standalone = ['import-interest', 'inspect-sources', 'verify-listings', 'eneba-pilot', 'offers'];
 
 // Dependencias inyectables para probar el supervisor sin cargar runners o cuentas.
 export async function runCatalogCommand(args, options = {}) {
@@ -33,7 +33,7 @@ export async function runCatalogCommand(args, options = {}) {
     }));
     phase = 'spawn';
     const child = (options.spawn ?? spawn)(process.execPath, ['--conditions=react-server', outfile, ...args.slice(standalone.includes(mode) ? 1 : 0)], { cwd, stdio: 'inherit', env: process.env });
-    const timeoutMs = options.timeoutMs ?? (mode === 'eneba-pilot' ? 90_000 : mode === 'requested' ? 8 * 60_000 : 19 * 60_000);
+    const timeoutMs = options.timeoutMs ?? (['eneba-pilot', 'offers'].includes(mode) ? 90_000 : mode === 'requested' ? 8 * 60_000 : 19 * 60_000);
     let escalation;
     let timedOut = false;
     const timer = setTimeout(() => {
