@@ -1,10 +1,10 @@
-import { computeComparableStorePriceStats, isComparableStoreOffer } from '@/lib/price-utils';
+import { type OfferProductContext, computeComparableStorePriceStats, isComparableStoreOffer } from '@/lib/price-utils';
 import { isCatalogOfferFresh } from '@/lib/price-freshness';
-import type { Product, ProductPrice } from '@/lib/types';
+import type { ProductPrice } from '@/lib/types';
 
 // Las referencias no participan del mínimo, del orden ni del descarte de
 // outliers recientes. Conservamos las publicaciones y sus fechas reales.
-export function buildOfferPresentation(product: Product, prices: ProductPrice[], now = Date.now()) {
+export function buildOfferPresentation(product: OfferProductContext, prices: ProductPrice[], now = Date.now()) {
   const candidates = prices.filter((price) => Boolean(price.url)
     && isComparableStoreOffer(price, product) && isCatalogOfferFresh(price.lastUpdated, now));
   // Todas ya son elegibles con el reloj recibido. Elegimos una por tienda

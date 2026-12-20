@@ -21,11 +21,19 @@ async function selectProducts(page: Page, left: ReturnType<typeof product>, righ
     await route.fulfill({ json: { products: query === left.name ? [left] : [right] } });
   });
   await page.goto('/comparativa/comparar');
-  await page.getByLabel('TIPO DE COMPONENTE', { exact: true }).selectOption(left.category);
+  const category = page.getByLabel('TIPO DE COMPONENTE', { exact: true });
+  await expect(category).toBeEnabled();
+  await category.selectOption(left.category);
+  await expect(category).toHaveValue(left.category);
   for (const [side, selected] of [['A', left], ['B', right]] as const) {
     const input = page.getByRole('textbox', { name: `Buscar producto ${side}`, exact: true });
     await input.fill(selected.name);
+    const request = page.waitForRequest(req => {
+      const url = new URL(req.url());
+      return url.pathname === '/api/products' && url.searchParams.get('q') === selected.name;
+    });
     await input.press('Enter');
+    expect(new URL((await request).url()).searchParams.get('category')).toBe(left.category);
     await page.getByRole('button').filter({ hasText: selected.name }).click();
   }
 }

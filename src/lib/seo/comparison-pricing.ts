@@ -1,7 +1,6 @@
-import { getComparableStorePrices } from '@/lib/price-utils';
+import { buildOfferPresentation } from '@/lib/product/offer-presentation';
 import type { Product, ProductPrice } from '@/lib/types';
-import { needsIdentityReview } from '@/lib/quality/offer-identity';
-import { isCatalogOfferFresh, isOfferFresh } from '@/lib/price-freshness';
+import { isOfferFresh } from '@/lib/price-freshness';
 import { resolveHardwareCategoryForProduct } from '@/lib/catalog/hardware-categories';
 
 export type ComparisonSidePricing = {
@@ -22,10 +21,7 @@ export type ComparisonPricing = {
 
 function inStockComparable(prices: ProductPrice[] | undefined, name: string, context?: Product): ProductPrice[] {
   const product = context ?? { name, category: resolveHardwareCategoryForProduct(name) };
-  // Filtrar antes de deduplicar: una oferta pendiente más barata no debe ocultar otra válida.
-  return getComparableStorePrices((prices ?? []).filter((price) => !needsIdentityReview(price, product) && isCatalogOfferFresh(price.lastUpdated)), product)
-    .filter((price) => price.price > 0 && (price.stock === 'in-stock' || price.stock === 'low-stock'))
-    .sort((a, b) => a.price - b.price);
+  return buildOfferPresentation(product, prices ?? []).recentPrices;
 }
 
 function toSide(prices: ProductPrice[]): ComparisonSidePricing {

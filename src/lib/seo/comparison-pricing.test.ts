@@ -6,7 +6,7 @@ import { resolveComparisonPricing } from './comparison-pricing';
 function offer(overrides: Partial<ProductPrice> & Pick<ProductPrice, 'storeId' | 'price'>): ProductPrice {
   return {
     storeName: overrides.storeName ?? overrides.storeId,
-    url: `https://example.com/${overrides.storeId}`,
+    url: `https://www.${overrides.storeId}.com.ar/productos/placa`,
     stock: 'in-stock',
     installment: null,
     lastUpdated: new Date(),
@@ -68,6 +68,21 @@ describe('resolveComparisonPricing', () => {
     expect(pricing.canDeclareWinner).toBe(false);
     expect(pricing.side1.bestPrice).toBeNull();
     expect(pricing.side2.bestPrice).toBe(400_000);
+  });
+
+  it('descarta enlaces ajenos y precios sin stock antes de elegir una oferta por tienda', () => {
+    const { side2 } = resolveComparisonPricing({
+      product1Name: 'RTX 4060', product2Name: 'RX 7600',
+      product2Prices: [
+        offer({ storeId: 'mexx', price: 300_000, url: 'https://example.com/otra-tienda' }),
+        offer({ storeId: 'mexx', price: 310_000, url: '' }),
+        offer({ storeId: 'mexx', price: 350_000, stock: 'unknown' }),
+        offer({ storeId: 'mexx', price: 400_000, stock: 'low-stock' }),
+        offer({ storeId: 'mexx', price: 410_000 }),
+      ],
+    });
+    expect(side2.bestPrice).toBe(400_000);
+    expect(side2.offerCount).toBe(1);
   });
 
   it('declara ganador solo con dos lados en stock y cuenta tiendas reales', () => {
