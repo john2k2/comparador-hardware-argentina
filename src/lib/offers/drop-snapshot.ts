@@ -1,7 +1,7 @@
 import type { PriceDrop } from './price-drops';
-import { isCatalogOfferFresh } from '@/lib/price-freshness';
+import { CATALOG_OFFER_FRESH_MS, isCatalogOfferFresh } from '@/lib/price-freshness';
 import { parseStoreListingUrl, sourceContract } from '@/lib/scrapers/source-contracts';
-import { PRICE_DROP_MAX, PRICE_DROP_MIN } from './price-drops';
+import { PRICE_DROP_MAX, PRICE_DROP_MIN } from './drop-thresholds';
 
 export const DROP_SCOPE = 'offers';
 export const DROP_KEY = DROP_SCOPE + ':canonical-v1';
@@ -15,10 +15,15 @@ type StoredCard = Omit<DropCardData, 'observedAt' | 'lowest30' | 'dropPercent'> 
 const text = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
 
 export function readDropSnapshot(input: unknown, expiresAt: string, now = Date.now()): DropCardData[] | null {
+  return decodeDropSnapshot(input, expiresAt, now)?.drops ?? null;
+}
+
+export function decodeDropSnapshot(input: unknown, expiresAt: string, now = Date.now()) {
   const snapshot = input as { generatedAt: number; cards: StoredCard[] } | null;
   if (!snapshot || !Number.isSafeInteger(snapshot.generatedAt) || snapshot.generatedAt > now + 60_000
     || snapshot.generatedAt + DROP_TTL <= now || !(Date.parse(expiresAt) > now)
     || !Array.isArray(snapshot.cards) || snapshot.cards.length > 150) return null;
+  let validUntil = Math.min(snapshot.generatedAt + DROP_TTL, Date.parse(expiresAt));
   const result: DropCardData[] = [];
   for (const card of snapshot.cards) {
     if (!card || !text(card.product?.id) || !text(card.product.name) || !text(card.product.category)
@@ -31,8 +36,9 @@ export function readDropSnapshot(input: unknown, expiresAt: string, now = Date.n
     if (dropPercent < PRICE_DROP_MIN || dropPercent > PRICE_DROP_MAX) return null;
     if (!isCatalogOfferFresh(card.observedAt, now) || !isCatalogOfferFresh(card.supportingAt, now)) continue;
     const { product, today, typical, min30, days, storeName, url } = card;
+    validUntil = Math.min(validUntil, Math.min(card.observedAt, card.supportingAt) + CATALOG_OFFER_FRESH_MS);
     result.push({ product, today, typical, min30, days, storeName, url, dropPercent,
       observedAt: new Date(card.observedAt), lowest30: today <= min30 });
   }
-  return result;
+  return { drops: result, validUntil };
 }

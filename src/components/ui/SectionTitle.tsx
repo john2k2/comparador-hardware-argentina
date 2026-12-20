@@ -12,7 +12,8 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-export const sectionTitleClassName = 'text-[12px] md:text-[14px] font-bold uppercase text-primary tracking-wide break-words';
+import { sectionTitleClassName } from './section-title-style';
+export { sectionTitleClassName };
 
 export function SectionTitle({ as: Tag = 'h2', id, className, children }: {
   as?: 'h2' | 'h3';

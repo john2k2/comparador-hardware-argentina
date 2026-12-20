@@ -19,3 +19,25 @@ Si el trabajo falla, la última muestra vence a los 15 minutos de su generación
 Lectura de catálogo e historial de producción sin escrituras. Se reprodujeron localmente 101 candidatos, 1.617 filas relacionadas y 1.211 publicaciones con 97 referencias. De 74 bajas, las primeras 60 coincidieron en orden y contenido con #155. El 7900X a $620.000 quedó en el puesto 45 frente a un típico de $684.689,67. El 7600X a $360.191 superó los $358.999,12 típicos y quedó fuera.
 
 En el ensayo local, los JSON de candidatos y relacionados sumaron 4.730.093 bytes antes de contar las RPC. El nuevo payload ocupó 31.993 bytes. Con un servidor HTTP local que reprodujo las respuestas y recibió la escritura en memoria, el productor hizo nueve lecturas y una escritura. El lector hizo una consulta por visita en 25 repeticiones. Estas medidas excluyen la red de producción y el render de Next.js.
+
+## Documento de Ofertas con caché fría
+
+El 19/12/2026, después de fusionar #156 y #157, la muestra seguía vigente pero Cloudflare registró `exceededCpu` al servir HTML. Se restauró el Worker anterior a #155 y se deshabilitó el timer de Ofertas. Antes de una próxima publicación comprobar la versión de la imagen y retomar los pasos de activación anteriores. No hay cambios de esquema ni de formato de la muestra.
+
+El build genera `__public-documents/ofertas.json` con el diseño de Next, sus recursos y su política CSP, sin consultar precios. Verifica que haya un único espacio para la lista. En el Worker, GET y HEAD de los dominios públicos comparten una clave por host y versión. Las consultas con UTM y la navegación de Next también reciben el documento público. Al cambiar el contenido para personalizarlo o añadir filtros habrá que revisar esta clave. Las cabeceras de sesión y los parámetros del visitante nunca se envían al catálogo.
+
+En un fallo de caché se leen en paralelo la plantilla y una sola fila de PostgREST. Sólo después de validar las fechas, las tiendas y los enlaces se generan las primeras 60 tarjetas y el ItemList de hasta 30 elementos. Cada respuesta renueva el nonce del documento. La caché interna dura hasta 60 segundos y se acorta si antes vence la muestra, el mínimo o su segunda tienda. Sin muestra utilizable se entrega el aviso sin guardarlo. Una plantilla ausente o inválida devuelve 502 sin caché y requiere revisar los assets de la publicación. Ningún caso deriva a un render completo de Next en el Worker con ASSETS.
+
+### Ensayo aislado del 19/12/2026 a las 22:46 de Argentina
+
+Se usaron consultas de sólo lectura al catálogo y al historial. Con 99 candidatos, 1.581 filas relacionadas y 1.184 publicaciones se obtuvieron 71 bajas. Un servidor HTTP local reprodujo la fila de 30.387 bytes de payload sin modificar los importes ni las fechas. El 7900X figuró a $620.000 frente a $684.689,67 típicos. El 7600X quedó fuera de las bajas. Se compararon el texto, fecha, precio y enlaces de las 60 tarjetas y las 30 entradas de datos estructurados con main en ef585c9.
+
+| Ejecución local | CPU media del proceso por lectura | Mediana HTTP local | HTML descargado |
+|---|---:|---:|---:|
+| main, parámetro sin caché | 24,4 ms | 32,2 ms | 358.811 bytes |
+| Plantilla, clave nueva en cada solicitud | 8,1 ms | 10,0 ms | 193.942 bytes |
+| Plantilla, documento en caché | 4,5 ms | 7,9 ms | 193.942 bytes |
+
+Cada fila mide 100 solicitudes en serie a Wrangler local después de dos lecturas de preparación. Para provocar fallos de caché se envolvió el Worker sólo en el ensayo con una versión aleatoria en CF_VERSION_METADATA.id por petición. Se comprobaron las 100 lecturas del catálogo y las cero lecturas del tramo caliente. La CPU es la diferencia en tiempo de usuario y sistema del proceso workerd de la aplicación en /proc, dividida por 100. Se excluyó el proceso auxiliar de Wrangler.
+
+En otro ensayo, 15 procesos nuevos de workerd ejecutaron el paquete de producción compilado en seco. Se simuló ASSETS con la plantilla del build, sin clave de versión ni caché compartida, y se leyó la misma fila por HTTP local. El tiempo de CPU del hilo principal para la primera petición, medido con schedstat, tuvo mediana de 4,9 ms y máximo de 9,27 ms. En una iteración previa hubo un pico de 14,74 ms. Estas mediciones locales no equivalen a la CPU facturada por Cloudflare. Al publicar, contrastar los registros del Worker, el número de tarjetas y la URL habitual sin caché y con parámetros durante varios vencimientos. Un promedio bajo por sí solo no descarta errores 1102.
