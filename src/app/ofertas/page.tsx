@@ -110,7 +110,7 @@ export default async function OffersPage() {
       </header>
 
       {drops === null && (
-        <p role="status" className="border-2 border-border bg-card p-4 font-mono text-sm">No pudimos leer las bajas de precio en este momento. Volvé en unos minutos.</p>
+        <p role="status" data-offers-unavailable="true" className="border-2 border-border bg-card p-4 font-mono text-sm">No pudimos leer las bajas de precio en este momento. Volvé en unos minutos.</p>
       )}
       {drops !== null && drops.length === 0 && (
         <p role="status" className="border-2 border-border bg-card p-4 font-mono text-sm">No encontramos bajas de al menos el 5 % frente al precio típico de 30 días. Probá el <Link href="/search" className="underline">comparador de precios</Link>.</p>
