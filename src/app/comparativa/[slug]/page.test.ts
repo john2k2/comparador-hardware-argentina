@@ -13,6 +13,7 @@ vi.mock('@/lib/persistence/product-read', () => ({
 }));
 
 import { readComparisonProduct } from '@/lib/seo/comparison-product';
+import { findProductInComparison, getComparisonBySlug } from '@/lib/seo/comparisons-data';
 import ComparisonPage from './page';
 
 afterEach(() => vi.resetAllMocks());
@@ -24,6 +25,36 @@ function gpu(id: string, name: string): Product {
     prices: [{ storeId: 'tienda-a', storeName: 'Tienda A', price: 500_000, stock: 'in-stock', installment: null,
       url: `https://tienda-a.example/producto/${id}`, lastUpdated: observedAt }] };
 }
+
+describe('identidad de la placa editorial', () => {
+  const comparison = getComparisonBySlug('rtx-5070-vs-rtx-4070')!;
+  const base = gpu('msi', 'MSI Ventus 2X RTX 4070 12GB OC');
+
+  it.each([
+    'MSI RTX 4070 Ti Super Ventus 3X 16GB - Outlet',
+    'RTX 4070 Ti 12GB', 'RTX 4070 Super 12GB', 'RTX 4070 S 12GB', 'RTX 4070S',
+    'RTX 4070 16GB', 'RTX 4070 12GB Outlet', 'Notebook RTX 4070 12GB',
+  ])('descarta %s tanto agrupada como individual', (name) => {
+    const invalid = [gpu('agrupado-msi', name), gpu('tienda', name)];
+    expect(findProductInComparison(comparison, invalid).product2).toBeUndefined();
+    expect(findProductInComparison(comparison, [...invalid, base]).product2).toBe(base);
+  });
+
+  it('exige XT aunque la búsqueda también admita RX 9070', () => {
+    const amd = getComparisonBySlug('rtx-5090-vs-rx-9070-xt')!;
+    const xt = gpu('xt', 'Gigabyte RX9070XT 16GB');
+    expect(findProductInComparison(amd, [gpu('agrupado-rx', 'Radeon RX 9070 16GB'), xt]).product2).toBe(xt);
+  });
+
+  it('no cotiza ni enlaza un destino canónico que cambió de variante', async () => {
+    mocks.products.mockResolvedValue([base]);
+    mocks.canonicalId.mockResolvedValue('agrupado-otra');
+    mocks.detail.mockResolvedValue(gpu('agrupado-otra', 'MSI RTX 4070 Ti Super 16GB'));
+    const $ = cheerio.load(renderToStaticMarkup(await ComparisonPage({ params: Promise.resolve({ slug: comparison.slug }) })));
+    expect($('a[href="/product/agrupado-otra"]')).toHaveLength(0);
+    expect($('body').text()).not.toContain('500.000');
+  });
+});
 
 describe('enlaces de la comparativa para Google', () => {
   it('«VER DETALLES» va a la ficha agrupada canónica cuando la ficha encontrada redirige', async () => {

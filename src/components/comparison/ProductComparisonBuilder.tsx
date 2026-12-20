@@ -236,8 +236,10 @@ export function ProductComparisonBuilder({ initialCategory }: { initialCategory?
     return () => window.removeEventListener(ANALYTICS_READY_EVENT, track);
   }, [comparison, left, right, useCase]);
 
+  // El HTML llega antes que los manejadores de React. No aceptar cambios que
+  // se perderían al hidratar. Durante una recuperación ya se puede intervenir.
   return (
-    <div>
+    <fieldset className="min-w-0" disabled={!selectionInitialized && recoveryNotice === null}>
       <div className="mb-5 grid gap-4 md:grid-cols-2">
         <div>
           <label htmlFor="comparison-category" className="mb-2 block text-[12px] font-bold text-muted-foreground">TIPO DE COMPONENTE</label>
@@ -349,6 +351,6 @@ export function ProductComparisonBuilder({ initialCategory }: { initialCategory?
       )}
 
       {!comparison && <div className="mt-6"><AdvisoryCta surface="product_comparison" compact /></div>}
-    </div>
+    </fieldset>
   );
 }

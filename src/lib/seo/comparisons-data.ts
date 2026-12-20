@@ -1,5 +1,6 @@
 import type { HardwareCategory } from '@/lib/types';
 import type { Product } from '@/lib/types';
+import { compactGpuChip, isCompleteComputerTitle, parseGpuChipSignature } from '@/lib/product-identity';
 import { SITE_NAME } from '@/lib/site-config';
 
 export type ComparisonSource = {
@@ -18,6 +19,7 @@ export type ComparisonDefinition = {
     name: string;
     searchTerms: string[];
     category: HardwareCategory;
+    vramGB?: number;
     specs: string;
     pros: string[];
     cons: string[];
@@ -26,6 +28,7 @@ export type ComparisonDefinition = {
     name: string;
     searchTerms: string[];
     category: HardwareCategory;
+    vramGB?: number;
     specs: string;
     pros: string[];
     cons: string[];
@@ -47,6 +50,7 @@ export const COMPARISONS: ComparisonDefinition[] = [
       name: 'RTX 4060',
       searchTerms: ['rtx 4060'],
       category: 'tarjetas-graficas',
+      vramGB: 8,
       specs: '8GB GDDR6 | 128-bit | 115W TDP | DLSS 3 | Ray Tracing',
       pros: ['DLSS 3 y Frame Generation', 'Mejor Ray Tracing', 'Menor consumo energético', 'NVENC para streaming'],
       cons: ['8 GB pueden limitar ajustes de textura exigentes; revisar cada juego'],
@@ -55,6 +59,7 @@ export const COMPARISONS: ComparisonDefinition[] = [
       name: 'RX 7600',
       searchTerms: ['rx 7600'],
       category: 'tarjetas-graficas',
+      vramGB: 8,
       specs: '8GB GDDR6 | 128-bit | 165W TBP | FSR según juego y versión',
       pros: ['Alternativa de 8 GB para comparar según precio final', 'Compatibilidad FSR según juego y versión'],
       cons: ['Sin DLSS 3', 'Ray Tracing inferior', 'Mayor consumo energético'],
@@ -147,6 +152,7 @@ export const COMPARISONS: ComparisonDefinition[] = [
       name: 'RTX 5070',
       searchTerms: ['rtx 5070'],
       category: 'tarjetas-graficas',
+      vramGB: 12,
       specs: '12GB GDDR7 | 250W TGP de referencia | DLSS | Multi Frame Generation',
       pros: ['Multi Frame Generation en juegos compatibles', 'Memoria GDDR7', 'Ventaja en las pruebas externas citadas, variable según juego'],
       cons: ['Mayor TGP de referencia que la RTX 4070', 'Multi Frame Generation no equivale a FPS renderizados ni elimina la latencia'],
@@ -155,6 +161,7 @@ export const COMPARISONS: ComparisonDefinition[] = [
       name: 'RTX 4070',
       searchTerms: ['rtx 4070'],
       category: 'tarjetas-graficas',
+      vramGB: 12,
       specs: '12GB | 200W TGP de referencia | DLSS con Frame Generation',
       pros: ['Menor TGP de referencia', 'Compatible con mejoras de DLSS 4 en Super Resolution, Ray Reconstruction y Frame Generation'],
       cons: ['Sin Multi Frame Generation de RTX 50', 'Revisar la variante de memoria y las funciones disponibles en cada juego y driver'],
@@ -307,6 +314,7 @@ export const COMPARISONS: ComparisonDefinition[] = [
       name: 'RTX 5090',
       searchTerms: ['rtx 5090', '5090'],
       category: 'tarjetas-graficas',
+      vramGB: 32,
       specs: '32GB GDDR7 | 575W TGP de referencia | DLSS | Multi Frame Generation',
       pros: ['32 GB de VRAM', 'Multi Frame Generation en juegos compatibles', 'Referencia de rendimiento 4K en la review citada'],
       cons: ['TGP elevado; revisar fuente y conectores del modelo exacto', 'Verificar espacio de gabinete y holgura de cables'],
@@ -315,6 +323,7 @@ export const COMPARISONS: ComparisonDefinition[] = [
       name: 'RX 9070 XT',
       searchTerms: ['rx 9070 xt', '9070 xt', 'rx 9070'],
       category: 'tarjetas-graficas',
+      vramGB: 16,
       specs: '16GB GDDR6 | 256-bit | 304W TBP en Sapphire Pulse | FSR según juego y versión',
       pros: ['16 GB de VRAM', 'Menor potencia de placa en el modelo Pulse citado frente a la RTX 5090 de referencia'],
       cons: ['Las funciones de reescalado dependen del juego y driver', 'Consumo, dimensiones y conectores varían entre ensambladores'],
@@ -469,41 +478,33 @@ function productMatchesTerms(product: Product, searchTerms: string[]): boolean {
   });
 }
 
+// Los términos de búsqueda sólo generan candidatos. La firma distingue
+// 4070 de 4070 Ti/Super y 9070 XT de 9070, incluso en fichas agrupadas.
+export function matchesComparisonGpu(product: Product, definition: ComparisonDefinition['product1']): boolean {
+  if (definition.category !== 'tarjetas-graficas') return true;
+  const expected = parseGpuChipSignature(definition.name);
+  const actual = parseGpuChipSignature(product.name);
+  if (!expected || !actual || compactGpuChip(actual) !== compactGpuChip(expected)) return false;
+  if (isPcBuild(product.name) || isCompleteComputerTitle(product.name)
+    || /\b(outlet|usada|reacondicionada|open[- ]box)\b/i.test(product.name)) return false;
+  const memory = product.name.match(/\b(\d{1,2})\s*g(?:b)?\b/i);
+  return !memory || !definition.vramGB || Number(memory[1]) === definition.vramGB;
+}
+
 export function findProductInComparison(comparison: ComparisonDefinition, allProducts: Product[]): {
   product1?: Product;
   product2?: Product;
 } {
-  // Separar productos agrupados de individuales
-  const groupedProducts = allProducts.filter(isGroupedProduct);
-  const individualProducts = allProducts.filter(p => !isGroupedProduct(p));
-
-  // Primero buscar en productos AGRUPADOS (tienen todos los precios fusionados)
-  let product1 = groupedProducts.find(p =>
-    p.category === comparison.product1.category &&
-    productMatchesTerms(p, comparison.product1.searchTerms)
-  );
-
-  let product2 = groupedProducts.find(p =>
-    p.category === comparison.product2.category &&
-    productMatchesTerms(p, comparison.product2.searchTerms)
-  );
-
-  // Si no encontró en agrupados, buscar en individuales con filtros estrictos
-  if (!product1) {
-    product1 = individualProducts.find(p =>
-      p.category === comparison.product1.category &&
-      !isPcBuild(p.name) &&
-      productMatchesTerms(p, comparison.product1.searchTerms)
+  function findSide(definition: ComparisonDefinition['product1']) {
+    const candidates = allProducts.filter(product =>
+      product.category === definition.category
+      && (isGroupedProduct(product) || !isPcBuild(product.name))
+      && (definition.category === 'tarjetas-graficas'
+        ? matchesComparisonGpu(product, definition)
+        : productMatchesTerms(product, definition.searchTerms)),
     );
+    return candidates.find(isGroupedProduct) ?? candidates[0];
   }
 
-  if (!product2) {
-    product2 = individualProducts.find(p =>
-      p.category === comparison.product2.category &&
-      !isPcBuild(p.name) &&
-      productMatchesTerms(p, comparison.product2.searchTerms)
-    );
-  }
-
-  return { product1, product2 };
+  return { product1: findSide(comparison.product1), product2: findSide(comparison.product2) };
 }

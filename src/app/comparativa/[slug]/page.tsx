@@ -9,6 +9,7 @@ import { resolveComparisonPageMetadata } from '@/lib/seo/landing-metadata';
 import { 
   getComparisonBySlug, 
   findProductInComparison,
+  matchesComparisonGpu,
   type ComparisonDefinition 
 } from '@/lib/seo/comparisons-data';
 import { serializeJsonLd } from '@/lib/seo/serialize-jsonld';
@@ -67,10 +68,12 @@ export default async function ComparisonPage({ params }: Props) {
   const nonce = (await headers()).get('x-content-security-policy-nonce') ?? undefined;
 
   const candidates = findProductInComparison(comparison, allProducts);
-  const [product1, product2] = await Promise.all([
+  const [left, right] = await Promise.all([
     readComparisonProduct(candidates.product1),
     readComparisonProduct(candidates.product2),
   ]);
+  const product1 = left && matchesComparisonGpu(left, comparison.product1) ? left : undefined;
+  const product2 = right && matchesComparisonGpu(right, comparison.product2) ? right : undefined;
   const pricing = resolveComparisonPricing({
     product1Name: comparison.product1.name,
     product2Name: comparison.product2.name,
