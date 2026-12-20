@@ -1,8 +1,8 @@
 import type { Product } from '@/lib/types';
-import { getRecentProductOffers } from '@/lib/product/product-page-metadata';
+import { buildOfferPresentation } from '@/lib/product/offer-presentation';
 
-/** Fila de catalog_price_drops (migración 20261201030000). */
-export type PriceDropRow = { product_id: string; lowest: number | string; typical: number | string; min30: number | string; days: number; drop_pct: number | string };
+/** Referencia agregada para las publicaciones de la ficha final. */
+export type PriceDropRow = { product_id: string; typical: number | string; min30: number | string; days: number; };
 
 export type PriceDrop = {
   product: Product;
@@ -13,6 +13,7 @@ export type PriceDrop = {
   min30: number;
   days: number;
   dropPercent: number;
+  observedAt: Date;
   storeName: string;
   url: string;
   /** El precio de hoy es el más bajo de los últimos 30 días. */
@@ -32,14 +33,13 @@ export function buildPriceDrops(rows: readonly PriceDropRow[], products: readonl
   for (const row of rows) {
     const product = byId.get(row.product_id);
     const typical = toNumber(row.typical), min30 = toNumber(row.min30);
-    if (!product || !(typical > 0)) continue;
-    const offers = getRecentProductOffers(product).filter((offer) => offer.price > 0);
-    if (!offers.length) continue;
-    const best = offers.reduce((cheapest, offer) => offer.price < cheapest.price ? offer : cheapest);
+    if (!product || !Number.isFinite(typical) || typical <= 0 || !Number.isFinite(min30) || min30 <= 0 || !Number.isInteger(row.days) || row.days < 5 || row.days > 30) continue;
+    const { bestOffer: best } = buildOfferPresentation(product, product.prices);
+    if (!best || !(best.price > 0)) continue;
     const dropPercent = 1 - best.price / typical;
     if (dropPercent < PRICE_DROP_MIN || dropPercent > PRICE_DROP_MAX) continue;
     drops.push({ product, today: best.price, typical, min30, days: row.days, dropPercent,
-      storeName: best.storeName || best.storeId, url: best.url, lowest30: best.price <= min30 });
+      observedAt: best.lastUpdated, storeName: best.storeName || best.storeId, url: best.url, lowest30: best.price <= min30 });
   }
   return drops.sort((a, b) => b.dropPercent - a.dropPercent || a.product.id.localeCompare(b.product.id)).slice(0, limit);
 }

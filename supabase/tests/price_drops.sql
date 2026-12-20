@@ -71,4 +71,27 @@ begin
   end;
   reset role;
 end $$;
+-- El mínimo relacionado se mantiene hasta el cambio de stock y nunca incluye hoy.
+set local timezone = 'America/Argentina/Buenos_Aires';
+insert into public.price_history(product_id,store_id,offer_url,price,stock,recorded_at) values
+ ('drop-a2','venex','https://www.venex.com.ar/producto/drop-a2',850,'in-stock',current_date - 9),
+ ('drop-a2','venex','https://www.venex.com.ar/producto/drop-a2',830,'out-of-stock',current_date - 2),
+ ('drop-a2','venex','https://www.venex.com.ar/producto/drop-a2',100,'in-stock',current_date),
+ ('drop-a2','venex','https://www.venex.com.ar/producto/otra-variante',50,'in-stock',current_date - 8);
+do $$
+declare r record;
+begin
+  set local role anon;
+  select * into strict r from public.catalog_drop_references('[
+    {"target":"drop-a","source_id":"drop-a","merchant":"mexx","link":"https://www.mexx.com.ar/producto/drop-a"},
+    {"target":"drop-a","source_id":"drop-a2","merchant":"venex","link":"https://www.venex.com.ar/producto/drop-a2"},
+    {"target":"drop-a","source_id":"drop-flat","merchant":"mexx","link":"https://www.mexx.com.ar/producto/drop-flat"},
+    {"target":"drop-a","source_id":"drop-a2","merchant":"venex","link":"https://www.venex.com.ar/producto/otra-variante"}
+  ]');
+  assert r.product_id = 'drop-a' and r.typical = 850 and r.min30 = 850 and r.days = 9, format('Historial agrupado: %s', r);
+  assert not exists(select 1 from public.catalog_drop_references('[
+    {"target":"drop-new","source_id":"drop-new","merchant":"mexx","link":"https://www.mexx.com.ar/producto/drop-new"}
+  ]')), 'Historial demasiado corto';
+  reset role;
+end $$;
 rollback;

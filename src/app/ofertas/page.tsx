@@ -29,15 +29,21 @@ const OPEN_CATEGORY_SCRIPT = `(()=>{const o=()=>{const s=location.hash&&document
 
 export const metadata: Metadata = buildPublicPageMetadata({
   path: '/ofertas',
-  title: 'Bajas de precio de hardware hoy en Argentina',
-  description: 'Componentes de PC con el mejor precio de hoy por debajo de su precio típico de 30 días en tiendas de Argentina. Sin descuentos inflados.',
+  title: 'Bajas de precio de hardware en Argentina',
+  description: 'Precios observados en tiendas argentinas frente al historial de cada modelo. Compará otras tiendas y sumá el envío antes de comprar.',
 });
 
 // Rediseño del 06/12/2026 (canvas aprobado): cada baja es una fila de una lista, como en la búsqueda. En
 // celular: porcentaje arriba y nombre, precio, típico y acciones apilados a todo el ancho (con la columna del
 // porcentaje a la izquierda el nombre cortaba en más líneas); desde 1024 px, una fila de
 // tabla (baja, producto, precio de hoy, típico de 30 días y acciones). Las acciones van en el último div.
+const argentinaTime = new Intl.DateTimeFormat('es-AR', {
+  timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+
 function DropCard({ drop }: { drop: PriceDrop }) {
+  const observed = drop.observedAt;
   const percent = Math.round(drop.dropPercent * 100);
   return (
     <li className="flex flex-col gap-1 bg-card p-3 sm:p-4 lg:grid lg:grid-cols-[64px_minmax(0,1fr)_150px_190px_auto] lg:items-center lg:gap-x-5 lg:py-3">
@@ -55,10 +61,15 @@ function DropCard({ drop }: { drop: PriceDrop }) {
       <p className="font-mono text-sm lg:text-right">
         <strong className="text-primary text-lg">{formatPriceARS(drop.today)}</strong>
         <span className="text-muted-foreground"> en {drop.storeName}</span>
+        {observed && Number.isFinite(observed.getTime()) && (
+          <time className="block text-xs text-muted-foreground" dateTime={observed.toISOString()}>
+            Relevado {argentinaTime.format(observed)} (AR)
+          </time>
+        )}
         {drop.lowest30 && <span className="hidden font-bold text-secondary lg:block">Mínimo de 30 días</span>}
       </p>
       <p className="font-mono text-xs text-muted-foreground lg:text-right" title={`${drop.days} días con datos`}>
-        Típico de 30 días: <span className="line-through">{formatPriceARS(drop.typical)}</span>
+        Típico ({drop.days} días): {formatPriceARS(drop.typical)}
       </p>
       <div className="-mb-2 flex flex-wrap gap-x-4 lg:mb-0 lg:justify-end lg:gap-x-3">
         <Link href={`/product/${encodeURIComponent(drop.product.id)}`} prefetch={false} className={cardLinkClass}>Comparar tiendas</Link>
@@ -75,7 +86,7 @@ export default async function OffersPage() {
     .map((category) => ({ ...category, drops: (drops ?? []).filter((drop) => drop.product.category === category.id) }))
     .filter((group) => group.drops.length > 0);
   const jsonLd = drops?.length ? {
-    '@context': 'https://schema.org', '@type': 'ItemList', name: 'Bajas de precio de hardware hoy',
+    '@context': 'https://schema.org', '@type': 'ItemList', name: 'Bajas de precio de hardware',
     itemListElement: drops.slice(0, 30).map((drop, index) => ({
       '@type': 'ListItem', position: index + 1, url: `${SITE_URL}/product/${encodeURIComponent(drop.product.id)}`, name: drop.product.name,
     })),
@@ -85,15 +96,15 @@ export default async function OffersPage() {
     <div className="container mx-auto px-4 py-8">
       {jsonLd && <script type="application/ld+json" nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />}
       <header className="mb-6 max-w-3xl">
-        <h1 className="font-pixel text-[16px] md:text-[20px] leading-tight text-primary mb-3">Bajas de precio de hoy</h1>
+        <h1 className="font-pixel text-[16px] md:text-[20px] leading-tight text-primary mb-3">Bajas de precio de hardware</h1>
         <p className="font-body text-base leading-relaxed">
-          Componentes cuyo mejor precio de hoy está al menos 5 % por debajo de su precio típico de los últimos 30 días.
+          Mostramos el menor precio comparable de cada modelo cuando está al menos un 5 % por debajo de su valor típico.
         </p>
         <details className="mt-3 border-y-2 border-border">
           <summary className="min-h-11 cursor-pointer py-3 font-mono text-sm font-bold text-secondary marker:text-secondary">Cómo calculamos el precio típico</summary>
           <p className="pb-3 font-mono text-xs leading-relaxed text-muted-foreground">
-            El precio típico es la mediana de los precios mínimos con stock de cada día: un aumento previo para &quot;bajar&quot; el precio no cuenta como baja.
-            Sólo mostramos ofertas actuales de la misma pieza y productos con al menos 5 días de historial. Confirmá precio y stock en la tienda.
+            Comparamos la misma variante entre tiendas. El valor típico es la mediana de los mínimos diarios con stock de los 30 días anteriores. Conservamos cada precio hasta 7 días si no hay novedades y exigimos al menos 5 días con datos.
+            Usamos observaciones de las últimas 24 horas. Abrí «Comparar tiendas», sumá el envío y confirmá stock y forma de pago en el comercio.
           </p>
         </details>
       </header>
@@ -102,7 +113,7 @@ export default async function OffersPage() {
         <p role="status" className="border-2 border-border bg-card p-4 font-mono text-sm">No pudimos leer las bajas de precio en este momento. Volvé en unos minutos.</p>
       )}
       {drops !== null && drops.length === 0 && (
-        <p role="status" className="border-2 border-border bg-card p-4 font-mono text-sm">Hoy no hay bajas de más de 5 % frente al precio típico de 30 días. Probá el <Link href="/search" className="underline">comparador de precios</Link>.</p>
+        <p role="status" className="border-2 border-border bg-card p-4 font-mono text-sm">No encontramos bajas de al menos el 5 % frente al precio típico de 30 días. Probá el <Link href="/search" className="underline">comparador de precios</Link>.</p>
       )}
 
       {groups.length > 1 && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: OPEN_CATEGORY_SCRIPT }} />}

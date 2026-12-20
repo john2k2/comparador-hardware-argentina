@@ -46,7 +46,7 @@ function toDrop([id, name, category, storeId, storeName, today, typical, days, l
     specs: {}, prices: [{ storeId, storeName, url, price: today, stock: 'in-stock', installment: null, lastUpdated: now }],
     lowestPrice: today, highestPrice: today, averagePrice: today, createdAt: now, updatedAt: now,
   };
-  return { product, today, typical, min30: lowest30 ? today : Math.round(today * 0.97), days, dropPercent: 1 - today / typical, storeName, url, lowest30 };
+  return { product, observedAt: now, today, typical, min30: lowest30 ? today : Math.round(today * 0.97), days, dropPercent: 1 - today / typical, storeName, url, lowest30 };
 }
 
 /** Mismo orden que buildPriceDrops: mayor baja primero. */

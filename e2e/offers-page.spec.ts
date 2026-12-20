@@ -62,3 +62,24 @@ test.describe('Bajas de precio', () => {
     });
   }
 });
+
+for (const width of [390, 1440]) {
+  test(`la baja y la ficha muestran el mismo precio y comercio a ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/ofertas');
+    await dismissPrivacy(page);
+    const card = page.locator('main li').filter({ hasText: '9700X' }).first();
+    await expect(card.locator('time')).toHaveAttribute('datetime', /T/);
+    const price = await card.locator('strong').innerText();
+    const store = card.getByRole('link', { name: /Ver en Mexx/ });
+    const destination = new URL((await store.getAttribute('href'))!);
+    await card.getByRole('link', { name: 'Comparar tiendas' }).click();
+    await expect(page).toHaveURL(/product\/fixture-baja-9700x/);
+    const main = page.locator('main');
+    await expect(main).toContainText(price);
+    const seller = main.getByRole('link', { name: /Ver en Mexx/i }).first();
+    await expect(seller).toBeVisible();
+    const link = new URL((await seller.getAttribute('href'))!);
+    expect(link.origin + link.pathname).toBe(destination.origin + destination.pathname);
+  });
+}

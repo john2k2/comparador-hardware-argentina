@@ -1,3 +1,4 @@
+import { getStablePriceDrops } from './stable-price-drops-fixtures';
 import type { HardwareCategory, Product, ProductPrice } from '@/lib/types';
 import type { SortBy } from '@/lib/search/search-handler-shared';
 import { sourceContract } from '@/lib/scrapers/source-contracts';
@@ -162,6 +163,7 @@ const STABLE_PRODUCTS: Product[] = [
 
 // Casos de detalle aislados: no alteran los totales ni las páginas de búsqueda.
 export function getStableFixtureProductById(id: string): Product | null {
+  if (id.startsWith('fixture-baja-')) return getStablePriceDrops().find(d => d.product.id === id)?.product ?? null;
   if (id !== 'fixture-offer-presentation' && id !== 'fixture-offer-expiry') {
     return STABLE_PRODUCTS.find((product) => product.id === id) ?? null;
   }
