@@ -3,12 +3,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as cheerio from 'cheerio';
 import type { Product } from '@/lib/types';
 
-const mocks = vi.hoisted(() => ({ products: vi.fn(), canonicalIds: vi.fn() }));
+const mocks = vi.hoisted(() => ({ products: vi.fn(), canonicalId: vi.fn(), detail: vi.fn() }));
 vi.mock('server-only', () => ({}));
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
-vi.mock('@/lib/persistence/product-read', () => ({ readProductsFromDatabase: mocks.products }));
-vi.mock('@/lib/seo/canonical-product-links', () => ({ resolveCanonicalProductIds: mocks.canonicalIds }));
+vi.mock('@/lib/persistence/product-read', () => ({
+  readProductsFromDatabase: mocks.products,
+  readCanonicalProductIdForProductId: mocks.canonicalId,
+  readProductDetailByIdFromDatabase: mocks.detail,
+}));
 
+import { readComparisonProduct } from '@/lib/seo/comparison-product';
 import ComparisonPage from './page';
 
 afterEach(() => vi.resetAllMocks());
@@ -27,12 +31,66 @@ describe('enlaces de la comparativa para Google', () => {
     const rtx = gpu('rockethard-api-1', 'Placa de Video Gigabyte GeForce RTX 4060 Eagle OC 8GB');
     const rx = gpu('agrupado-tarjetas-graficas-sapphire-rx-7600-pulse-8gb-1n1cmr2', 'Placa de Video Sapphire Pulse RX 7600 8GB');
     mocks.products.mockImplementation(async ({ query }: { query: string }) => (query.includes('4060') ? [rtx] : [rx]));
-    mocks.canonicalIds.mockResolvedValue({ 'rockethard-api-1': 'agrupado-tarjetas-graficas-gigabyte-rtx-4060-eagle-oc-8gb' });
+    const canonical = 'agrupado-tarjetas-graficas-gigabyte-rtx-4060-eagle-oc-8gb';
+    mocks.canonicalId.mockImplementation(async (id) => id === rtx.id ? canonical : null);
+    mocks.detail.mockImplementation(async (id) => id === canonical ? { ...rtx, id } : rx);
     const $ = cheerio.load(renderToStaticMarkup(await ComparisonPage({ params: Promise.resolve({ slug: 'rtx-4060-vs-rx-7600' }) })));
-    expect(mocks.canonicalIds).toHaveBeenCalledWith(['rockethard-api-1', rx.id]);
+    expect(mocks.detail).toHaveBeenCalledWith(canonical);
+    expect(mocks.detail).toHaveBeenCalledWith(rx.id);
     const details = $('a').filter((_, node) => $(node).text().includes('VER DETALLES')).map((_, node) => $(node).attr('href')).get();
     expect(details).toEqual(['/product/agrupado-tarjetas-graficas-gigabyte-rtx-4060-eagle-oc-8gb', `/product/${rx.id}`]);
     expect($('a[href="/product/rockethard-api-1"]')).toHaveLength(0);
+  });
+});
+
+describe('precio de la ficha enlazada', () => {
+  it('usa el mínimo, la tienda y el enlace de la RX agrupada aunque la búsqueda sea parcial', async () => {
+    const rx = gpu('black-api-231188', 'Sapphire Pulse RX 7600 OC 8GB');
+    rx.prices[0].price = 932_270;
+    const id = 'agrupado-tarjetas-graficas-sapphire-rx-7600-pulse-8gb-1n1cmr2';
+    const url = 'https://megasoftargentina.com.ar/sapphire-pulse-rx-7600-oc-8gb-178040.html';
+    mocks.products.mockImplementation(async ({ query }) => query.includes('7600') ? [rx] : []);
+    mocks.canonicalId.mockResolvedValue(id);
+    mocks.detail.mockResolvedValue({ ...rx, id, prices: [
+      ...rx.prices, { ...rx.prices[0], storeId: 'megasoft', storeName: 'Megasoft', url, price: 722_408, stock: 'low-stock' },
+    ] });
+    const $ = cheerio.load(renderToStaticMarkup(await ComparisonPage({ params: Promise.resolve({ slug: 'rtx-4060-vs-rx-7600' }) })));
+    const summary = $('section:has(h2:contains("RESUMEN"))');
+    expect(summary.text()).toContain('722.408');
+    expect(summary.text()).not.toContain('932.270');
+    expect(summary.text()).toContain('Menor en Megasoft');
+    expect(summary.text()).toContain('2 tiendas con stock');
+    expect(summary.find(`a[href="/product/${id}"]`)).toHaveLength(1);
+    expect(summary.find(`a[href^="${url}"]`)).toHaveLength(1);
+    expect($('table tr:contains("Megasoft")').text()).toContain('722.408');
+  });
+
+  it('al vencer el plazo no muestra la búsqueda parcial ni inicia una lectura tardía', async () => {
+    const rx = gpu('rx', 'Sapphire Pulse RX 7600 OC 8GB');
+    const canonical = Promise.withResolvers<string>();
+    mocks.canonicalId.mockReturnValue(canonical.promise);
+    const result = await readComparisonProduct(rx, 1);
+    expect(result).toMatchObject({ id: rx.id, prices: [], lowestPrice: 0 });
+    canonical.resolve('agrupado-rx');
+    await canonical.promise;
+    expect(mocks.detail).not.toHaveBeenCalled();
+  });
+
+  it('si falla una ficha, mantiene su enlace y sólo cotiza la otra', async () => {
+    const rtx = gpu('rtx', 'Gigabyte GeForce RTX 4060 Eagle OC 8GB');
+    const rx = gpu('rx', 'Sapphire Pulse RX 7600 OC 8GB');
+    rx.prices[0].price = 932_270;
+    mocks.products.mockImplementation(async ({ query }) => query.includes('4060') ? [rtx] : [rx]);
+    mocks.canonicalId.mockImplementation(async (id) => id === rx.id ? 'agrupado-rx' : null);
+    mocks.detail.mockImplementation(async (id) => {
+      if (id === 'agrupado-rx') throw new Error('Sin detalle');
+      return rtx;
+    });
+    const $ = cheerio.load(renderToStaticMarkup(await ComparisonPage({ params: Promise.resolve({ slug: 'rtx-4060-vs-rx-7600' }) })));
+    expect($('a[href="/product/agrupado-rx"]')).toHaveLength(1);
+    expect($('body').text()).not.toContain('932.270');
+    expect($('body').text()).toContain('500.000');
+    expect($('body').text()).toContain('Sin precio reciente');
   });
 });
 
@@ -41,7 +99,7 @@ describe('comparativa en celular', () => {
     const rtx = gpu('rtx', 'Placa de Video Gigabyte GeForce RTX 4060 Eagle OC 8GB');
     const rx = gpu('rx', 'Placa de Video Sapphire Pulse RX 7600 8GB');
     mocks.products.mockImplementation(async ({ query }: { query: string }) => (query.includes('4060') ? [rtx] : [rx]));
-    mocks.canonicalIds.mockResolvedValue({});
+    mocks.detail.mockImplementation(async (id) => id === rtx.id ? rtx : rx);
     const $ = cheerio.load(renderToStaticMarkup(await ComparisonPage({ params: Promise.resolve({ slug: 'rtx-4060-vs-rx-7600' }) })));
     const summary = $('section').filter((_, node) => $(node).find('h2').first().text().includes('RESUMEN'));
     // Lado a lado en celular, apilados de 640 a 767 px, lado a lado desde 768.
@@ -72,7 +130,6 @@ describe('comparativa en celular', () => {
 
   it('sin precios deja el reporte del resumen a la vista en celular', async () => {
     mocks.products.mockResolvedValue([]);
-    mocks.canonicalIds.mockResolvedValue({});
     const $ = cheerio.load(renderToStaticMarkup(await ComparisonPage({ params: Promise.resolve({ slug: 'rtx-4060-vs-rx-7600' }) })));
     const reports = $('a:contains("Reportar precio o enlace")');
     expect(reports).toHaveLength(2);

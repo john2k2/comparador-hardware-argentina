@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { readProductsFromDatabase } from '@/lib/persistence/product-read';
-import { resolveCanonicalProductIds } from '@/lib/seo/canonical-product-links';
+import { readComparisonProduct } from '@/lib/seo/comparison-product';
 import { formatPriceARS } from '@/lib/price-utils';
 import { resolveComparisonPricing } from '@/lib/seo/comparison-pricing';
 import { resolveComparisonPageMetadata } from '@/lib/seo/landing-metadata';
@@ -66,9 +66,11 @@ export default async function ComparisonPage({ params }: Props) {
   ).flat();
   const nonce = (await headers()).get('x-content-security-policy-nonce') ?? undefined;
 
-  const { product1, product2 } = findProductInComparison(comparison, allProducts);
-  // «VER DETALLES» va a la ficha agrupada a la que redirigiría el producto encontrado (sin 308 ni noindex).
-  const canonicalProductIds = await resolveCanonicalProductIds([product1?.id, product2?.id]);
+  const candidates = findProductInComparison(comparison, allProducts);
+  const [product1, product2] = await Promise.all([
+    readComparisonProduct(candidates.product1),
+    readComparisonProduct(candidates.product2),
+  ]);
   const pricing = resolveComparisonPricing({
     product1Name: comparison.product1.name,
     product2Name: comparison.product2.name,
@@ -149,7 +151,6 @@ export default async function ComparisonPage({ params }: Props) {
           <ProductCard 
             product={comparison.product1}
             realProduct={product1}
-            canonicalProductIds={canonicalProductIds}
             prices={p1Prices}
             bestPrice={p1BestPrice}
           />
@@ -158,7 +159,6 @@ export default async function ComparisonPage({ params }: Props) {
           <ProductCard 
             product={comparison.product2}
             realProduct={product2}
-            canonicalProductIds={canonicalProductIds}
             prices={p2Prices}
             bestPrice={p2BestPrice}
           />
@@ -324,13 +324,11 @@ function ProductCard({
   realProduct, 
   prices, 
   bestPrice,
-  canonicalProductIds = {},
 }: { 
   product: ComparisonDefinition['product1'];
   realProduct?: Product;
   prices: Product['prices'];
   bestPrice: number;
-  canonicalProductIds?: Readonly<Record<string, string>>;
 }) {
   const bestOffer = prices[0];
   const bestStoreUrl = bestOffer ? safeStoreUrl(bestOffer.url) : null;
@@ -369,7 +367,7 @@ function ProductCard({
         storeName: bestOffer?.storeName, offerUrl: bestStoreUrl ?? undefined }} />
       {realProduct && (
         <Link
-          href={`/product/${canonicalProductIds[realProduct.id] ?? realProduct.id}`}
+          href={`/product/${realProduct.id}`}
           className="inline-flex min-h-11 items-center mt-3 text-[12px] bg-primary text-primary-foreground px-3 py-2 hover:bg-primary/90 transition-colors max-sm:mt-auto max-sm:justify-center"
         >
           {/* La flecha es decorativa; en celular no entra en el botón de 126 px y lo partía en dos líneas. */}
