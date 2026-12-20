@@ -16,6 +16,9 @@ const publicFetch = createPublicDocumentCache((request, env, context) => handler
 const worker = {
   ...handler,
   fetch: createScanGuard(async (request, env, context) => {
+    // Ofertas no usa sesión, portada ni mediciones. Mantener la protección
+    // de rutas y delegar la validación del host y método en publicFetch.
+    if (new URL(request.url).pathname === '/ofertas') return publicFetch(request, env, context);
     // Antes que Next: con barra final (`/about/`) Next hacía dos saltos; acá es uno solo.
     const legacyRedirect = handlePublicRedirectEdge(request);
     if (legacyRedirect) return legacyRedirect;

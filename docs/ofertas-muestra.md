@@ -41,3 +41,16 @@ Se usaron consultas de sólo lectura al catálogo y al historial. Con 99 candida
 Cada fila mide 100 solicitudes en serie a Wrangler local después de dos lecturas de preparación. Para provocar fallos de caché se envolvió el Worker sólo en el ensayo con una versión aleatoria en CF_VERSION_METADATA.id por petición. Se comprobaron las 100 lecturas del catálogo y las cero lecturas del tramo caliente. La CPU es la diferencia en tiempo de usuario y sistema del proceso workerd de la aplicación en /proc, dividida por 100. Se excluyó el proceso auxiliar de Wrangler.
 
 En otro ensayo, 15 procesos nuevos de workerd ejecutaron el paquete de producción compilado en seco. Se simuló ASSETS con la plantilla del build, sin clave de versión ni caché compartida, y se leyó la misma fila por HTTP local. El tiempo de CPU del hilo principal para la primera petición, medido con schedstat, tuvo mediana de 4,9 ms y máximo de 9,27 ms. En una iteración previa hubo un pico de 14,74 ms. Estas mediciones locales no equivalen a la CPU facturada por Cloudflare. Al publicar, contrastar los registros del Worker, el número de tarjetas y la URL habitual sin caché y con parámetros durante varios vencimientos. Un promedio bajo por sí solo no descarta errores 1102.
+
+### Ajuste de CPU del 19/12/2026 a las 23:21 de Argentina
+
+Se repitió la prueba de primera solicitud del hilo principal con un proceso workerd nuevo por pedido. La muestra real de las 23:12:41 tenía 102 candidatos y 72 bajas vigentes. Se usó el mismo contenido sin renovar las fechas. Antes del ajuste, 3 de 20 lecturas superaron los 10 ms, con mediana de 8,45 ms y máximo de 13,68 ms. Una versión intermedia todavía llegó a 17,29 ms.
+
+Se evitó pasar por manejadores ajenos a Ofertas, repetir la comprobación de alta de una misma tienda y procesar parámetros en enlaces simples. La salida de precios positivos y fechas recientes de Argentina se arma sin inicializar formateadores regionales por petición. Se mantiene la validación de cada destino, la condición de frescura y el nonce individual.
+
+| Primera solicitud tras el ajuste | Procesos | Mediana CPU | Máximo CPU |
+|---|---:|---:|---:|
+| /ofertas | 12 | 5,78 ms | 7,21 ms |
+| /ofertas?utm_source=instagram&utm_campaign=ofertas | 12 | 5,49 ms | 8,69 ms |
+
+Los 24 documentos devolvieron HTTP 200 y coincidieron con la versión anterior en texto, importes, fechas y enlaces de 60 tarjetas y 30 entradas de ItemList. La medición aislada usa la plantilla del build y un adaptador HTTP local, sin caché compartida. No incluye el servicio de caché real de Cloudflare ni acredita un máximo futuro.

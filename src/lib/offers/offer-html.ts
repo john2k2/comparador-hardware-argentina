@@ -42,13 +42,24 @@ const cardLinkClass = 'inline-flex min-h-11 items-center font-mono text-xs text-
 // porcentaje a la izquierda el nombre cortaba en más líneas); desde 1024 px, una fila de
 // tabla (baja, producto, precio de hoy, típico de 30 días y acciones). Las acciones van en el último div.
 // Mantener este módulo fuera del grafo de identidad y del catálogo preparado.
-const formatPriceARS = new Intl.NumberFormat('es-AR', {
-  style: 'currency', currency: 'ARS', minimumFractionDigits: 0, maximumFractionDigits: 0,
-}).format;
-const argentinaTime = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit',
-  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-});
+// Las bajas sólo admiten importes positivos. Para precios habituales evitar
+// inicializar ICU al primer pedido, conservando el formato de price-utils.
+function formatPriceARS(value: number) {
+  if (value >= 1e12 || value < 0) {
+    return value.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
+  }
+  const digits = String(Math.round(value));
+  let amount = '';
+  for (let end = digits.length; end > 3; end -= 3) amount = '.' + digits.slice(end - 3, end) + amount;
+  return '$\u00a0' + digits.slice(0, (digits.length - 1) % 3 + 1) + amount;
+}
+
+// Las observaciones son de las últimas 24 h. Argentina usa UTC−3 sin
+// cambio estacional. Desplazar la fecha completa también cubre el cambio de día.
+function observationTime(date: Date) {
+  const local = new Date(date.getTime() - 3 * 3600_000).toISOString();
+  return local.slice(8, 10) + '/' + local.slice(5, 7) + ', ' + local.slice(11, 16);
+}
 
 function card(drop: DropCardData) {
   const observed = drop.observedAt;
@@ -69,7 +80,7 @@ function card(drop: DropCardData) {
         <span class="text-muted-foreground"> en ${drop.storeName}</span>
         ${observed && Number.isFinite(observed.getTime()) && html`
           <time class="block text-xs text-muted-foreground" datetime="${observed.toISOString()}">
-            Relevado ${argentinaTime.format(observed)} (AR)
+            Relevado ${observationTime(observed)} (AR)
           </time>
         `}
         ${drop.lowest30 && html`<span class="hidden font-bold text-secondary lg:block">Mínimo de 30 días</span>`}

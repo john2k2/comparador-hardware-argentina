@@ -72,6 +72,27 @@ describe('documento público de Ofertas', () => {
     expect(nonces.size).toBe(2);
   });
 
+  it('conserva redondeo, miles y hora argentina al cruzar medianoche UTC', async () => {
+    const { get, db } = setup();
+    const amounts = [0.49, 1.5, 999.5, 1000, 12345.49, 620000, 999999.5, 10000000.51, 1e12];
+    const cards = amounts.map((today, i) => ({
+      ...card, today, typical: today * 1.2, product: { ...card.product, id: String(i) },
+    }));
+    db.mockResolvedValueOnce(Response.json([{ ...row, payload: { ...row.payload, cards } }]));
+    const $ = load(await (await get('?utm_source=prueba')).text());
+    expect($('li strong').toArray().map(el => $(el).text())).toEqual(amounts.map(formatPriceARS));
+    expect($('time').first().text().trim()).toBe('Relevado 19/12, 21:32 (AR)');
+    expect($('time').first().attr('datetime')).toBe('2026-12-20T00:32:00.000Z');
+  });
+
+  it('valida también el segundo destino de una tienda conocida', async () => {
+    const { get, db, cache } = setup();
+    const cards = [card, { ...card, url: 'https://example.org/otro' }];
+    db.mockResolvedValueOnce(Response.json([{ ...row, payload: { ...row.payload, cards } }]));
+    expect(await (await get()).text()).toContain('data-offers-unavailable');
+    expect(cache.put).not.toHaveBeenCalled();
+  });
+
   it('reconstruye sin SSR si falla la Cache API y limita el listado y el JSON-LD', async () => {
     const { get, cache, db, next } = setup();
     cache.match.mockRejectedValueOnce(new Error('sin caché'));

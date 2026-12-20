@@ -25,13 +25,18 @@ export function decodeDropSnapshot(input: unknown, expiresAt: string, now = Date
     || !Array.isArray(snapshot.cards) || snapshot.cards.length > 150) return null;
   let validUntil = Math.min(snapshot.generatedAt + DROP_TTL, Date.parse(expiresAt));
   const result: DropCardData[] = [];
+  // Una tienda puede aparecer en decenas de filas. La URL sí se valida en cada una.
+  const knownStores = new Set<string>();
   for (const card of snapshot.cards) {
     if (!card || !text(card.product?.id) || !text(card.product.name) || !text(card.product.category)
       || !text(card.storeName) || !text(card.storeId) || !text(card.url)
-      || !sourceContract(card.storeId) || !parseStoreListingUrl(card.storeId, card.url)
+      || (!knownStores.has(card.storeId) && !sourceContract(card.storeId))
       || !Number.isInteger(card.days) || card.days < 5 || card.days > 30
       || ![card.today, card.typical, card.min30].every(n => Number.isFinite(n) && n > 0)
       || !Number.isSafeInteger(card.observedAt) || !Number.isSafeInteger(card.supportingAt)) return null;
+    knownStores.add(card.storeId);
+    const listing = parseStoreListingUrl(card.storeId, card.url);
+    if (!listing) return null;
     const dropPercent = 1 - card.today / card.typical;
     if (dropPercent < PRICE_DROP_MIN || dropPercent > PRICE_DROP_MAX) return null;
     if (!isCatalogOfferFresh(card.observedAt, now) || !isCatalogOfferFresh(card.supportingAt, now)) continue;
