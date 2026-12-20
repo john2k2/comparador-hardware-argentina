@@ -7,7 +7,7 @@
 // desde datos de una tienda) quedaba habilitado al servir. Con el nonce del
 // render, un script inyectado no puede conocerlo: misma garantía que el nonce
 // por pedido. Ver docs/reports/cache-html-borde-2026-12-01.md.
-import { offersDocument, type OffersEnv } from '../offers/edge-document';
+import { compileOffersTemplate, type OffersEnv, type OffersTemplate } from '../offers/edge-document';
 import { parseSearchState } from '@/lib/search/search-state';
 import { isCategoryCanonicalLanding } from '@/lib/search/search-seo';
 
@@ -78,7 +78,13 @@ export function freshDocument(html: string, source: Headers, render: string) {
   return new Response(html.replaceAll(previous, nonce), { status: 200, headers });
 }
 
-export function createPublicDocumentCache(next: FetchHandler, cacheFactory = defaultCache, fetcher: typeof fetch = globalThis.fetch.bind(globalThis)): FetchHandler {
+export function createPublicDocumentCache(
+  next: FetchHandler,
+  cacheFactory = defaultCache,
+  fetcher: typeof fetch = globalThis.fetch.bind(globalThis),
+  template?: OffersTemplate,
+): FetchHandler {
+  const offersDocument = template && compileOffersTemplate(template);
   return async (request, env, context) => {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/__public-documents/') || url.pathname.startsWith('/__public-document-cache/') || url.pathname.startsWith('/measurement-shell-build')) return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
@@ -105,7 +111,7 @@ export function createPublicDocumentCache(next: FetchHandler, cacheFactory = def
     const version = env.CF_VERSION_METADATA?.id;
     // Ofertas no personaliza el documento. UTM, cookies y navegación de
     // Next reciben el mismo HTML público, sin ejecutar React en el Worker.
-    if (url.pathname === '/ofertas' && env.ASSETS && ['GET', 'HEAD'].includes(request.method)
+    if (url.pathname === '/ofertas' && template && ['GET', 'HEAD'].includes(request.method)
       && ['www.comparador-hardware.com.ar', 'comparador-hardware.com.ar'].includes(url.hostname)) {
       const key = new Request(url.origin + '/__public-document-cache/' + encodeURIComponent(version ?? '') + '/ofertas');
       const respond = (html: string, headers: Headers, render: string) => {
@@ -119,6 +125,7 @@ export function createPublicDocumentCache(next: FetchHandler, cacheFactory = def
         } catch { /* El documento también se arma sin Cache API. */ }
       }
       try {
+        if (!offersDocument) throw new Error('OFFERS_TEMPLATE_INVALID');
         const { html, headers, validUntil } = await offersDocument(env, fetcher);
         const response = respond(html, headers, 'offers-document');
         const ttl = Math.min(LIFETIME_SECONDS, Math.floor((validUntil - Date.now()) / 1000));

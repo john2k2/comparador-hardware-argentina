@@ -21,7 +21,7 @@ const shell = {
   headers: { 'Content-Type': 'text/html', 'Content-Security-Policy': `script-src 'nonce-${nonce}'`, 'x-content-security-policy-nonce': nonce },
 };
 
-function setup() {
+function setup(template = shell) {
   const next = vi.fn(async () => new Response('SSR'));
   const values = new Map<string, Response>();
   const cache = {
@@ -32,7 +32,7 @@ function setup() {
   const assets = vi.fn(async () => Response.json(shell));
   const env = { CF_VERSION_METADATA: { id: 'v1' }, ASSETS: { fetch: assets },
     SUPABASE_URL: 'https://catalogo.example', SUPABASE_SECRET_KEY: 'clave-privada' };
-  const handler = createPublicDocumentCache(next, () => cache as unknown as Cache, db);
+  const handler = createPublicDocumentCache(next, () => cache as unknown as Cache, db, template);
   const get = (suffix = '', options?: RequestInit) => handler(new Request(root + suffix, options), env, { waitUntil: vi.fn() });
   return { get, next, db, assets, cache, env };
 }
@@ -48,7 +48,7 @@ describe('documento público de Ofertas', () => {
     const head = await get('', { method: 'HEAD' });
     expect(head.body).toBeNull();
     expect(next).not.toHaveBeenCalled();
-    expect(assets).toHaveBeenCalledTimes(1);
+    expect(assets).not.toHaveBeenCalled();
     expect(db).toHaveBeenCalledTimes(1);
     const [url, options] = db.mock.calls[0];
     expect(String(url)).toBe('https://catalogo.example/rest/v1/api_cache_entries?select=payload%2Cexpires_at&cache_key=eq.offers%3Acanonical-v1');
@@ -70,6 +70,25 @@ describe('documento público de Ofertas', () => {
       expect($('a[href^="https://noxiestore.com"]').attr('href')).toContain('utm_source=comparador-hardware');
     }
     expect(nonces.size).toBe(2);
+  });
+
+  it('reutiliza sólo la plantilla entre fallos de caché y aísla encabezados y precios', async () => {
+    const { get, db, cache, assets } = setup();
+    cache.match.mockResolvedValue(undefined);
+    const first = await get('?utm_source=campaña');
+    const stored = cache.put.mock.calls[0][1];
+    const newer = { ...card, today: 610000 };
+    db.mockResolvedValueOnce(Response.json([{ ...row, payload: { ...row.payload, cards: [newer] } }]));
+    const second = await get();
+    expect(assets).not.toHaveBeenCalled();
+    expect(db).toHaveBeenCalledTimes(2);
+    expect(await first.text()).toContain('620.000');
+    const html = await second.text();
+    expect(html).toContain('610.000');
+    expect(html).not.toContain('620.000');
+    expect(stored.headers.get('cache-control')).toBe('public, max-age=60');
+    expect(second.headers.get('cache-control')).toBe('private, no-cache');
+    expect(first.headers.get('x-content-security-policy-nonce')).not.toBe(second.headers.get('x-content-security-policy-nonce'));
   });
 
   it('conserva redondeo, miles y hora argentina al cruzar medianoche UTC', async () => {
@@ -132,9 +151,11 @@ describe('documento público de Ofertas', () => {
   });
 
   it('distingue cero bajas de una muestra ausente y no usa SSR sin plantilla válida', async () => {
-    const { get, db, assets, next } = setup();
-    assets.mockResolvedValueOnce(Response.json({ ...shell, html: 'sin espacio para precios' }));
-    expect((await get()).status).toBe(502);
+    const invalid = setup({ ...shell, html: 'sin espacio para precios' });
+    expect((await invalid.get()).status).toBe(502);
+    expect(invalid.next).not.toHaveBeenCalled();
+    expect(invalid.db).not.toHaveBeenCalled();
+    const { get, db, next } = setup();
     db.mockResolvedValueOnce(Response.json([{ ...row, payload: { ...row.payload, cards: [] } }]));
     expect(await (await get()).text()).toContain('No encontramos bajas');
     expect(next).not.toHaveBeenCalled();
