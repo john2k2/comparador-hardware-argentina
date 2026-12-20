@@ -1031,3 +1031,21 @@ html[data-privacy-choice="needed"] .privacy-banner,
   animation-duration: 4s;
   animation-delay: 3s;
 }
+
+/* Evitar repetir las utilidades de Ofertas en cada una de las 60 filas. */
+@layer components {
+  .offer-row { @apply flex flex-col gap-1 bg-card p-3 sm:p-4 lg:grid lg:grid-cols-[64px_minmax(0,1fr)_150px_190px_auto] lg:items-center lg:gap-x-5 lg:py-3; }
+  .offer-discount { @apply flex flex-wrap items-center gap-2 lg:block; }
+  .offer-percent { @apply grid h-8 place-items-center bg-primary px-2 font-mono text-sm font-bold text-primary-foreground lg:h-9 lg:px-0; }
+  .offer-minimum { @apply font-mono text-xs font-bold text-secondary lg:hidden; }
+  .offer-name { @apply min-w-0 flex flex-col gap-1; }
+  .offer-title { @apply -my-3 py-3 text-base font-bold leading-snug hover:underline lg:line-clamp-1; }
+  .offer-price { @apply font-mono text-sm lg:text-right; }
+  .offer-amount { @apply text-primary text-lg; }
+  .offer-store { @apply text-muted-foreground; }
+  .offer-time { @apply block text-xs text-muted-foreground; }
+  .offer-lowest { @apply hidden font-bold text-secondary lg:block; }
+  .offer-typical { @apply font-mono text-xs text-muted-foreground lg:text-right; }
+  .offer-actions { @apply -mb-2 flex flex-wrap gap-x-4 lg:mb-0 lg:justify-end lg:gap-x-3; }
+  .offer-action { @apply inline-flex min-h-11 items-center font-mono text-xs text-secondary underline underline-offset-4 md:min-h-6; }
+}

@@ -54,3 +54,9 @@ Se evitó pasar por manejadores ajenos a Ofertas, repetir la comprobación de al
 | /ofertas?utm_source=instagram&utm_campaign=ofertas | 12 | 5,49 ms | 8,69 ms |
 
 Los 24 documentos devolvieron HTTP 200 y coincidieron con la versión anterior en texto, importes, fechas y enlaces de 60 tarjetas y 30 entradas de ItemList. La medición aislada usa la plantilla del build y un adaptador HTTP local, sin caché compartida. No incluye el servicio de caché real de Cloudflare ni acredita un máximo futuro.
+
+### Primera solicitud con escritura en caché
+
+Al incluir una Cache API simulada con versión, fallo de lectura y consumo completo del cuerpo de la escritura en waitUntil, 4 de 20 procesos de la revisión fb59be7 superaron los 10 ms, con un máximo de 17,83 ms. Se pasaron las utilidades repetidas a clases CSS de Ofertas y se reutilizó el ID codificado en cada tarjeta. En la misma plantilla y muestra el documento pasó de 193.942 a 151.323 bytes.
+
+Al repetir el ensayo ampliado, 10 procesos sin parámetros midieron 5,84 ms de mediana y 8,62 ms de máximo. Otros 10 con UTM midieron 5,92 ms de mediana y 6,71 ms de máximo. Los 20 dieron HTTP 200 con la misma información y los mismos destinos. Se comprobó una consulta a la caché y una escritura con cuerpo por proceso. Estos valores incluyen el adaptador local de la prueba. Verificar la CPU real y los resultados de la caché en Cloudflare cuando se autorice publicar.

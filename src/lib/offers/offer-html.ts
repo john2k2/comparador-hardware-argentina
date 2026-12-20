@@ -35,7 +35,7 @@ const VISIBLE_PER_CATEGORY = 6;
 // Lista de filas: el fondo con el color del borde dibuja las líneas entre bajas.
 const dropsGridClass = 'flex flex-col gap-[3px] border-[3px] border-border bg-border shadow-[6px_6px_0px_0px_var(--color-primary)]';
 // Cada enlace mide 44 px de alto en celular, como el resto de los enlaces táctiles del sitio, y 24 px desde 768 px.
-const cardLinkClass = 'inline-flex min-h-11 items-center font-mono text-xs text-secondary underline underline-offset-4 md:min-h-6';
+const cardLinkClass = 'offer-action';
 
 // Rediseño del 06/12/2026 (canvas aprobado): cada baja es una fila de una lista, como en la búsqueda. En
 // celular: porcentaje arriba y nombre, precio, típico y acciones apilados a todo el ancho (con la columna del
@@ -63,33 +63,34 @@ function observationTime(date: Date) {
 
 function card(drop: DropCardData) {
   const observed = drop.observedAt;
+  const productId = encodeURIComponent(drop.product.id);
   const percent = Math.round(drop.dropPercent * 100);
   return html`
-    <li class="flex flex-col gap-1 bg-card p-3 sm:p-4 lg:grid lg:grid-cols-[64px_minmax(0,1fr)_150px_190px_auto] lg:items-center lg:gap-x-5 lg:py-3">
-      <div class="flex flex-wrap items-center gap-2 lg:block">
-        <span class="grid h-8 place-items-center bg-primary px-2 font-mono text-sm font-bold text-primary-foreground lg:h-9 lg:px-0">-${percent}%</span>
-        ${drop.lowest30 && html`<span class="font-mono text-xs font-bold text-secondary lg:hidden">Mínimo de 30 días</span>`}
+    <li class="offer-row">
+      <div class="offer-discount">
+        <span class="offer-percent">-${percent}%</span>
+        ${drop.lowest30 && html`<span class="offer-minimum">Mínimo de 30 días</span>`}
       </div>
-      <div class="min-w-0 flex flex-col gap-1">
-        <a href="/product/${encodeURIComponent(drop.product.id)}" class="-my-3 py-3 font-body text-base font-bold leading-snug hover:underline lg:line-clamp-1">
+      <div class="offer-name">
+        <a href="/product/${productId}" class="offer-title font-body">
           ${drop.product.name}
         </a>
       </div>
-      <p class="font-mono text-sm lg:text-right">
-        <strong class="text-primary text-lg">${formatPriceARS(drop.today)}</strong>
-        <span class="text-muted-foreground"> en ${drop.storeName}</span>
+      <p class="offer-price">
+        <strong class="offer-amount">${formatPriceARS(drop.today)}</strong>
+        <span class="offer-store"> en ${drop.storeName}</span>
         ${observed && Number.isFinite(observed.getTime()) && html`
-          <time class="block text-xs text-muted-foreground" datetime="${observed.toISOString()}">
+          <time class="offer-time" datetime="${observed.toISOString()}">
             Relevado ${observationTime(observed)} (AR)
           </time>
         `}
-        ${drop.lowest30 && html`<span class="hidden font-bold text-secondary lg:block">Mínimo de 30 días</span>`}
+        ${drop.lowest30 && html`<span class="offer-lowest">Mínimo de 30 días</span>`}
       </p>
-      <p class="font-mono text-xs text-muted-foreground lg:text-right" title="${drop.days} días con datos">
+      <p class="offer-typical" title="${drop.days} días con datos">
         Típico (${drop.days} días): ${formatPriceARS(drop.typical)}
       </p>
-      <div class="-mb-2 flex flex-wrap gap-x-4 lg:mb-0 lg:justify-end lg:gap-x-3">
-        <a href="/product/${encodeURIComponent(drop.product.id)}" class="${cardLinkClass}">Comparar tiendas</a>
+      <div class="offer-actions">
+        <a href="/product/${productId}" class="${cardLinkClass}">Comparar tiendas</a>
         <a href="${withStoreReferral(drop.url)}" target="_blank" rel="nofollow noopener" class="${cardLinkClass}">Ver en ${drop.storeName} →</a>
       </div>
     </li>
