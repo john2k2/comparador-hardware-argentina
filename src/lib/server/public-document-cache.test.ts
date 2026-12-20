@@ -20,6 +20,21 @@ function setup(response = document()) {
 }
 
 describe('documentos públicos en el Worker', () => {
+  it('no retiene el aviso de Ofertas y vuelve a cachear la primera respuesta recuperada', async () => {
+    const s = setup();
+    const request = new Request(root + '/ofertas');
+    s.next.mockResolvedValueOnce(new Response('<p data-offers-unavailable="true">Sin muestra</p>', {
+      headers: document().headers,
+    }));
+    expect(await (await s.handler(request, s.env, s.context)).text()).toContain('Sin muestra');
+    await s.finish();
+    expect(s.cache.put).not.toHaveBeenCalled();
+    expect(await (await s.handler(request, s.env, s.context)).text()).toContain('Producto público');
+    await s.finish();
+    expect((await s.handler(request, s.env, s.context)).headers.get('x-comparador-render')).toBe('document-cache');
+    expect(s.next).toHaveBeenCalledTimes(2);
+  });
+
   it('evita volver a renderizar y renueva el nonce en la política, script y datos, conservando la fecha real', async () => {
     const s = setup();
     const request = new Request(`${root}/product/katech-api-973502`);

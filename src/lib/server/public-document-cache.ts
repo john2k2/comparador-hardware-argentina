@@ -126,6 +126,8 @@ export function createPublicDocumentCache(next: FetchHandler, cacheFactory = def
     if (response.status !== 200 || response.headers.has('set-cookie') || !response.headers.get('content-type')?.includes('text/html') || !nonce || !/^[a-f0-9]{32}$/.test(nonce) || !response.headers.get('content-security-policy')?.includes(`'nonce-${nonce}'`)) return response;
     const html = await response.clone().text();
     if (html.length > MAXIMUM_BYTES || /id=["']__next_error__|NEXT_REDIRECT|NEXT_HTTP_ERROR_FALLBACK/.test(html)) return response;
+    // El aviso transitorio también responde 200. La siguiente visita debe poder ver la muestra recuperada.
+    if (url.pathname === '/ofertas' && html.includes('data-offers-unavailable="true"')) return response;
     // Se guarda con el nonce de este render (no sale de la caché interna).
     const headers = new Headers(response.headers);
     headers.set('Cache-Control', `public, max-age=${LIFETIME_SECONDS}`);

@@ -1,0 +1,9 @@
+[Unit]
+Description=Preparar las bajas de precio con el historial del catálogo
+[Timer]
+OnCalendar=*-*-* *:02/5:00 UTC
+AccuracySec=10s
+Persistent=false
+Unit=comparador-refresh@offers.service
+[Install]
+WantedBy=timers.target

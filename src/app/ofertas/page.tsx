@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { buildPublicPageMetadata } from '@/lib/seo/metadata';
 import { serializeJsonLd } from '@/lib/seo/serialize-jsonld';
 import { readPriceDrops } from '@/lib/offers/price-drops-reader';
-import type { PriceDrop } from '@/lib/offers/price-drops';
+import type { DropCardData } from '@/lib/offers/drop-snapshot';
 import { COMPARABLE_CATEGORIES } from '@/lib/comparison/dynamic-comparison';
 import { formatPriceARS } from '@/lib/price-utils';
 import { withStoreReferral } from '@/lib/commercial';
@@ -42,7 +42,7 @@ const argentinaTime = new Intl.DateTimeFormat('es-AR', {
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
 
-function DropCard({ drop }: { drop: PriceDrop }) {
+function DropCard({ drop }: { drop: DropCardData }) {
   const observed = drop.observedAt;
   const percent = Math.round(drop.dropPercent * 100);
   return (
@@ -110,7 +110,7 @@ export default async function OffersPage() {
       </header>
 
       {drops === null && (
-        <p role="status" className="border-2 border-border bg-card p-4 font-mono text-sm">No pudimos leer las bajas de precio en este momento. Volvé en unos minutos.</p>
+        <p role="status" data-offers-unavailable="true" className="border-2 border-border bg-card p-4 font-mono text-sm">No pudimos leer las bajas de precio en este momento. Volvé en unos minutos.</p>
       )}
       {drops !== null && drops.length === 0 && (
         <p role="status" className="border-2 border-border bg-card p-4 font-mono text-sm">No encontramos bajas de al menos el 5 % frente al precio típico de 30 días. Probá el <Link href="/search" className="underline">comparador de precios</Link>.</p>
