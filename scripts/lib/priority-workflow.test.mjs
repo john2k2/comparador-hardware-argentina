@@ -46,3 +46,15 @@ test('un ciclo crítico útil conserva sus guardados y registra demanda diferida
     critical: { attempted: 1, observed: 1, comparable: 1 }, missingGuideSlots: [], demand: { status: 'deferred' } });
   assert.equal(result.code, 0); assert.equal(result.output, 'status=completed\n'); assert.match(result.stdout, /señal de búsqueda/);
 });
+
+test('separa la falta de lecturas de un guardado sin confirmar', async () => {
+  const payload = { source: 'priority-known-offers', attempted: 1, observed: 0, comparable: 0 };
+  const empty = await validate({ ...payload, results: [{ failureReason: 'no-observation' }] });
+  assert.equal(empty.code, 1);
+  assert.match(empty.stderr, /no aportaron observaciones nuevas/);
+  assert.doesNotMatch(empty.stdout, /No se confirmó el guardado/);
+  const partial = await validate({ ...payload, attempted: 2, observed: 1,
+    results: [{ failureReason: 'persist-failed' }, { state: 'updated' }] });
+  assert.equal(partial.code, 0);
+  assert.match(partial.stdout, /No se confirmó el guardado de 1/);
+});

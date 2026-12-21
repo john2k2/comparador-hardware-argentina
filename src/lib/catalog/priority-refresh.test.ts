@@ -186,5 +186,13 @@ it('mantiene pendiente la pieza cuando la base rechaza el guardado', async () =>
   const promise = runPriorityRefresh(false);
   await vi.runAllTimersAsync();
   expect(await promise).toMatchObject({ attempted: 1, observed: 0, comparable: 0, missingGuideSlots: ['test/cpu'],
-    results: [expect.objectContaining({ state: 'failed', observedAt: null, comparable: false })] });
+    results: [expect.objectContaining({ state: 'failed', observedAt: null, comparable: false, failureReason: 'persist-failed' })] });
+});
+
+it('separa una lectura fallida de un rechazo de persistencia', async () => {
+  mocks.fetch.mockRejectedValueOnce(new Error('timeout'));
+  const promise = runPriorityRefresh(false);
+  await vi.runAllTimersAsync();
+  expect(await promise).toMatchObject({ observed: 0, results: [{ state: 'failed', failureReason: 'source-failed' }] });
+  expect(mocks.rpc).toHaveBeenCalledTimes(1);
 });

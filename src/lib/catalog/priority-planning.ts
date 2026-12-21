@@ -5,6 +5,9 @@ import type { BudgetGuideDefinition } from '@/lib/seo/budget-guides-data';
 import type { Product } from '@/lib/types';
 import { parseRefreshTargets, type RefreshItemResult, type RefreshTarget } from './on-demand/contracts';
 
+// El respaldo horario espera 75 min desde el último inicio y en la práctica
+// puede tardar dos horas. Dejar 15 min para el arranque y las lecturas.
+const GUIDE_RECHECK_MS = 45 * 60_000;
 export const PRIORITY_RECHECK_MS = 90 * 60_000;
 export const PRIORITY_MAX_GUIDE_OFFERS = 42;
 export const PRIORITY_MAX_SAMPLE_OFFERS = 80;
@@ -17,7 +20,7 @@ export function planGuideGroups(guide: BudgetGuideDefinition, products: Product[
     const current = resolveGuideComponent(spec, products);
     const covered = current.offers.some(offer => {
       const observed = Date.parse(offer.lastUpdated ?? '');
-      return Number.isFinite(observed) && observed <= now && now - observed < PRIORITY_RECHECK_MS;
+      return Number.isFinite(observed) && observed <= now && now - observed < GUIDE_RECHECK_MS;
     });
     const references = resolveGuideRefreshOffers(spec, products, now);
     // Una respuesta agotada reciente no desplaza una alternativa previamente disponible.

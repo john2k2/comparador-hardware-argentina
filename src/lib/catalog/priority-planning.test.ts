@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { nextPriorityTargets, planSampleTargets, type PriorityGroup } from './priority-planning';
+import { nextPriorityTargets, planGuideGroups, planSampleTargets, type PriorityGroup } from './priority-planning';
+import { getBudgetGuideBySlug } from '@/lib/seo/budget-guides-data';
 import type { Product } from '@/lib/types';
 import type { RefreshTarget } from './on-demand/contracts';
 
@@ -9,6 +10,25 @@ const key = (target: RefreshTarget) => JSON.stringify([target.productId, target.
 afterEach(() => vi.useRealTimers());
 
 describe('plan prioritario de ofertas conocidas', () => {
+  it('vuelve a leer el gabinete desde los 45 min sin duplicar destinos ni esperar a que venza', () => {
+    const now = Date.now();
+    const name = 'Gabinete Gamer Gigabyte C102G M-ATX White';
+    const item = { id: 'maxtecno-api-721908', name, model: name, brand: 'Gigabyte', specs: {},
+      category: 'gabinetes', prices: [{ storeId: 'auragamer', storeName: 'AuraGamer', price: 73_397,
+        stock: 'in-stock', url: 'https://auragamer.com.ar/producto/gabinete-gamer-gigabyte-c102g-m-atx-white/',
+        lastUpdated: new Date(now - 45 * 60_000 + 1), installment: null }],
+      lowestPrice: 73_397, highestPrice: 73_397, averagePrice: 73_397, createdAt: new Date(), updatedAt: new Date(),
+    } satisfies Product;
+    const cases = () => ['pc-gamer-1-millon', 'pc-gamer-3-millones'].flatMap(slug =>
+      planGuideGroups(getBudgetGuideBySlug(slug)!, [item], now).filter(group => group.key.endsWith('/case')));
+    expect(cases().map(group => group.covered)).toEqual([true, true]);
+    item.prices[0].lastUpdated = new Date(now - 45 * 60_000);
+    expect(cases().map(group => group.covered)).toEqual([false, false]);
+    expect(nextPriorityTargets(cases(), new Set(), [])).toEqual([
+      { productId: item.id, storeId: 'auragamer', url: item.prices[0].url },
+    ]);
+  });
+
   it('comparte una oferta entre guías y no vuelve a comprobar grupos cubiertos', () => {
     const groups: PriorityGroup[] = [{ key: '1M/cpu', targets: [first], covered: false },
       { key: '2M/cpu', targets: [first], covered: false }, { key: '3M/cpu', targets: [second], covered: true }];

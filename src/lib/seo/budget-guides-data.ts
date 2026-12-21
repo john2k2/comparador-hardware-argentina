@@ -28,6 +28,18 @@ export type BudgetGuideDefinition = {
   faqs: Array<{ question: string; answer: string }>;
 };
 
+function glassIceCase(): BudgetGuideComponentSpec {
+  return {
+    name: 'Gigabyte C102 Glass Ice blanco (GB-C102GI)',
+    exactModel: 'C102G',
+    referenceProductIds: ['maxtecno-api-721908'],
+    searchTerms: ['gigabyte c102g white'],
+    category: 'gabinetes',
+    description: 'mATX | GPU de hasta 410 mm y fuente de hasta 200 mm | Dos ventiladores de 120 mm',
+    estimatedPrice: 74000,
+  };
+}
+
 export const BUDGET_GUIDES: BudgetGuideDefinition[] = [
   {
     slug: 'pc-gamer-1-millon',
@@ -55,12 +67,14 @@ export const BUDGET_GUIDES: BudgetGuideDefinition[] = [
         estimatedPrice: 267000,
       },
       ram: {
-        name: 'Mancer Vant S 16GB DDR4 3200MHz CL19 (1 módulo)',
-        exactModel: 'Vant S',
-        searchTerms: ['mancer 16gb ddr4 3200 vant'],
+        name: 'Hiksemi Hiker 16GB DDR4 3200MHz (1 módulo)',
+        exactModel: 'Hiker',
+        exactPartNumber: 'HSC416U32Z1 16G',
+        referenceProductIds: ['gamingpoint-api-44221'],
+        searchTerms: ['hiksemi hiker 16gb ddr4 3200'],
         category: 'memoria-ram',
-        description: 'Un módulo de 16 GB | No es dual channel | Revisar QVL antes de ampliar',
-        estimatedPrice: 192000,
+        description: 'Un módulo de 16 GB UDIMM | Revisá la QVL antes de ampliar',
+        estimatedPrice: 193000,
       },
       ssd: {
         name: 'SSD ADATA SU650SS 512GB SATA',
@@ -79,21 +93,15 @@ export const BUDGET_GUIDES: BudgetGuideDefinition[] = [
         estimatedPrice: 125000,
       },
       psu: {
-        name: 'Antec CSK650DC AR 650W 80 Plus Bronze',
-        exactModel: 'CSK650DC AR',
-        searchTerms: ['antec csk650dc ar'],
+        name: 'Raptor Volt 650W 80 Plus Bronze ZU-ATX65XY',
+        exactModel: 'ZU-ATX65XY',
+        referenceProductIds: ['mymcomputacion-190662-fuente-certificada-raptor-volt-650w-80-plus-bronze-zu-atx65xy-190662'],
+        searchTerms: ['raptor volt 650w'],
         category: 'fuentes-alimentacion',
-        description: '650 W | PCIe 6+2 y SATA según ficha de la tienda | Modelo CSK650DC AR',
-        estimatedPrice: 75000,
+        description: '650 W | Confirmá los cables PCIe de 6+2 pines, CPU de 4+4 y SATA',
+        estimatedPrice: 66000,
       },
-      case: {
-        name: 'Antec VX310 Black con 4 ventiladores',
-        exactModel: 'VX310',
-        searchTerms: ['antec vx310'],
-        category: 'gabinetes',
-        description: 'Admite mATX | 4 × 120 mm según publicación | Confirmar variante RGB/ARGB',
-        estimatedPrice: 61000,
-      },
+      case: glassIceCase(),
     },
     productivity: [
       { task: 'Office / Navegación', performance: 'Uso cotidiano con SSD y 16 GB' },
@@ -109,7 +117,7 @@ export const BUDGET_GUIDES: BudgetGuideDefinition[] = [
       'Motherboard: pedí una BIOS que admita Ryzen 5 5500 y verificá Resizable BAR antes del armado. El procesador trabaja con PCIe 3.0 aunque la placa anuncie PCIe 4.0.',
       'RAM: este presupuesto usa un módulo de 16 GB y no dual channel. Revisá código y QVL antes de ampliar; dos módulos comprados separados no garantizan un conjunto probado.',
       'SSD SATA: permite respetar el límite. No es NVMe; verificá que la motherboard incluya cable SATA y que la fuente tenga alimentación SATA.',
-      'Fuente y gabinete: confirmá el conector PCIe de 8 pines, los cuatro ventiladores y su alimentación. La certificación 80 Plus mide eficiencia, no toda la calidad de una fuente.',
+      'Fuente y gabinete: confirmá el conector PCIe de 8 pines, los dos ventiladores y su alimentación. La certificación 80 Plus mide eficiencia, no toda la calidad de una fuente.',
     ],
     faqs: [
       {
@@ -231,8 +239,8 @@ export const BUDGET_GUIDES: BudgetGuideDefinition[] = [
     slug: 'pc-gamer-3-millones',
     title: 'PC Gamer de $3 millones: componentes y precios',
     metadataTitle: `PC gamer de 3 millones: componentes y precios | ${SITE_NAME}`,
-    description: 'Componentes para una PC gamer de $3 millones en Argentina: Ryzen 5 7600, RX 9060 XT de 16 GB y 32 GB DDR5. Ofertas recientes y stock por tienda.',
-    keywords: ['pc gamer 3 millones', 'pc gamer rx 9060 xt 16gb', 'pc gaming argentina', 'pc gamer 32gb ddr5'],
+    description: 'Componentes para una PC gamer de $3 millones en Argentina: Ryzen 5 7600, RX 9060 XT de 16 GB y 16 GB DDR5. Ofertas recientes y stock por tienda.',
+    keywords: ['pc gamer 3 millones', 'pc gamer rx 9060 xt 16gb', 'pc gaming argentina', 'pc gamer ddr5'],
     budget: 3000000,
     components: {
       cpu: {
@@ -257,14 +265,14 @@ export const BUDGET_GUIDES: BudgetGuideDefinition[] = [
         estimatedPrice: 960000,
       },
       ram: {
-        name: 'KLEVV BOLT V 32GB DDR5 6000MHz CL28 (2x16GB)',
-        exactModel: 'BOLT V',
-        exactPartNumber: 'KD5AGUA80-60B280H',
-        referenceProductIds: ['cg-21565'],
-        searchTerms: ['klevv 32gb ddr5 6000 bolt v cl28'],
+        name: 'Corsair Vengeance 16GB DDR5 5200MHz CL40 (2x8GB)',
+        exactModel: 'Vengeance',
+        exactPartNumber: 'CMK16GX5M2B5200Z40',
+        referenceProductIds: ['gamingpoint-api-44446'],
+        searchTerms: ['corsair vengeance 16gb ddr5 5200'],
         category: 'memoria-ram',
-        description: 'KD5AGUA80-60B280H | Dos módulos de 16 GB | 6000 es overclock, sujeto a BIOS y estabilidad',
-        estimatedPrice: 872200,
+        description: 'Dos módulos de 8 GB | DDR5 5200 CL40 | Perfil AMD EXPO | Ocupa ambas ranuras',
+        estimatedPrice: 560000,
       },
       ssd: {
         name: 'SSD Kingston NV3 1TB NVMe Gen4',
@@ -292,19 +300,10 @@ export const BUDGET_GUIDES: BudgetGuideDefinition[] = [
         description: 'SL-750G | ATX 3.1 | Modular | Usar sus cables PCIe 6+2 originales | Cable a 220 V no incluido en la publicación',
         estimatedPrice: 135000,
       },
-      case: {
-        name: 'Antec VX310 ARGB (UPC 0-761345-10232-2)',
-        exactModel: 'VX310',
-        exactPartNumber: '0-761345-10232-2',
-        referenceProductIds: ['agrupado-gabinetes-4x120mm-antec-argb-black-gabinete-templado-vidri-15eoh7x'],
-        searchTerms: ['antec vx310'],
-        category: 'gabinetes',
-        description: 'mATX | GPU hasta 320 mm | Cuatro ventiladores | Tienda: RGB; fabricante: ARGB para este UPC',
-        estimatedPrice: 61000,
-      },
+      case: glassIceCase(),
     },
     productivity: [
-      { task: 'Multitarea', performance: '32 GB en dos módulos; el uso real depende de las aplicaciones' },
+      { task: 'Multitarea', performance: '16 GB en dos módulos; el uso real depende de las aplicaciones' },
       { task: 'Edición de video', performance: 'Revisar códecs, efectos y aceleración admitida por tu editor' },
       { task: 'Streaming', performance: 'Configurar el codificador y comprobar la carga de cada juego' },
       { task: '3D y cómputo', performance: 'GPU AMD: verificar soporte de la aplicación; no ofrece CUDA' },
@@ -313,10 +312,10 @@ export const BUDGET_GUIDES: BudgetGuideDefinition[] = [
       'Presupuesto: La referencia es de tres millones en componentes, con hasta un 10% de variación entre revisiones semanales o a pedido, no una obligación de gastar todo. Sumá envío, armado, licencia y periféricos por separado.',
       'Refrigeración: El Ryzen 5 7600 elegido incluye Wraith Stealth. No lo sustituyas por un 7600X o una publicación sin cooler sin recalcular la refrigeración.',
       'Variante de GPU: La RX 9060 XT elegida es la Challenger OC de 16 GB. Una variante de 8 GB o de otro tamaño no es la misma selección.',
-      'Ampliación de RAM: El kit de 32 GB ocupa las dos ranuras DDR5. Para ampliar, habrá que reemplazar el kit; revisá código, QVL y BIOS antes de comprar.',
-      'Configuración de memoria: Arrancá con parámetros estables de memoria y probá antes de activar perfiles. Los 6000 anunciados no están garantizados en cada combinación.',
+      'Ampliación de RAM: El kit de 16 GB (2 × 8 GB) ocupa las dos ranuras DDR5. Para ampliar la capacidad necesitás reemplazar el kit. Revisá el código, la QVL y la BIOS antes de comprar.',
+      'Configuración de memoria: El kit trabaja a 5200 MHz, la velocidad que AMD especifica para el Ryzen 5 7600. Arrancá con parámetros estándar y probá antes de activar el perfil EXPO.',
       'Cableado: Conectá la GPU con el cable PCIe 6+2 original de la SL-750G; no mezcles cables de distintas fuentes ni confundas EPS de CPU con PCIe. La publicación no incluye cable a 220 V: confirmalo y sumalo si hace falta.',
-      'Espacio: La selección usa un SSD M.2, sin disco HDD. La fuente de 150 mm necesita espacio para sus cables; revisá la bandeja si agregás un HDD. Confirmá el arnés de los cuatro ventiladores antes de conectarlos.',
+      'Espacio: La selección usa un SSD M.2, sin disco HDD. La fuente de 150 mm necesita espacio para sus cables; revisá la bandeja si agregás un HDD. El C102 Glass trae dos ventiladores de 120 mm y admite fuentes de hasta 200 mm.',
     ],
     faqs: [
       {

@@ -20,6 +20,7 @@ describe('modelos prioritarios de la guía', () => {
     vi.resetModules();
     const fresh = await import('./guide-catalog');
     const guide = structuredClone(getBudgetGuideBySlug('pc-gamer-1-millon')!);
+    for (const spec of Object.values(guide.components)) delete spec.referenceProductIds;
     guide.components.cpu.referenceProductIds = ['reference'];
     const reference = { id: 'reference', category: 'procesadores', updatedAt: new Date('2026-10-01T00:00:00Z') } as Product;
     mocks.readGuideCatalogCandidatesFromDatabase.mockReset().mockResolvedValue([]);
@@ -34,6 +35,7 @@ describe('modelos prioritarios de la guía', () => {
     vi.resetModules();
     const fresh = await import('./guide-catalog');
     const guide = structuredClone(getBudgetGuideBySlug('pc-gamer-1-millon')!);
+    for (const spec of Object.values(guide.components)) delete spec.referenceProductIds;
     guide.components.cpu.referenceProductIds = ['same', 'wrong-category', 'missing'];
     const candidate = { id: 'same', category: 'procesadores', prices: [{ price: 100 }, { price: 200 }] } as Product;
     mocks.readGuideCatalogCandidatesFromDatabase.mockReset().mockImplementation(async (category: string) => category === 'procesadores' ? [candidate] : []);
@@ -204,8 +206,8 @@ describe('modelos prioritarios de la guía', () => {
     mocks.readGuideCatalogCandidatesFromDatabase.mockClear();
     const guide = getBudgetGuideBySlug('pc-gamer-1-millon')!;
     await loadGuideCatalogProducts(guide);
-    expect(mocks.readGuideCatalogCandidatesFromDatabase).toHaveBeenCalledWith('memoria-ram', 8, 'mancer 16gb ddr4 3200 vant', expect.objectContaining({ exactModel: 'Vant S' }));
-    expect(mocks.readGuideCatalogCandidatesFromDatabase).toHaveBeenCalledWith('gabinetes', 8, 'antec vx310', expect.objectContaining({ exactModel: 'VX310' }));
+    expect(mocks.readGuideCatalogCandidatesFromDatabase).toHaveBeenCalledWith('memoria-ram', 8, 'hiksemi hiker 16gb ddr4 3200', expect.objectContaining({ exactModel: 'Hiker' }));
+    expect(mocks.readGuideCatalogCandidatesFromDatabase).toHaveBeenCalledWith('gabinetes', 8, 'gigabyte c102g white', expect.objectContaining({ exactModel: 'C102G' }));
     expect(mocks.readGuideCatalogCandidatesFromDatabase.mock.calls.every((call) => call[1] === 8 && call[2])).toBe(true);
     expect(new Set(mocks.readGuideCatalogCandidatesFromDatabase.mock.calls.map((call) => call[0])).size).toBe(7);
   });

@@ -1,3 +1,4 @@
+import { listingReference } from '@/lib/scrapers/listing-reference';
 import { describe, expect, it } from 'vitest';
 import type { HardwareCategory, Product, ProductPrice } from '@/lib/types';
 import { buildBudgetFromCatalog, resolveCustomBudgetSlots, resolveLiveGuideSlots } from '@/lib/seo/budget-builder';
@@ -57,47 +58,51 @@ function reviewedGuideCatalog(gpuPrice: number): Product[] {
   ];
 }
 
-// Importes del corte editorial como fixture; no prueban stock ni precios actuales.
-function entryGuideCatalog(): Product[] {
-  const components: [string, string, HardwareCategory, number, number][] = [
-    ['cpu', 'Procesador AMD Ryzen 5 5500 4.2GHz Turbo AM4 + Wraith Stealth Cooler', 'procesadores', 159_450, 13359],
-    ['gpu', 'Placa de Video Asrock Intel ARC A380 6GB GDDR6 Challenger ITX OC', 'tarjetas-graficas', 266_691, 19298],
-    ['ram', 'Memoria Mancer DDR4 16GB 3200MHz Vant S Black CL19', 'memoria-ram', 191_850, 21515],
-    ['ssd', 'Disco Solido SSD Adata 512GB SU650SS SATA 520MB/s', 'almacenamiento', 120_650, 17143],
-    ['mother', 'Mother Asrock B550M-HDV DDR4 AM4', 'motherboards', 121_050, 10535],
-    ['psu', 'Fuente Antec 650W 80 Plus Bronze ATX 3.1 PCIe 5.1 CSK650DC AR', 'fuentes-alimentacion', 74_252, 18257],
-    ['case', 'Gabinete Antec VX310 RGB Black 4x120mm Vidrio Templado', 'gabinetes', 60_360, 18607],
-  ];
-  return components.map(([id, name, category, amount, sourceId]) => {
-    const slug = name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-    return product({ id: `agrupado-${id}`, name, category,
-      prices: [price({ storeId: 'compragamer', storeName: 'CompraGamer', price: amount,
-        url: `https://compragamer.com/producto/${slug}_${sourceId}` })],
-    });
-  });
+// Datos de prueba del 12/12. La vigencia del catálogo se comprueba por separado.
+function guideListing(id: string, category: HardwareCategory, name: string, amount: number,
+  storeId: string, url: string, sku?: string): Product {
+  return product({ id, name, category, specs: sku ? { SKU: sku } : {},
+    prices: [price({ storeId, storeName: storeId, price: amount, url,
+      sourceIdentity: { title: name, listingRef: listingReference(storeId, url)!, storeSku: sku } })] });
 }
 
-// Selección local del 14/10; la fixture no demuestra disponibilidad presente.
-function expandedGuideCatalog(gpuPrice = 947_350): Product[] {
-  const components: [string, string, HardwareCategory, number, number][] = [
-    ['cpu', 'Procesador AMD Ryzen 5 7600 5.1GHz Turbo AM5 + Wraith Stealth Cooler', 'procesadores', 360_150, 14309],
-    ['gpu', 'Placa de Video Asrock Radeon RX 9060 XT 16GB GDDR6 Challenger OC', 'tarjetas-graficas', gpuPrice, 17960],
-    ['ram', 'Memoria KLEVV DDR5 32GB (2x16GB) 6000MHz BOLT V CL28', 'memoria-ram', 872_200, 21565],
-    ['ssd', 'Disco Solido SSD M.2 Kingston 1TB NV3 6000MB/s NVMe PCI-E Gen4 x4', 'almacenamiento', 289_050, 16872],
-    ['mother', 'Mother MSI B650M GAMING WIFI AM5 DDR5', 'motherboards', 188_985, 17076],
-    ['psu', 'Fuente Asrock 750W 80 Plus Gold Steel Legend Full Modular ATX 3.1 PCIe 5.1 Cybenetics Platinum', 'fuentes-alimentacion', 130_000, 18173],
-    ['case', 'Gabinete Antec VX310 RGB Black 4x120mm Vidrio Templado', 'gabinetes', 59_990, 18607],
+function glassIceListing() {
+  return guideListing('maxtecno-api-721908', 'gabinetes', 'GABINETE GAMER GIGABYTE C102G M-ATX WHITE',
+    73_397, 'auragamer', 'https://auragamer.com.ar/producto/gabinete-gamer-gigabyte-c102g-m-atx-white/', 'NB_GB-C102GI');
+}
+
+function entryGuideCatalog(): Product[] {
+  return [
+    guideListing('cpu', 'procesadores', 'Procesador AMD Ryzen 5 5500 4.2GHz Turbo AM4 + Wraith Stealth Cooler',
+      234_549, 'black', 'https://black.com.ar/procesadores/procesadores-amd/procesador-amd-ryzen-5-5500-4.2ghz-turbo-am4-+-wraith-stealth-cooler-197389.html'),
+    guideListing('gpu', 'tarjetas-graficas', 'Placa De Video Intel Arc A380 6Gb Asrock Challenger Itx Oc',
+      269_999, 'mexx', 'https://www.mexx.com.ar/productos-rubro/placas-de-video/51272-placa-de-video-intel-arc-a380-6gb-asrock-challenger-itx-oc.html'),
+    guideListing('gamingpoint-api-44221', 'memoria-ram', 'Memoria Ram Hiksemi Hiker 16gb Ddr4 Udimm 3200mhz',
+      192_753, 'gamingpoint', 'https://gamingpoint.com.ar/componentes-de-pc/memorias-ram/memoria-ram-hiksemi-hiker-16gb-ddr4-udimm-3200mhz-44221.html', 'HSC416U32Z1 16G'),
+    guideListing('ssd', 'almacenamiento', 'Disco Solido SSD Adata 512GB SU650SS SATA 520MB/s',
+      128_340, 'compragamer', 'https://compragamer.com/producto/Disco_Solido_SSD_Adata_512GB_SU650SS_SATA_520MB_s_17143'),
+    guideListing('mother', 'motherboards', 'Mother Asrock B550m-hdv Am4 Ddr4', 125_000, 'noxie', 'https://noxiestore.com/mother/para-amd/mother-asrock-b550m-hdv-am4-ddr4-192992.html'),
+    guideListing('psu', 'fuentes-alimentacion', 'Fuente Certificada Raptor Volt 650W 80 Plus Bronze ZU-ATX65XY',
+      65_700, 'mymcomputacion', 'https://mymcomputacion.com/fuente/certificada/fuente-certificada-raptor-volt-650w-80-plus-bronze-zu-atx65xy-190662.html'),
+    glassIceListing(),
   ];
-  return components.map(([id, name, category, amount, sourceId]) => {
-    const slug = name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-    const sku = id === 'ram' ? 'KD5AGUA80-60B280H' : id === 'case' ? '0-761345-10232-2' : undefined;
-    return product({ id: `expanded-${id}`, name, category,
-      specs: sku ? { SKU: sku } : {},
-      prices: [price({ storeId: 'compragamer', storeName: 'CompraGamer', price: amount,
-        ...(sku ? { sourceIdentity: { listingRef: `compragamer:id:${sourceId}`, title: name, storeSku: sku, sourceId: String(sourceId) } } : {}),
-        url: `https://compragamer.com/producto/${slug}_${sourceId}` })],
-    });
-  });
+}
+
+function expandedGuideCatalog(gpuPrice = 1_249_990): Product[] {
+  return [
+    guideListing('cpu', 'procesadores', 'Procesador AMD Ryzen 5 7600 5.1GHz Turbo AM5 + Wraith Stealth Cooler',
+      364_177, 'compragamer', 'https://compragamer.com/producto/Procesador_AMD_Ryzen_5_7600_5_1GHz_Turbo_AM5_Wraith_Stealth_Cooler_14309'),
+    guideListing('gpu', 'tarjetas-graficas', 'Placa de Video Asrock Radeon RX 9060 XT 16GB GDDR6 Challenger OC',
+      gpuPrice, 'compragamer', 'https://compragamer.com/producto/Placa_de_Video_Asrock_Radeon_RX_9060_XT_16GB_GDDR6_Challenger_OC_17960'),
+    guideListing('gamingpoint-api-44446', 'memoria-ram', 'Memoria Ram Udimm Corsair Vengeance 16gb Ddr5 5200mhz Cl40 1.25v (2 X 8gb) Amd Expo - Grey',
+      560_887, 'gamingpoint', 'https://gamingpoint.com.ar/componentes-de-pc/memorias-ram/memoria-ram-udimm-corsair-vengeance-16gb-ddr5-5200mhz-cl40-1.25v-2-x-8gb-amd-expo-grey-44446.html', 'CMK16GX5M2B5200Z40'),
+    guideListing('ssd', 'almacenamiento', 'DISCO SOLIDO SSD M2 KINGSTON NVME 1TB NV3 PCIE 4.0 6000MB/S',
+      303_930, 'goldentechstore', 'https://goldentechstore.com.ar/producto/disco-solido-ssd-m2-kingston-nvme-1tb-nv3-pcie-4-0-6000mb-s/'),
+    guideListing('mother', 'motherboards', 'Motherboard MSI B650M GAMING WIFI AM5', 211_019, 'maximus', 'https://www.maximus.com.ar/Producto/Motherboard-MSI-B650M-GAMING-WIFI-AM5/ITEM=19491/maximus.aspx?PN=911-7E30-009'),
+    guideListing('psu', 'fuentes-alimentacion', 'Fuente Asrock 750W 80 Plus Gold Steel Legend Full Modular ATX 3.1 PCIe 5.1 Cybenetics Platinum',
+      143_982, 'compragamer', 'https://compragamer.com/producto/Fuente_Asrock_750W_80_Plus_Gold_Steel_Legend_Full_Modular_ATX_3_1_PCIe_5_1_Cybenetics_Platinum_18173'),
+    glassIceListing(),
+  ];
 }
 
 const starterCatalog = [
@@ -286,9 +291,22 @@ describe('resolveLiveGuideSlots', () => {
     expect(resolved.motherboard.name).toMatch(/B550M-HDV/i);
     expect(resolved.inStockSlots).toBe(7);
     expect(resolved.hasEstimates).toBe(false);
-    expect(resolved.catalogTotal).toBe(994_303);
-    expect(resolved.catalogTotal).toBeLessThanOrEqual(guide.budget);
+    expect(resolved.catalogTotal).toBe(1_089_738);
+    expect(resolved.catalogTotal).toBeLessThanOrEqual(guide.budget * 1.1);
     expect(resolved.fitsBudget).toBe(true);
+  });
+
+  it.each([
+    ['pc-gamer-1-millon', entryGuideCatalog],
+    ['pc-gamer-3-millones', expandedGuideCatalog],
+  ] as const)('rechaza RAM de otra revisión y gabinete de otro color en %s', (slug, build) => {
+    const catalog = build();
+    catalog[2].prices[0].sourceIdentity!.storeSku = 'OTRA-REVISION';
+    catalog[6].name = catalog[6].model = catalog[6].name.replace('WHITE', 'BLACK');
+    const resolved = resolveLiveGuideSlots(getBudgetGuideBySlug(slug)!, catalog);
+    expect(resolved.ram.priceSource).toBe('estimate');
+    expect(resolved.case.priceSource).toBe('estimate');
+    expect(resolved.inStockSlots).toBe(5);
   });
 
   it('no completa la guía de un millón con ofertas vencidas o un CPU sin cooler publicado', () => {
@@ -303,8 +321,8 @@ describe('resolveLiveGuideSlots', () => {
   });
 
   it.each([
-    { gpuPrice: 372_388, total: 1_100_000, fitsBudget: true },
-    { gpuPrice: 372_389, total: 1_100_001, fitsBudget: false },
+    { gpuPrice: 280_261, total: 1_100_000, fitsBudget: true },
+    { gpuPrice: 280_262, total: 1_100_001, fitsBudget: false },
   ])('trata un millón como techo editorial de $total', ({ gpuPrice, total, fitsBudget }) => {
     const guide = getBudgetGuideBySlug('pc-gamer-1-millon')!;
     const catalog = entryGuideCatalog();
@@ -339,17 +357,17 @@ describe('resolveLiveGuideSlots', () => {
     const resolved = resolveLiveGuideSlots(guide, expandedGuideCatalog());
     expect(resolved.inStockSlots).toBe(7);
     expect(resolved.hasEstimates).toBe(false);
-    expect(resolved.catalogTotal).toBe(2_847_725);
+    expect(resolved.catalogTotal).toBe(2_907_382);
     expect(resolved.fitsBudget).toBe(true);
     expect(resolved.cpu.name).toMatch(/Wraith Stealth/);
-    expect(resolved.ram.name).toContain('2x16GB');
+    expect(resolved.ram.name).toContain('2 X 8gb');
     expect(resolved.gpu.name).toContain('16GB');
   });
 
   it.each([
-    { gpuPrice: 1_099_625, total: 3_000_000, fitsBudget: true },
-    { gpuPrice: 1_399_625, total: 3_300_000, fitsBudget: true },
-    { gpuPrice: 1_399_626, total: 3_300_001, fitsBudget: false },
+    { gpuPrice: 1_342_608, total: 3_000_000, fitsBudget: true },
+    { gpuPrice: 1_642_608, total: 3_300_000, fitsBudget: true },
+    { gpuPrice: 1_642_609, total: 3_300_001, fitsBudget: false },
   ])('trata tres millones como techo editorial para $total', ({ gpuPrice, total, fitsBudget }) => {
     const guide = getBudgetGuideBySlug('pc-gamer-3-millones')!;
     const resolved = resolveLiveGuideSlots(guide, expandedGuideCatalog(gpuPrice));

@@ -323,7 +323,13 @@ jobs:
                   print('::warning::Hay piezas de guías sin oferta comparable: ' + ', '.join(payload['missingGuideSlots']))
               if (payload.get('demand') or {}).get('status') == 'deferred':
                   print('::warning::Parte de la señal de búsqueda espera otro ciclo por el presupuesto acotado; revisar el recibo de demanda.')
+              results = payload.get('results', [])
+              rejected = sum(item.get('failureReason') == 'persist-failed' for item in results)
+              if rejected:
+                  print(f'::warning::No se confirmó el guardado de {rejected} ofertas en esta corrida')
               if critical.get('attempted', 0) > 0 and critical.get('observed', 0) == 0:
+                  if results and all(item.get('failureReason') == 'no-observation' for item in results):
+                      sys.exit('Las fuentes no aportaron observaciones nuevas para guardar')
                   sys.exit('No se persistió ninguna observación prioritaria')
               sys.exit(0)
 

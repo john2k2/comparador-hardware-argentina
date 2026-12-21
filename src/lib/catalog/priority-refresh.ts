@@ -62,7 +62,8 @@ export async function runPriorityRefresh(includeSample: boolean) {
       const product = products.get(target.productId);
       const observed = product ? await fetchKnownOffer(product, target, started, context).catch(() => null) : null;
       if (observed) observations.push({ ...observed, target });
-      else results.push({ ...target, state: 'failed', observedAt: null, comparable: false, failureReason: context.failures.get(target.url) });
+      else results.push({ ...target, state: 'failed', observedAt: null, comparable: false,
+        failureReason: context.failures.get(target.url) ?? (product ? 'source-failed' : 'product-not-found') });
       await wait(2_000);
     }
     const reviewable = observations.filter(item => item.price.identityReview?.reason !== 'explicit-conflict');
@@ -85,6 +86,7 @@ export async function runPriorityRefresh(includeSample: boolean) {
       results.push({ ...item.target, state: !persisted ? 'failed' : price.stock === 'out-of-stock' ? 'unavailable' : 'updated',
         observedAt: persisted ? new Date(price.lastUpdated).toISOString() : null,
         sourceIdentity: price.sourceIdentity,
+        ...(!persisted ? { failureReason: 'persist-failed' } : {}),
         comparable: persisted && ['in-stock', 'low-stock'].includes(price.stock) && price.price > 0
           && isOfferFresh(price.lastUpdated) && !needsIdentityReview(price, item.product) });
     }
