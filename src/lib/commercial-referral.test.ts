@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { withStoreReferral } from './commercial';
 
 describe('withStoreReferral', () => {
+  it('normaliza el enlace simple antes de agregar la atribución', () => {
+    expect(withStoreReferral('https://WWW.MEXX.COM.AR/producto/placa de video'))
+      .toBe('https://www.mexx.com.ar/producto/placa%20de%20video?utm_source=comparador-hardware&utm_medium=referral');
+  });
   it('agrega UTM propio conservando la consulta y el fragmento', () => {
     expect(withStoreReferral('https://www.mexx.com.ar/producto/1?id=7#ficha'))
       .toBe('https://www.mexx.com.ar/producto/1?id=7&utm_source=comparador-hardware&utm_medium=referral#ficha');

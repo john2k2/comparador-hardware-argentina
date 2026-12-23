@@ -1,3 +1,4 @@
+import offersTemplate from './public/__public-documents/ofertas.json';
 import handler from './.open-next/worker.js';
 import { observeCatalogSchedule, observeHomeSnapshotSchedule, observeSiteMonitorSchedule } from './src/lib/catalog/scheduler.ts';
 import { createScanGuard } from './src/lib/server/scan-guard.ts';
@@ -11,11 +12,17 @@ import { observePriceAlerts } from './src/lib/alerts/notifier.ts';
 // Conservar el transporte nativo: Next adapta el global durante peticiones HTTP.
 const scheduledFetch = globalThis.fetch.bind(globalThis);
 const SITE_MONITOR_CRON = '*/15 * * * *';
-const publicFetch = createPublicDocumentCache((request, env, context) => handler.fetch(request, env, context));
+const publicFetch = createPublicDocumentCache(
+  (request, env, context) => handler.fetch(request, env, context),
+  undefined, scheduledFetch, offersTemplate,
+);
 
 const worker = {
   ...handler,
   fetch: createScanGuard(async (request, env, context) => {
+    // Ofertas no usa sesión, portada ni mediciones. Mantener la protección
+    // de rutas y delegar la validación del host y método en publicFetch.
+    if (new URL(request.url).pathname === '/ofertas') return publicFetch(request, env, context);
     // Antes que Next: con barra final (`/about/`) Next hacía dos saltos; acá es uno solo.
     const legacyRedirect = handlePublicRedirectEdge(request);
     if (legacyRedirect) return legacyRedirect;

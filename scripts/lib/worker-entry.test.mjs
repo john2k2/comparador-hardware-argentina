@@ -10,11 +10,18 @@ test('la entrada real conserva Next, el scheduler y los exports al filtrar escan
     plugins: [{
       name: 'isolate-worker-transports',
       setup(builder) {
+        // El JSON real lo genera el build posterior a los tests.
+        builder.onResolve({ filter: /__public-documents\/ofertas\.json$/ }, () => ({ path: 'offers', namespace: 'worker-test' }));
         builder.onResolve({ filter: /\.open-next\/worker\.js$/ }, () => ({ path: 'next', namespace: 'worker-test' }));
         builder.onResolve({ filter: /lib\/catalog\/scheduler\.ts$/ }, () => ({ path: 'scheduler', namespace: 'worker-test' }));
         builder.onResolve({ filter: /lib\/alerts\/notifier\.ts$/ }, () => ({ path: 'notifier', namespace: 'worker-test' }));
         builder.onLoad({ filter: /.*/, namespace: 'worker-test' }, ({ path }) => ({
-          contents: path === 'notifier' ? `
+          contents: path === 'offers' ? `
+            const nonce = 'ab'.repeat(16);
+            export default { version: 1, route: '/ofertas', html: '<main><!--offers-list--></main>',
+              headers: { 'content-type': 'text/html', 'x-content-security-policy-nonce': nonce,
+                'content-security-policy': "script-src 'nonce-" + nonce + "'" } };
+          ` : path === 'notifier' ? `
             export const alertCalls = [];
             export async function observePriceAlerts(env, fetchImpl) { alertCalls.push({ env, fetchImpl }); }
           ` : path === 'next' ? `
@@ -59,6 +66,11 @@ test('la entrada real conserva Next, el scheduler y los exports al filtrar escan
   const head = await worker.fetch(new Request('https://example.test/phpinfo.php', { method: 'HEAD' }), env, context);
   assert.equal(head.status, 404);
   assert.equal(head.body, null);
+  assert.equal(adapter.nextCalls.length, 0);
+
+  const offers = await worker.fetch(new Request('https://www.comparador-hardware.com.ar/ofertas?utm_source=prueba'), env, context);
+  assert.equal(offers.headers.get('x-comparador-render'), 'offers-document');
+  assert.match(await offers.text(), /data-offers-unavailable/);
   assert.equal(adapter.nextCalls.length, 0);
 
   const request = new Request('https://example.test/api/search?q=.env', { method: 'POST', body: 'untouched' });
