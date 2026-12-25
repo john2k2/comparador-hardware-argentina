@@ -4,7 +4,7 @@ import { stores } from './static-data';
 export const WOO_PUBLIC_STORE_IDS = [
   'acuarioinsumos', 'beings', 'gamerspoint', 'katech', 'dinobyte', 'liontech',
   'maxtecno', 'scphardstore', 'thegamershop', 'hardcore', 'goldentechstore',
-  'auragamer', 'bithard', 'clickgaming',
+  'auragamer', 'bithard', 'clickgaming', 'hftecnologia',
 ] as const;
 // Lote por Store API con un control HTML por corrida (woocommerce-known-batch): una discrepancia
 // de precio con la ficha visible descarta el lote entero, nunca guarda el importe de la API.

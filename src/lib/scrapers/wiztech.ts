@@ -107,6 +107,8 @@ function inferCategory(component: string, name: string): HardwareCategory {
   return 'perifericos';
 }
 
+// Decisión de John (08/12/2026): sólo cuenta como disponible lo que trae Cantidad. Unos 1.042 de 1.570
+// productos habilitados no la informan; quedan 'unknown' y el refresco no los publica como comparables.
 function inferStock(product: WiztechApiProduct): StockStatus {
   const quantity = product.Cantidad == null || product.Cantidad === '' ? NaN : Number(product.Cantidad);
   if (Number.isFinite(quantity)) {
@@ -204,18 +206,36 @@ function toProduct(product: WiztechApiProduct, category?: HardwareCategory): Pro
   };
 }
 
-async function fetchWiztechCatalog(signal?: AbortSignal): Promise<WiztechApiProduct[]> {
-  const response = await fetch(WIZTECH_API_URL, {
-    headers: SCRAPE_HEADERS,
-    signal,
-  });
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
+// La API entrega todo el catálogo (~1,5 MB, unos 1.700 productos) en cada pedido. Cada oferta
+// conocida hacía su propia búsqueda y la volvía a bajar: una lectura sirve a toda la corrida.
+const CATALOG_TTL_MS = 5 * 60_000;
+let catalogCache: { at: number; products: WiztechApiProduct[] } | null = null;
+let catalogPending: Promise<WiztechApiProduct[]> | null = null;
 
-  const payload = await response.json() as WiztechApiResponse;
-  const products = Array.isArray(payload.Result) ? payload.Result : [];
-  return products.filter(isWebEnabled);
+/** Sólo para pruebas: olvidar la última lectura del catálogo. */
+export function resetWiztechCatalogCache(): void {
+  catalogCache = null;
+  catalogPending = null;
+}
+
+async function fetchWiztechCatalog(signal?: AbortSignal): Promise<WiztechApiProduct[]> {
+  if (catalogCache && Date.now() - catalogCache.at < CATALOG_TTL_MS) return catalogCache.products;
+  if (catalogPending) return catalogPending;
+  catalogPending = (async () => {
+    const response = await fetch(WIZTECH_API_URL, {
+      headers: SCRAPE_HEADERS,
+      signal,
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const payload = await response.json() as WiztechApiResponse;
+    const products = (Array.isArray(payload.Result) ? payload.Result : []).filter(isWebEnabled);
+    catalogCache = { at: Date.now(), products };
+    return products;
+  })().finally(() => { catalogPending = null; });
+  return catalogPending;
 }
 
 export async function fetchWiztechProducts(query: string, category: HardwareCategory, signal?: AbortSignal): Promise<Product[]> {

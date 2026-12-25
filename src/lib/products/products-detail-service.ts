@@ -135,7 +135,16 @@ export async function resolveLiveProductDetail(
         `prestashop-${storePrefix}`,
       ).catch(() => [] as Product[]),
     );
-  } else if (storePrefix === 'hftecnologia' || storePrefix === 'spacevideojuegos') {
+  } else if (storePrefix === 'hftecnologia') {
+    // Desde el 08/12/2026 HF Tecnología es WooCommerce.
+    searchPromises.push(
+      withAbortTimeout(
+        (signal) => fetchAllWooCommerceSearch(searchQuery, fallbackCategory, '/api/products', [storePrefix], { signal }),
+        SCRAPER_TIMEOUT_MS,
+        `woocommerce-${storePrefix}`,
+      ).catch(() => [] as Product[]),
+    );
+  } else if (storePrefix === 'spacevideojuegos') {
     searchPromises.push(
       withAbortTimeout(
         (signal) => fetchAllFoxtiendaSearch(searchQuery, fallbackCategory, '/api/products', [storePrefix], { signal }),
