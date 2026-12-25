@@ -3,6 +3,7 @@
 // ============================================
 
 import type { InstallmentInfo, PriceHistoryPoint, ProductPrice } from './types';
+import { isPlausibleOfferPrice } from './quality/offer-price-bounds';
 import { buildIdentityEvidence, hasExplicitIdentityConflict, hasPurchaseRestriction, needsIdentityReview, type OfferIdentityReview } from './quality/offer-identity';
 import type { HardwareCategory, OfferSourceIdentity } from './types';
 import { listingReference } from './scrapers/listing-reference';
@@ -48,6 +49,7 @@ export function isComparableStoreOffer(
   const evidence = offer.url && product.category ? buildIdentityEvidence(product.name, product.category as HardwareCategory,
     offer.url, offer.sourceIdentity?.title ?? offer.identityReview?.sourceIdentity?.title) : null;
   return isFinitePositivePrice(offer.price)
+    && isPlausibleOfferPrice(offer.price, product.category)
     && (offer.stock === 'in-stock' || offer.stock === 'low-stock')
     && (!offer.url || listingReference(offer.storeId, offer.url) !== null)
     && (!evidence || !hasExplicitIdentityConflict(evidence))

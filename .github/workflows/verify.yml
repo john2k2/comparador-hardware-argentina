@@ -104,6 +104,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/tests/grouped_catalog_search.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/price_drops.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/price_watches.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/offer_price_bounds.sql
           docker exec -i -e PGPASSWORD=local-test-password "${{ job.services.postgres.id }}" psql -h 127.0.0.1 -U postgres -d catalog_auth_qa -v ON_ERROR_STOP=1 < supabase/tests/user-data-isolation.sql
           docker exec -i -e PGPASSWORD=local-test-password "${{ job.services.postgres.id }}" psql -h 127.0.0.1 -U postgres -d catalog_auth_qa -v ON_ERROR_STOP=1 < supabase/tests/expired_shared_cache.sql
           node scripts/test-current-catalog-prices.mjs
