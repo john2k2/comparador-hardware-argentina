@@ -70,6 +70,23 @@ describe('guard de identidad para páginas SQL antiguas', () => {
       expect(hasCurrentSearchPagePrices(rows)).toBe(false);
     }
   });
+  it('corrige un mínimo SQL que no es el precio de ninguna oferta de la tarjeta agrupada', () => {
+    // 09/12/2026 (React #441): otra fila del grupo guardaba una copia más vieja y más barata de la
+    // misma publicación; DISTINCT ON (tienda, URL) deja en la tarjeta sólo la copia más reciente.
+    const product = storagePageFixture()[1];
+    const ghost: Product = { ...product, lowestPrice: 380000, averagePrice: 390000 };
+    expect(hasCurrentSearchPagePrices([ghost])).toBe(false);
+    const result = guardIdentityPage([ghost]);
+    expect(result).toMatchObject({ identityExcludedOnPage: 0 });
+    expect(result.products[0]).toMatchObject({ lowestPrice: 400000, highestPrice: 400000, averagePrice: 400000 });
+    expect(result.products[0].prices).toBe(product.prices);
+    expect(hasCurrentSearchPagePrices(result.products)).toBe(true);
+    // Con filtro de precio, la tarjeta corregida se excluye si queda fuera del rango.
+    expect(guardIdentityPage([ghost], { maxPrice: 390000 })).toEqual({ products: [], identityExcludedOnPage: 1 });
+    // Sin ofertas actuales no hay con qué corregir: decide quien llama, como con una oferta vencida.
+    const staleGhost: Product = { ...ghost, prices: [{ ...product.prices[0], lastUpdated: new Date('2026-10-01T16:00:00Z') }] };
+    expect(guardIdentityPage([staleGhost])).toEqual({ products: [staleGhost], identityExcludedOnPage: 0 });
+  });
   it('una oferta actual con revisión pendiente no queda como mínimo de la tarjeta', () => {
     // 01/12/2026: en la búsqueda agrupada esa oferta era el mínimo SQL y la página terminaba en error.
     const product = storagePageFixture()[1];
