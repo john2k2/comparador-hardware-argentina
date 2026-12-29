@@ -7,6 +7,7 @@
 // desde datos de una tienda) quedaba habilitado al servir. Con el nonce del
 // render, un script inyectado no puede conocerlo: misma garantía que el nonce
 // por pedido. Ver docs/reports/cache-html-borde-2026-12-01.md.
+import { compileOffersTemplate, type OffersEnv, type OffersTemplate } from '../offers/edge-document';
 import { parseSearchState } from '@/lib/search/search-state';
 import { isCategoryCanonicalLanding } from '@/lib/search/search-seo';
 
@@ -14,7 +15,7 @@ const RENDER_NONCE = /^[a-f0-9]{32}$/;
 const MAXIMUM_BYTES = 512_000;
 const LIFETIME_SECONDS = 60;
 type FetchHandler = (request: Request, env: DocumentCacheEnv, context: DocumentCacheContext) => Promise<Response>;
-type DocumentCacheEnv = { CATALOG_SEARCH_DOCUMENT?: string; CF_VERSION_METADATA?: { id: string }; ASSETS?: { fetch(request: Request): Promise<Response> } };
+type DocumentCacheEnv = OffersEnv & { CATALOG_SEARCH_DOCUMENT?: string; CF_VERSION_METADATA?: { id: string } };
 type DocumentCacheContext = { waitUntil(promise: Promise<unknown>): void };
 type CacheStore = Pick<Cache, 'match' | 'put'>;
 // Contacto depende del correo configurado en el Worker. Un documento generado
@@ -77,7 +78,13 @@ export function freshDocument(html: string, source: Headers, render: string) {
   return new Response(html.replaceAll(previous, nonce), { status: 200, headers });
 }
 
-export function createPublicDocumentCache(next: FetchHandler, cacheFactory = defaultCache): FetchHandler {
+export function createPublicDocumentCache(
+  next: FetchHandler,
+  cacheFactory = defaultCache,
+  fetcher: typeof fetch = globalThis.fetch.bind(globalThis),
+  template?: OffersTemplate,
+): FetchHandler {
+  const offersDocument = template && compileOffersTemplate(template);
   return async (request, env, context) => {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/__public-documents/') || url.pathname.startsWith('/__public-document-cache/') || url.pathname.startsWith('/measurement-shell-build')) return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
@@ -102,6 +109,38 @@ export function createPublicDocumentCache(next: FetchHandler, cacheFactory = def
     }
     const cache = cacheFactory();
     const version = env.CF_VERSION_METADATA?.id;
+    // Ofertas no personaliza el documento. UTM, cookies y navegación de
+    // Next reciben el mismo HTML público, sin ejecutar React en el Worker.
+    if (url.pathname === '/ofertas' && template && ['GET', 'HEAD'].includes(request.method)
+      && ['www.comparador-hardware.com.ar', 'comparador-hardware.com.ar'].includes(url.hostname)) {
+      const key = new Request(url.origin + '/__public-document-cache/' + encodeURIComponent(version ?? '') + '/ofertas');
+      const respond = (html: string, headers: Headers, render: string) => {
+        const response = freshDocument(html, headers, render);
+        return request.method === 'HEAD' ? new Response(null, { headers: response.headers }) : response;
+      };
+      if (cache && version) {
+        try {
+          const cached = await cache.match(key);
+          if (cached) return respond(await cached.text(), cached.headers, 'document-cache');
+        } catch { /* El documento también se arma sin Cache API. */ }
+      }
+      try {
+        if (!offersDocument) throw new Error('OFFERS_TEMPLATE_INVALID');
+        const { html, headers, validUntil } = await offersDocument(env, fetcher);
+        const response = respond(html, headers, 'offers-document');
+        const ttl = Math.min(LIFETIME_SECONDS, Math.floor((validUntil - Date.now()) / 1000));
+        if (cache && version && ttl > 0 && html.length <= MAXIMUM_BYTES) {
+          headers.set('Cache-Control', 'public, max-age=' + ttl);
+          context.waitUntil(cache.put(key, new Response(html, { headers })).catch(() => undefined));
+        }
+        return response;
+      } catch {
+        // Una publicación incompleta no debe disparar el SSR que agotaba la CPU.
+        return new Response(request.method === 'HEAD' ? null : 'Ofertas temporalmente no disponibles.', {
+          status: 502, headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' },
+        });
+      }
+    }
     if (!cache || !version) return next(request, env, context);
     if (STATIC_ROUTES.has(url.pathname) && env.ASSETS && eligible(request, true)) {
       // Next 16 convierte una respuesta HTML a navegación de documento completo

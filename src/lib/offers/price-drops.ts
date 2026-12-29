@@ -1,3 +1,4 @@
+import { PRICE_DROP_MIN, PRICE_DROP_MAX } from './drop-thresholds';
 import type { Product } from '@/lib/types';
 import { buildOfferPresentation } from '@/lib/product/offer-presentation';
 
@@ -20,9 +21,7 @@ export type PriceDrop = {
   lowest30: boolean;
 };
 
-export const PRICE_DROP_MIN = 0.05;
-/** Una baja mayor suele ser otra pieza o un precio mal leído: no se publica sin revisión. */
-export const PRICE_DROP_MAX = 0.5;
+export { PRICE_DROP_MIN, PRICE_DROP_MAX };
 
 const toNumber = (value: number | string) => typeof value === 'number' ? value : Number(value);
 

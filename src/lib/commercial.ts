@@ -35,7 +35,10 @@ export function getOutboundStoreLinkType(storeId: string, sponsoredStoreIds = ge
 export function withStoreReferral(url: string): string {
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== 'https:' || parsed.searchParams.has('utm_source')) return url;
+    if (parsed.protocol !== 'https:') return url;
+    // La mayoría de las publicaciones no requieren procesar parámetros.
+    if (!url.includes('?') && !url.includes('#')) return parsed.href + '?utm_source=comparador-hardware&utm_medium=referral';
+    if (parsed.searchParams.has('utm_source')) return url;
     parsed.searchParams.set('utm_source', 'comparador-hardware');
     parsed.searchParams.set('utm_medium', 'referral');
     return parsed.href;
