@@ -204,8 +204,8 @@ describe('modelos prioritarios de la guía', () => {
     mocks.readGuideCatalogCandidatesFromDatabase.mockClear();
     const guide = getBudgetGuideBySlug('pc-gamer-1-millon')!;
     await loadGuideCatalogProducts(guide);
-    expect(mocks.readGuideCatalogCandidatesFromDatabase).toHaveBeenCalledWith('memoria-ram', 8, 'mancer 16gb ddr4 3200 vant', expect.objectContaining({ exactModel: 'Vant S' }));
-    expect(mocks.readGuideCatalogCandidatesFromDatabase).toHaveBeenCalledWith('gabinetes', 8, 'antec vx310', expect.objectContaining({ exactModel: 'VX310' }));
+    expect(mocks.readGuideCatalogCandidatesFromDatabase).toHaveBeenCalledWith('memoria-ram', 8, 'arkham 16gb ddr4 3200', expect.objectContaining({ exactModel: 'Arkham' }));
+    expect(mocks.readGuideCatalogCandidatesFromDatabase).toHaveBeenCalledWith('gabinetes', 8, '1st player au8e black', expect.objectContaining({ exactModel: 'AU8E' }));
     expect(mocks.readGuideCatalogCandidatesFromDatabase.mock.calls.every((call) => call[1] === 8 && call[2])).toBe(true);
     expect(new Set(mocks.readGuideCatalogCandidatesFromDatabase.mock.calls.map((call) => call[0])).size).toBe(7);
   });
