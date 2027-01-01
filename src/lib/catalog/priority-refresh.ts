@@ -22,6 +22,47 @@ type DemandSummary = { source: 'search-request-signal'; status: 'completed' | 'd
   demands: number; products: string[]; groups: number; attempted: number; observed: number; comparable: number;
   limitReached: boolean; failureCode?: string };
 
+type PolicyRow = { product_id: string; store_id: string; url: string; reason: string };
+type PolicyClient = { from: (table: string) => { select: (columns: string) => { in: (column: string, values: string[]) =>
+  PromiseLike<{ data: unknown; error: unknown }> } } };
+const POLICY_CHUNK = 50;
+
+/**
+ * Las guías no deben gastar sus tres lecturas por pieza en publicaciones que la cola ya retiró
+ * ("no publicadas") ni en tiendas pausadas: sin esto la pieza reintenta las mismas fichas muertas
+ * hasta 30 días y nunca llega a una alternativa viva. Sólo afecta el plan de lectura, no la guía.
+ * Si la política no se puede leer, el plan queda como antes.
+ */
+export async function withoutRetiredGuideOffers(client: unknown, catalog: Product[], skipped: { unlisted: number; inactiveStore: number }): Promise<Product[]> {
+  const ids = [...new Set(catalog.map(product => product.id))];
+  if (!ids.length || typeof (client as PolicyClient)?.from !== 'function') return catalog;
+  const rows: PolicyRow[] = [];
+  try {
+    for (let offset = 0; offset < ids.length; offset += POLICY_CHUNK) {
+      const { data, error } = await (client as PolicyClient).from('catalog_refresh_policy')
+        .select('product_id,store_id,url,reason').in('product_id', ids.slice(offset, offset + POLICY_CHUNK));
+      if (error || !Array.isArray(data)) return catalog;
+      rows.push(...data as PolicyRow[]);
+    }
+  } catch { return catalog; }
+  // Sin filas no hay evidencia de nada: no vaciar el plan.
+  if (!rows.length) return catalog;
+  // Por producto y tienda (no por URL): una URL normalizada distinta no debe vaciar el plan.
+  const activeStores = new Set(rows.map(row => row.store_id));
+  const live = new Set(rows.filter(row => row.reason !== 'unlisted').map(row => `${row.product_id}\u0000${row.store_id}`));
+  const listed = new Set(rows.map(row => `${row.product_id}\u0000${row.store_id}`));
+  return catalog.map(product => {
+    const prices = product.prices.filter(price => {
+      const pair = `${product.id}\u0000${price.storeId}`;
+      // La vista sólo lista ofertas de tiendas activas: una tienda sin ninguna fila está pausada.
+      if (!activeStores.has(price.storeId)) { skipped.inactiveStore++; return false; }
+      if (listed.has(pair) && !live.has(pair)) { skipped.unlisted++; return false; }
+      return true;
+    });
+    return prices.length === product.prices.length ? product : { ...product, prices };
+  });
+}
+
 export async function runPriorityRefresh(includeSample: boolean) {
   const client = getServerSupabaseServiceClient();
   if (!client) throw new Error('PRIORITY_DATABASE_UNAVAILABLE');
@@ -40,10 +81,12 @@ export async function runPriorityRefresh(includeSample: boolean) {
   const startedAt = new Date(started).toISOString();
   const products = new Map<string, Product>();
   const groups: PriorityGroup[] = [];
+  const skipped = { unlisted: 0, inactiveStore: 0 };
   for (const guide of BUDGET_GUIDES) {
     const catalog = await loadGuideCatalogProducts(guide);
     catalog.forEach(product => products.set(product.id, product));
-    groups.push(...planGuideGroups(guide, catalog, started));
+    const plannable = await withoutRetiredGuideOffers(supabase, catalog, skipped);
+    groups.push(...planGuideGroups(guide, plannable, started));
   }
   const context = createKnownOfferContext();
   const attempted = new Set<string>();
@@ -199,6 +242,6 @@ export async function runPriorityRefresh(includeSample: boolean) {
   return { source: 'priority-known-offers', status: demand.status === 'failed' || builderRam.status === 'failed' ? 'failed' : 'completed',
     startedAt, finishedAt: new Date().toISOString(), includeSample, demand, critical, builderRam,
     attempted: attempted.size, observed: results.filter(result => result.observedAt).length,
-    comparable: results.filter(result => result.comparable).length, missingGuideSlots, sampleRequested,
+    comparable: results.filter(result => result.comparable).length, missingGuideSlots, skippedGuideOffers: skipped, sampleRequested,
     sampleTruncated, deadlineReached, results, sourceHttp: sourceHttpMetrics(), sharedListingReads: context.sharedReads };
 }

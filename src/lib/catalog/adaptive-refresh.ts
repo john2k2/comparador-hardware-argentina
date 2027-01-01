@@ -227,7 +227,9 @@ export async function runAdaptiveRefresh(options: { maxOffers?: number; maxRunMs
             if (!observation) {
               const reason = context.failures.get(target.url);
               if (reason === 'rate-limited' || reason === 'blocked') pausedStores.add(target.store_id);
-              await finish(target, reason === 'no-observation' ? 'no-observation' : 'source-failed');
+              // Un 404/410 de la ficha es la publicación que ya no existe, igual que dejar de listarla.
+              // Cuenta para la regla de "no publicadas", que sólo retira si la tienda sí respondió en 24 h.
+              await finish(target, reason === 'no-observation' || reason === 'not-found' ? 'no-observation' : 'source-failed');
               return null;
             }
             return { target, ...observation };

@@ -66,6 +66,15 @@ describe('xtpc scraper', () => {
       expect(rtxProduct?.id).toContain('xtpc-12345');
     });
 
+    it('corta la paginación cuando la tienda repite la misma página', async () => {
+      const mockFetch = vi.fn().mockResolvedValue({ ok: true, status: 200, text: async () => mockXtpcHtml } as Response);
+      vi.stubGlobal('fetch', mockFetch);
+
+      const result = await fetchXtpcProducts('rtx', 'tarjetas-graficas');
+      expect(result).toHaveLength(2);
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+    });
+
     it('handles HTTP errors gracefully', async () => {
       const mockFetch = vi.fn().mockResolvedValue({
         ok: false,

@@ -5,7 +5,8 @@ import { extractBrandFromName as extractBrandFromNameShared } from './brand-util
 import { SCRAPER_USER_AGENT } from './scraper-user-agent';
 
 const MAXIMUS_BASE_URL = 'https://www.maximus.com.ar';
-const MAXIMUS_SEARCH_SCRIPT = 'web.MAX.GetItemList4Search_v3';
+// 08/12/2026: la tienda retiró _v3 (responde {"d":"-9"}); su página usa _v3_V6, con los mismos campos.
+const MAXIMUS_SEARCH_SCRIPT = 'web.MAX.GetItemList4Search_v3_V6';
 const MAXIMUS_PAGE_METHOD_URL = `${MAXIMUS_BASE_URL}/wfmWebSite2.aspx/wsNRW_Script`;
 
 const SCRAPE_HEADERS = {

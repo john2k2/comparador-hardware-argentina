@@ -2,7 +2,7 @@ import * as cheerio from 'cheerio';
 import { normalizeIdentityText } from '@/lib/product-identity';
 import { parseLocalizedArsPrice } from '@/lib/price-utils';
 import { sameListing } from './listing-reference';
-import { buildSinglePriceProduct } from './scraper-helpers';
+import { buildSinglePriceProduct, plausibleScrapedPrice } from './scraper-helpers';
 import type { HardwareCategory, Product, StockStatus } from '@/lib/types';
 
 type Store = { id: string; name: string; baseUrl: string };
@@ -82,7 +82,8 @@ export function parseKnownDomDetail(html: string, url: string, store: Store, cat
     stock = /^disponible para env[ií]o$/.test(text) ? 'in-stock' : /sin stock|agotado/.test(text) ? 'out-of-stock' : 'unknown';
     sku = $('#detalle .art_cod_precios').first().text().replace(/^cod:\s*/i, '').trim();
   }
-  if (!name || !Number.isFinite(price) || price <= 0) return null;
+  price = plausibleScrapedPrice(price);
+  if (!name || price <= 0) return null;
   const product = buildSinglePriceProduct({ id: `${store.id}-known`, name, category, storeId: store.id, storeName: store.name,
     storeBaseUrl: store.baseUrl, url, price, stock, image: image ? new URL(image, url).href : undefined });
   if (product) {

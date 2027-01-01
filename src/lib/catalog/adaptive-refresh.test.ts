@@ -644,3 +644,17 @@ it.each([
   ['finish_catalog_refresh', expect.objectContaining({ p_result: 'observed' })],
  ]);
 });
+
+it('un 404 de la ficha cuenta como publicación ausente; un 403 sigue siendo falla de la fuente', async () => {
+  serveRotation(rotationTargets(['black', 'goldentechstore']));
+  mocks.fetch.mockImplementation(async (_product: Product, request: { storeId: string; url: string }, _started: number, context: { failures: Map<string, string> }) => {
+    context.failures.set(request.url, request.storeId === 'black' ? 'not-found' : 'blocked');
+    return null;
+  });
+  const promise = runAdaptiveRefresh({ maxOffers: 24 });
+  await vi.runAllTimersAsync();
+  const result = await promise;
+  expect(result).toMatchObject({ attempted: 2, observed: 0, failures: { 'no-observation': 1, 'source-failed': 1 } });
+  const finished = Object.fromEntries(mocks.rpc.mock.calls.filter(([name]) => name === 'finish_catalog_refresh').map(([, args]) => [args.p_offer_id, args.p_result]));
+  expect(finished).toEqual({ 'offer-0': 'no-observation', 'offer-1': 'source-failed' });
+});
