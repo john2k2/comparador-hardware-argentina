@@ -381,3 +381,45 @@ describe('buildProductJsonLd', () => {
     expect(jsonLd.map((entry) => entry['@type'])).toEqual(['BreadcrumbList']);
   });
 });
+
+describe('fichas de variante (clave con «|», formato de Scrapers del 06/12/2026)', () => {
+  const cpu = (model: string, canonicalProductKey: string) => makeProduct({
+    category: 'procesadores', brand: 'AMD', model, name: `Procesador AMD ${model}`, canonicalProductKey,
+  });
+
+  it('la neutra y la OEM del mismo modelo no comparten <title>', () => {
+    const neutral = buildShortProductTitle(cpu('Ryzen 7 9700X AM5', 'procesadores::cpu:ryzen79700x'));
+    const oem = buildShortProductTitle(cpu('Ryzen 7 9700X AM5 (OEM) S/Cooler', 'procesadores::cpu:ryzen79700x|packaging=oem|cooler=excluded'));
+    expect(neutral).toBe('AMD Ryzen 7 9700X AM5: precios');
+    expect(oem).toBe('AMD Ryzen 7 9700X AM5 OEM sin cooler: precios');
+    expect(oem.length).toBeLessThanOrEqual(46);
+  });
+
+  it('el recorte se come el modelo, nunca la variante', () => {
+    const title = buildShortProductTitle(cpu(
+      'Micro Ryzen 5 5600 4.4 Ghz AM4 6 Nucleos 12 Hilos Tray',
+      'procesadores::cpu:ryzen55600|packaging=oem|cooler=excluded|condition=refurbished',
+    ));
+    expect(title.endsWith(' OEM sin cooler reacondicionado: precios')).toBe(true);
+    expect(title).not.toMatch(/tray/i);
+  });
+
+  it('sin «|» en la clave el título queda como antes, aunque el modelo diga TRAY', () => {
+    expect(buildShortProductTitle(cpu('Micro Ryzen 3 3200G 4.0 Ghz TRAY SIN COOLER SIN VIDEO EXTRA', 'procesadores::cpu:ryzen33200g')))
+      .toBe('AMD Ryzen 3 3200G TRAY SIN COOLER: precios');
+  });
+
+  it('itemCondition sigue la condición de la clave y se omite en outlet', () => {
+    const conditionOf = (key: string | undefined) => {
+      const product = makeProduct({ canonicalProductKey: key });
+      const entry = buildProductJsonLd(product, product.id).find((item) => item['@type'] === 'Product') as {
+        offers: { offers: Array<{ itemCondition?: string }> };
+      };
+      return entry.offers.offers.map((offer) => offer.itemCondition);
+    };
+    expect(conditionOf(undefined)[0]).toBe('https://schema.org/NewCondition');
+    expect(conditionOf('motherboards::x|condition=used')[0]).toBe('https://schema.org/UsedCondition');
+    expect(conditionOf('motherboards::x|condition=refurbished')[0]).toBe('https://schema.org/RefurbishedCondition');
+    expect(conditionOf('motherboards::x|condition=outlet')[0]).toBeUndefined();
+  });
+});
